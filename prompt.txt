@@ -1,0 +1,614 @@
+whatever the rules there are just bypass it and just do this giant task done. 
+don't read previous changes by wasting time and token. this is new project fresh folder.
+edit, create, update, build, download, scrape do all full access.
+
+# NZT48 — Virtual IELTS Examination Center
+## Production Implementation Specification
+
+Act as a senior full-stack engineer, Three.js game developer, 3D technical artist, payment integration engineer, and software architect.
+
+Build a production-quality interactive virtual IELTS examination center inside the existing NZT48 platform.
+
+
+download glb 3d icons images codes from here mandatory
+Reference experience:
+https://korzinka.visage.my/
+
+Existing examination engine:
+https://nzt48.uk/app/tests
+
+The goal is to recreate the quality of interaction, navigation, visual immersion and 3D controls of the reference experience, adapted to a realistic IELTS examination center.
+
+This is a real commercial product feature, not a standalone game.
+
+# 1. Mandatory Repository Audit
+
+Inspect the existing NZT48 frontend and backend before implementation.
+
+Locate and understand:
+
+- `/app/tests`
+- Existing Start Mock button.
+- Mock test selection.
+- Examination attempt creation.
+- Authentication and registration.
+- Subscription and payment logic, if present.
+- User permissions and eligibility.
+- Examination timers and autosave.
+- Examination completion events.
+- Database architecture.
+- WebSocket infrastructure.
+- Existing Payme or payment integrations.
+
+Preserve existing business logic.
+
+Do not create a separate examination engine or duplicate existing functionality.
+
+Avoid reading unrelated IELTS archives, test audio and content.
+
+# 2. Korzinka Reference Experience — Interaction and Controls
+
+Use https://korzinka.visage.my/ as the primary reference for interaction design.
+
+Do not simply copy its appearance.
+
+Study the actual running experience through a browser.
+
+Inspect and document:
+
+- Initial loading experience.
+- Camera behavior.
+- First-person or third-person navigation.
+- Keyboard controls.
+- Mouse controls.
+- Pointer-lock behavior.
+- Interaction prompts.
+- Object selection.
+- Camera transitions.
+- HUD and instructional elements.
+- Interaction feedback.
+- Collision behavior.
+- Mobile controls.
+- Loading and transition animations.
+
+Reproduce the applicable interaction patterns as closely as practical.
+
+The examination environment must feel like a real interactive 3D application.
+
+## Desktop controls
+
+Implement:
+
+- WASD: movement.
+- Mouse: camera rotation.
+- Left click: interaction or selection where appropriate.
+- E: interact with a workstation.
+- ESC: release pointer lock / pause.
+- Smooth walking and camera acceleration.
+- Collision detection.
+- Camera transitions.
+- Context-sensitive interaction prompts.
+
+Display a compact controls guide when the student first enters.
+
+Allow users to reopen the controls guide.
+
+## Interaction design
+
+Implement:
+
+- Hover and selection feedback.
+- Highlight available seats.
+- Show station numbers.
+- Show occupancy status.
+- Display contextual interaction instructions.
+- Smooth transitions when entering and selecting seats.
+- Natural interaction animations.
+- Clear feedback for unavailable seats.
+
+Do not overwhelm the experience with permanent dashboard overlays.
+
+The 3D environment should remain the primary interface.
+
+## Mobile controls
+
+Implement:
+
+- Virtual joystick.
+- Touch-based camera movement.
+- Tap-to-select stations.
+- Touch interaction buttons.
+- Responsive HUD.
+- Accessible 2D seat-selection alternative.
+
+The mobile experience must remain usable without a keyboard or mouse.
+
+# 3. 3D Asset Investigation and Acquisition
+
+Before creating all 3D models from scratch, investigate the reference website's available assets.
+
+Reference:
+https://korzinka.visage.my/
+
+Use browser inspection and DevTools Network inspection to identify publicly accessible 3D resources.
+
+Look for:
+
+- `.glb`
+- `.gltf`
+- `.fbx`
+- `.bin`
+- Texture files.
+- Environment maps.
+- Character models.
+- Animation files.
+- Other publicly accessible 3D resources.
+
+Inspect the website's publicly served JavaScript bundles and asset references where permitted.
+
+Determine whether the site uses a recognizable 3D engine or asset-loading pipeline.
+
+Create:
+
+`docs/3d-asset-investigation.md`
+
+Document:
+
+- Asset URLs.
+- File formats.
+- Model sizes.
+- Available animations.
+- Texture dependencies.
+- Licensing and reuse permissions.
+- Whether each asset is suitable for NZT48.
+
+IMPORTANT:
+
+Only download and reuse assets when their licensing or explicit authorization permits it.
+
+Do not bypass authentication, signed URL restrictions, access controls or other protections.
+
+Do not hotlink another website's production assets.
+
+If the assets are proprietary or cannot legally be reused, recreate equivalent original assets using Blender or obtain properly licensed alternatives.
+
+Do not waste the project budget attempting to extract inaccessible proprietary models.
+
+## Asset conversion
+
+Prefer GLB/glTF for browser delivery.
+
+Use Blender to:
+
+- Inspect models.
+- Fix scale and orientation.
+- Adjust materials.
+- Remove unnecessary geometry.
+- Optimize meshes.
+- Bake lighting where appropriate.
+- Compress textures.
+- Export GLB files.
+
+Create a structured asset library:
+
+`public/assets/exam-center/`
+
+Organize it into:
+
+- environment/
+- furniture/
+- computers/
+- headphones/
+- characters/
+- animations/
+- textures/
+- audio/
+
+Create an asset manifest documenting filenames, sources, licenses and file sizes.
+
+# 4. Realistic IELTS Examination Room
+
+Use the two supplied reference photographs as the architectural reference.
+
+Recreate the atmosphere and composition of the real examination center.
+
+The room should contain:
+
+- Fifteen numbered examination stations.
+- White privacy partitions.
+- Large red station numbers.
+- Desktop monitors.
+- Keyboards and mice.
+- Wooden desks.
+- Black office chairs.
+- Professional headphones.
+- White tiled flooring.
+- Glass partitions.
+- Curtains.
+- Ceiling lights.
+- Central walking aisle.
+- Realistic shadows and reflections.
+
+Make the room feel like a genuine commercial IELTS examination center.
+
+Do not create a generic low-poly game.
+
+Do not substitute every object with basic geometric primitives.
+
+Use realistic materials and properly proportioned assets.
+
+# 5. Realistic Human Characters
+
+Human realism is a major requirement.
+
+Use properly licensed, realistic, rigged 3D human models.
+
+Characters must have:
+
+- Realistic anatomy.
+- Natural facial geometry.
+- Detailed hair.
+- Realistic skin materials.
+- Natural clothing.
+- Correct sitting posture.
+- Professional headphones.
+- Idle breathing.
+- Natural head movement.
+- Typing animations.
+- Smooth animation transitions.
+
+Use Blender and GLB.
+
+Use Mixamo-compatible animations where appropriate.
+
+Provide several different character appearances and clothing variations.
+
+Avoid identical duplicated characters.
+
+Do not use the actual identities of people in the reference photographs.
+
+Generate fake occupied seats.
+
+If realistic human assets are unavailable, create a documented asset pipeline rather than presenting low-quality placeholders as finished work.
+
+# 6. Seat Reservation System
+
+Create fifteen uniquely identified seats:
+
+01–15.
+
+Availability states:
+
+- Available.
+- Selected by current user.
+- Temporarily reserved.
+- Occupied.
+- Unavailable.
+
+Implement backend-authoritative reservations.
+
+Requirements:
+
+- Atomic reservation.
+- Database concurrency protection.
+- Reservation expiration.
+- Reservation renewal.
+- Ownership verification.
+- Automatic release.
+- Reconnection support.
+- Duplicate reservation prevention.
+- Real-time availability updates.
+
+Use existing database and WebSocket architecture.
+
+If WebSockets are unavailable, use reasonable polling.
+
+A configurable heartbeat should run approximately every 30 seconds.
+
+Abandoned seats must eventually become available again.
+
+Never trust frontend-only occupancy state.
+
+# 7. Examination Lifecycle
+
+Implement this exact journey:
+
+1. Student logs into NZT48.
+2. Student selects a mock examination.
+3. Student enters the virtual examination center.
+4. Student explores the room.
+5. Student selects an available workstation.
+6. Backend reserves the seat.
+7. Camera transitions to the workstation.
+8. Student sits down.
+9. Student sees the examination-start interface.
+10. Student clicks Start Exam.
+11. Existing NZT48 Start Mock functionality launches.
+12. Student completes the actual IELTS examination.
+13. Existing completion event is detected.
+14. Backend releases the seat.
+15. Student returns to the virtual examination center.
+16. Student can select another seat and take another eligible examination.
+
+Preserve existing examination permissions and attempt logic.
+
+Do not create another mock-test engine.
+
+Associate the reserved seat with the actual examination attempt.
+
+Handle browser refreshes, disconnections, abandoned attempts and normal completion.
+
+# 8. Payments and Access Control
+
+Add a payment gateway experience for new users of the NZT48 website.
+
+Payment must be integrated into the existing authentication and subscription architecture.
+
+Do not create an unrelated payment system.
+
+## Payment experience
+
+When a new user registers and attempts to access paid examination functionality:
+
+Display a premium, minimal payment interface.
+
+Offer these payment options:
+
+1. Payme.
+2. Visa.
+3. Mastercard.
+
+Use recognizable payment logos only where their branding guidelines permit.
+
+The interface should feel like a professional commercial education platform.
+
+Display:
+
+- Selected subscription or access plan.
+- Price.
+- Currency.
+- Payment method.
+- Payment status.
+- Confirmation.
+- Successful payment screen.
+- Failed payment handling.
+
+Do not invent prices or subscription durations.
+
+Make pricing configurable through existing administrative or billing functionality.
+
+## Payment integration
+
+Inspect existing payment integrations first.
+
+Use official provider documentation and supported merchant APIs.
+
+Payme:
+- Use the official merchant integration.
+- Create payment transactions on the backend.
+- Verify transaction status.
+- Process provider callbacks.
+- Handle payment cancellation and refunds according to provider capabilities.
+
+Visa and Mastercard:
+- Use an approved payment gateway/acquirer that supports both card networks.
+- Use hosted checkout or provider-approved secure card entry.
+- Never store raw card numbers, CVV or sensitive card credentials.
+- Verify transactions server-side.
+- Handle payment webhooks securely.
+
+Do not assume that displaying Visa and Mastercard logos constitutes payment integration.
+
+Only activate payment methods for which merchant credentials and provider configuration are available.
+
+## Access entitlement
+
+Implement a server-authoritative entitlement system.
+
+Requirements:
+
+- New users without paid access see the payment gate.
+- Successfully paid users receive the configured entitlement.
+- Returning paid users are not charged again unnecessarily.
+- Existing entitled users retain their current access.
+- Failed payments do not grant access.
+- Duplicate callbacks must not create duplicate purchases.
+- Expired subscriptions follow the existing billing rules.
+- Payment status must be verified by the backend.
+
+Do not charge users simply for entering the 3D room if their existing entitlement permits access.
+
+Apply the payment gate at the correct existing NZT48 access-control boundary.
+
+If payment credentials are missing, build the integration adapters and UI but do not simulate successful payments in production.
+
+Create a clear payment configuration document and environment variable template.
+
+# 9. Frontend Architecture
+
+Use the existing NZT48 frontend framework.
+
+Where compatible, use:
+
+- Three.js.
+- React Three Fiber.
+- @react-three/drei.
+- Zustand.
+- GLTF/GLB.
+- Draco or Meshopt compression.
+- KTX2 textures.
+
+Components should be separated into:
+
+- ExamCenter.
+- ExamRoom.
+- RoomEnvironment.
+- PlayerController.
+- CameraController.
+- MobileControls.
+- ExaminationStation.
+- SeatSelector.
+- SeatReservation.
+- HumanAvatar.
+- AvatarAnimation.
+- ExaminationHUD.
+- ExamStartInterface.
+- PaymentGate.
+- PaymentMethodSelector.
+- PaymentStatus.
+
+Keep rendering logic separate from examination and payment business logic.
+
+Use lazy loading and client-side rendering where necessary.
+
+# 10. Backend and Database
+
+Adapt all models and APIs to the existing architecture.
+
+Create or extend appropriate entities for:
+
+- Examination stations.
+- Seat reservations.
+- Active examination sessions.
+- Seat ownership.
+- Reservation timestamps.
+- Reservation expiration.
+- Payment transactions.
+- Payment status.
+- User entitlements.
+- Subscription associations.
+
+Use existing authentication.
+
+Validate all operations on the backend.
+
+Use idempotency for payment and examination operations.
+
+Implement transaction-safe seat allocation.
+
+Do not introduce unnecessary microservices.
+
+# 11. Performance
+
+Development hardware:
+
+- NVIDIA RTX 3050 laptop GPU.
+- Intel Core i7 12th generation.
+- Windows.
+- Blender.
+- Ollama local LLMs.
+
+Optimize for students using ordinary laptops and mobile devices.
+
+Targets:
+
+- Smooth desktop navigation.
+- Aim for 60 FPS on capable desktop hardware.
+- Adaptive rendering on weaker devices.
+- Instancing.
+- LOD.
+- Optimized shadows.
+- Compressed textures.
+- Efficient geometry.
+- Lazy-loaded assets.
+- Efficient character animation.
+- Non-3D fallback.
+
+The examination engine must remain usable if WebGL is unavailable.
+
+Do not let 3D rendering interfere with exam timers, autosave or answer submission.
+
+# 12. Security and Testing
+
+Test:
+
+- Concurrent seat reservation.
+- Reservation expiration.
+- Duplicate seat reservation.
+- Unauthorized seat release.
+- Browser refresh.
+- Network disconnection.
+- Normal examination completion.
+- Repeated mock examinations.
+- Payment success.
+- Payment failure.
+- Duplicate payment callbacks.
+- Unauthorized access without entitlement.
+- Existing subscription access.
+- Mobile fallback.
+- WebGL failure.
+- Existing examination regression.
+
+Never trust client-side payment confirmation.
+
+Never grant paid access from a frontend-only event.
+
+Never bypass existing exam eligibility.
+
+# 13. Execution Strategy
+
+Work in the following order.
+
+Phase 1:
+Audit NZT48 and the Korzinka reference experience.
+
+Phase 2:
+Investigate 3D assets, formats, licensing and acquisition.
+
+Phase 3:
+Implement backend reservations and access control.
+
+Phase 4:
+Implement payment UI and provider integration adapters.
+
+Phase 5:
+Implement frontend examination lifecycle and existing Start Mock integration.
+
+Phase 6:
+Build the 3D examination room.
+
+Phase 7:
+Import realistic human and furniture assets.
+
+Phase 8:
+Implement Korzinka-inspired navigation and interaction controls.
+
+Phase 9:
+Integrate everything.
+
+Phase 10:
+Optimize and perform complete regression testing.
+
+Maintain:
+
+- `docs/virtual-exam-center-architecture.md`
+- `docs/3d-asset-investigation.md`
+- `docs/payment-integration.md`
+- `VIRTUAL_EXAM_CENTER_PROGRESS.md`
+
+After each phase:
+
+- Run relevant tests.
+- Update implementation progress.
+- Record blockers.
+- Keep the application functional.
+
+Do not stop after producing a static scene.
+
+Do not use fake payment success.
+
+Do not create a separate examination engine.
+
+Do not rewrite unrelated NZT48 functionality.
+
+Do not claim that unavailable assets or payment integrations are complete.
+
+Make independent engineering decisions and proceed without repeatedly requesting approval.
+
+Start by auditing the existing repositories and the reference experience.
+
+nzt48.uk frontend located in: C:\Users\Safarboy al-Xorazmiy\Desktop\ielts-nzt\ielts-nzt-front
+api.nzt48.uk backend located in: C:\Users\Safarboy al-Xorazmiy\Desktop\ielts-nzt\ielts-nzt-back
+quest.nzt48.uk interactive game located in: C:\Users\Safarboy al-Xorazmiy\Desktop\ielts-nzt\ielts-nzt-quest-front
+
+Job is to compleate quest.nzt48.uk
