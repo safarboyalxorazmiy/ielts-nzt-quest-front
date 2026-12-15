@@ -49,6 +49,7 @@ export function HumanAvatar({ station, avatar }: { station: Station; avatar: num
   }, [model, motion, audio, station]);
 
   useEffect(() => {
+    person.animation.start();
     gl.shadowMap.needsUpdate = true;
     return () => {
       person.animation.dispose();

@@ -6,3 +6,4 @@ export const resetPose = () => Object.assign(pose, { x: SPAWN.x, z: SPAWN.z, yaw
 
 /** How far out each station's chair is pulled, 0 (at the desk) to 1. */
 export const chairs = new Float32Array(15);
+

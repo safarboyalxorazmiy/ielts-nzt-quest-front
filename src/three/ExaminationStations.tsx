@@ -70,7 +70,7 @@ function Markings({ station, state, hot, face }: { station: Station; state: Seat
         <meshBasicMaterial map={wallPlate(station.seat, state)} toneMapped={false} />
       </mesh>
       {/* a number tab standing on the divider, readable from the door */}
-      <group position={[station.side * 0.641, 1.32, 0.24]} rotation-y={station.side * (Math.PI / 2)}>
+      <group position={[station.side * 0.641, 1.32, 0.24]} rotation-y={-station.side * (Math.PI / 2)}>
         <mesh>
           <planeGeometry args={[0.2, 0.16]} />
           <meshBasicMaterial map={tabNumber(station.seat)} toneMapped={false} side={DoubleSide} />

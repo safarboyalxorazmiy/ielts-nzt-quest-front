@@ -26,9 +26,8 @@ export class SeatedAnimation {
     this.mixer = new AnimationMixer(body);
     this.actions = seatedClips(clips).map((c) => this.mixer.clipAction(c).setLoop(LoopRepeat, Infinity));
     this.current = this.actions[seed % this.actions.length];
-    this.current.play();
-    this.current.time = (seed * 1.73) % this.current.getClip().duration;
     this.nextClip = 6 + (seed % 7);
+    this.current.play();
     this.mixer.update(0);
     const add = (name: string, kind: 'finger' | 'head', phase: number) => {
       const bone = body.getObjectByName(`Bip01_${name}`) as Bone | undefined;
@@ -36,6 +35,14 @@ export class SeatedAnimation {
     };
     FINGERS.forEach((f, i) => add(f, 'finger', i * 2.1 + seed));
     add('Head', 'head', seed);
+  }
+
+  /** Also used again after dispose(): React may mount, clean up and mount an effect again with the same object. */
+  start() {
+    this.current.play();
+    this.current.time = (this.seed * 1.73) % this.current.getClip().duration;
+    this.mixer.update(0);
+    for (const e of this.extras) e.base.copy(e.bone.quaternion);
   }
 
   update(delta: number) {

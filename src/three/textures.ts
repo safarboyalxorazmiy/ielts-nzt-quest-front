@@ -81,7 +81,14 @@ export const tabNumber = (seat: number) =>
 
 export type Screen = 'idle' | 'busy' | 'ready' | 'off';
 
-export const screen = (kind: Screen) =>
+/** The monitor model's UVs follow glTF (v runs down), so these textures are not flipped. */
+export const screen = (kind: Screen) => {
+  const t = paintScreen(kind);
+  t.flipY = false;
+  return t;
+};
+
+const paintScreen = (kind: Screen) =>
   paint(`screen:${kind}`, 512, 294, (g) => {
     if (kind === 'off') {
       g.fillStyle = '#0b0d10';
