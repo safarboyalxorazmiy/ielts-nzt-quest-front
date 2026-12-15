@@ -1,0 +1,64 @@
+/** The 3D room. It only draws what the room store says and turns input into the store's actions. */
+import { PerformanceMonitor } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
+import { Suspense, useMemo, useState } from 'react';
+import { PCFShadowMap } from 'three';
+import type { Seat } from '../api/types';
+import { useRoom } from '../exam/store';
+import { CameraController } from './CameraController';
+import { ExaminationStations } from './ExaminationStations';
+import { HumanAvatar } from './HumanAvatar';
+import { STATIONS } from './layout';
+import { PlayerController } from './PlayerController';
+import { RoomEnvironment } from './RoomEnvironment';
+
+const EMPTY: Seat[] = STATIONS.map((s) => ({ seat: s.seat, state: 'available' }));
+
+export default function ExamRoom({ paused, touch, onReady, onLost }: { paused: boolean; touch: boolean; onReady(): void; onLost(): void }) {
+  const seats = useRoom((s) => s.room?.seats ?? EMPTY);
+  const hovered = useRoom((s) => s.hovered);
+  const phase = useRoom((s) => s.phase);
+  const seat = useRoom((s) => s.seat);
+  const top = useMemo(() => Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2), [touch]);
+  const [dpr, setDpr] = useState(Math.min(top, 1.25));
+  const sitting = phase === 'seated' || phase === 'starting' || phase === 'inExam';
+  // Headphones leave the desk when somebody is wearing them.
+  const wearing = seats.map((s) => s.state === 'occupied' || (sitting && s.seat === seat));
+
+  return (
+    <Canvas
+      // While the exam is open in the other tab the room stops drawing, so it takes nothing from the test.
+      frameloop={phase === 'inExam' ? 'demand' : 'always'}
+      dpr={dpr}
+      shadows={touch ? false : { type: PCFShadowMap }}
+      camera={{ fov: 65, near: 0.05, far: 40, position: [0, 1.65, 5.8] }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      onCreated={({ gl }) => {
+        gl.shadowMap.autoUpdate = false;
+        gl.domElement.addEventListener('webglcontextlost', onLost);
+      }}
+      style={{ touchAction: 'none' }}
+    >
+      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(0.7, d - 0.25))} onIncline={() => setDpr((d) => Math.min(top, d + 0.25))} />
+      <color attach="background" args={['#dcd9d1']} />
+      <CameraController />
+      <PlayerController paused={paused} touch={touch} />
+      <RoomEnvironment />
+      <Suspense fallback={null}>
+        <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />
+        <Ready done={onReady} />
+      </Suspense>
+      {/* Each sitter loads on their own, after the room. */}
+      {seats.map((s, i) => s.state === 'occupied' && (
+        <Suspense key={`${s.seat}:${s.avatar}`} fallback={null}>
+          <HumanAvatar station={STATIONS[i]} avatar={(s.avatar ?? s.seat) % 8} />
+        </Suspense>
+      ))}
+    </Canvas>
+  );
+}
+
+function Ready({ done }: { done(): void }) {
+  useMemo(() => queueMicrotask(done), [done]);
+  return null;
+}

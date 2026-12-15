@@ -1,0 +1,184 @@
+/** The room's business state: which stations are free, which is mine, and the way from picking one to sitting the test.
+ *  The server is the authority on all of it; this store only asks and remembers the answer. Nothing here draws. */
+import { create } from 'zustand';
+import { api, MAIN_URL, type ApiResult } from '../api/client';
+import type { FullMock, Reservation, Room, Sitting } from '../api/types';
+
+/** walking → (reserving) → approaching → seated → starting → inExam → (result) → walking */
+export type Phase = 'walking' | 'reserving' | 'approaching' | 'seated' | 'leaving' | 'starting' | 'inExam';
+
+export interface Result { overall: number; bands: FullMock['recent'][number]['bands'] }
+
+interface State {
+  room: Room | null;
+  phase: Phase;
+  seat: number | null;          // the station being approached or sat at
+  hovered: number | null;
+  notice: string | null;        // a short line that fades
+  error: string | null;         // why the room can't be read
+  payGate: number | null;       // the station wanted when the payment gate came up
+  examUrl: string | null;
+  result: Result | null;
+  refresh(): Promise<void>;
+  choose(seat: number): Promise<void>;
+  arrived(): void;              // the camera has reached the chair
+  stand(): Promise<void>;
+  left(): void;                 // the camera is back in the aisle
+  start(): Promise<void>;
+  heartbeat(): Promise<void>;
+  say(text: string | null): void;
+  closePayGate(): void;
+  closeResult(): void;
+  reset(): void;
+}
+
+export const stageUrl = (s: Sitting): string | null => {
+  const stage = s.stages.find((x) => x.skill === s.next);
+  // The address nzt48.uk's own Start button goes to (assets/js/app/lib.js, sitting.path).
+  return stage ? `${MAIN_URL}/app/tests?${new URLSearchParams({ sitting: String(s.id), stage: stage.path })}` : null;
+};
+
+const label = (n: number) => String(n).padStart(2, '0');
+const WHY: Record<string, string> = {
+  seat_taken: 'Someone has just taken that station. Choose another.',
+  seat_unavailable: 'That station is out of use.',
+};
+
+const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, notice: null, error: null, payGate: null, examUrl: null, result: null };
+
+export const useRoom = create<State>((set, get) => {
+  let reading: Promise<void> | null = null;
+  let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+  let examSitting: number | null = null;
+  let epoch = 0;                 // bumped by every change made here, so an older reading of the room is thrown away
+  const changed = () => { epoch++; reading = null; };
+
+  const failed = (r: Extract<ApiResult<unknown>, { ok: false }>) => get().say(WHY[r.error] ?? r.message);
+
+  /** The test that was running has closed: finished, or stopped from the main site. */
+  async function ended(sitting: number) {
+    examSitting = null;
+    const r = await api<FullMock>('/v1/fullmock');
+    const done = r.ok ? r.data.recent.find((x) => x.id === sitting) : undefined;
+    const sat = ['seated', 'starting', 'inExam'].includes(get().phase);
+    set({ result: done ? { overall: done.overall, bands: done.bands } : null, examUrl: null, phase: sat ? 'leaving' : get().phase });
+    if (!done) get().say('That mock test was closed. Choose a station when you are ready.');
+  }
+
+  async function read() {
+    const at = epoch;
+    const r = await api<Room>('/v1/room');
+    if (at !== epoch) return;
+    if (!r.ok) return void set({ error: get().room ? null : r.message });
+    const before = examSitting, first = !get().room;
+    set({ room: r.data, error: null });
+    if (before && r.data.sitting !== before) await ended(before);
+    else if (first && r.data.mine && get().phase === 'walking') {
+      // A refresh, or another device: go back to the station already held.
+      set({ seat: r.data.mine.seat, phase: 'approaching' });
+    } else if (!before && !r.data.mine && get().phase === 'seated') {
+      set({ phase: 'leaving' });
+      get().say('Your station was released. Choose a station to carry on.');
+    }
+  }
+
+  return {
+    ...empty,
+
+    refresh() {
+      reading ??= read().finally(() => { reading = null; });
+      return reading;
+    },
+
+    async choose(seat) {
+      const { room, phase } = get();
+      if (!room || phase !== 'walking') return;
+      const at = room.seats[seat - 1];
+      if (at.state === 'occupied' || at.state === 'reserved') return get().say(`Station ${label(seat)} is taken.`);
+      if (at.state === 'unavailable') return get().say(`Station ${label(seat)} is out of use.`);
+      if (room.mine?.state === 'occupied' && room.mine.seat !== seat) return get().say(`Your test is running at station ${label(room.mine.seat)}.`);
+      if (room.locked) return void set({ payGate: seat });
+      set({ phase: 'reserving', seat, notice: null });
+      changed();
+      const r = await api<{ mine: Reservation }>('/v1/room/reserve', { method: 'POST', body: { seat } });
+      changed();
+      if (r.ok) {
+        set({ phase: 'approaching', room: { ...room, mine: r.data.mine, seats: room.seats.map((s) => (s.seat === seat ? { seat, state: 'mine' } : s.state === 'mine' ? { seat: s.seat, state: 'available' } : s)) } });
+        return;
+      }
+      set({ phase: 'walking', seat: null });
+      if (r.status === 402) set({ payGate: seat });
+      else failed(r);
+      await get().refresh();
+    },
+
+    arrived() {
+      if (get().phase !== 'approaching') return;
+      const room = get().room;
+      if (!room?.mine) return void set({ phase: 'leaving' });
+      set({ phase: 'seated', examUrl: null });
+      if (room.mine.state === 'occupied') examSitting = room.sitting;
+    },
+
+    async stand() {
+      const { phase, seat } = get();
+      if (phase !== 'seated' && phase !== 'inExam') return;
+      set({ phase: 'leaving' });
+      // A station with a test running stays the learner's: standing up to look round is not giving it up.
+      if (seat && get().room?.mine?.state !== 'occupied') await api('/v1/room/release', { method: 'POST', body: { seat } });
+      changed();
+      await get().refresh();
+    },
+
+    left() {
+      if (get().phase === 'leaving') set({ phase: 'walking', seat: null });
+    },
+
+    async start() {
+      const { phase, seat } = get();
+      if (phase !== 'seated' || !seat) return;
+      // The exam opens in its own tab. The browser only allows that straight from the click, so open it now and fill it in after.
+      const tab = window.open('', '_blank');
+      set({ phase: 'starting' });
+      const r = await api<Sitting>('/v1/fullmock', { method: 'POST', body: { scoped_sections: true, seat } });
+      if (!r.ok) {
+        tab?.close();
+        if (r.error === 'seat_lost') set({ phase: 'leaving' });
+        else set({ phase: 'seated' });
+        if (r.status === 402) set({ payGate: seat });
+        else failed(r);
+        return void get().refresh();
+      }
+      const url = stageUrl(r.data);
+      if (tab && url) { tab.opener = null; tab.location.replace(url); }
+      else tab?.close();
+      examSitting = r.data.id;
+      changed();
+      set({ phase: 'inExam', examUrl: url });
+      await get().refresh();
+    },
+
+    async heartbeat() {
+      const mine = get().room?.mine;
+      if (!mine && !examSitting) return;
+      const r = await api<{ mine: Reservation | null; reason?: string }>('/v1/room/heartbeat', { method: 'POST', body: {} });
+      if (!r.ok) return;                       // offline: the server keeps the seat for a while, and the next beat tries again
+      if (!r.data.mine) {
+        await get().refresh();                 // a finished test is picked up there
+        if (r.data.reason === 'expired' && ['seated', 'inExam'].includes(get().phase)) {
+          set({ phase: 'leaving', examUrl: null });
+          get().say('Your station was released after a long break. Choose a station to carry on.');
+        }
+      }
+    },
+
+    say(text) {
+      clearTimeout(noticeTimer);
+      set({ notice: text });
+      if (text) noticeTimer = setTimeout(() => set({ notice: null }), 4500);
+    },
+    closePayGate() { set({ payGate: null }); },
+    closeResult() { set({ result: null }); },
+    reset() { examSitting = null; changed(); set(empty); },
+  };
+});
