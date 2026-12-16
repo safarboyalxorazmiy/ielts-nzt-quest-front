@@ -1,5 +1,6 @@
 {
   "name": "ielts-nzt-quest-front",
   "compatibility_date": "2026-10-31",
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "routes": [{ "pattern": "quest.nzt48.uk", "custom_domain": true }]
 }

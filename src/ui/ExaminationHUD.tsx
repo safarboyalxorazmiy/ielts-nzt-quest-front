@@ -33,7 +33,9 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
           {three && <button onClick={onSeats}>Seats</button>}
           {three && <button onClick={onHelp} aria-label="Controls">?</button>}
           {canThree && <button onClick={onView}>{three ? '2D' : '3D'}</button>}
-          <button onClick={signOut} title={user?.email ?? user?.name}>Sign out</button>
+          {user
+            ? <button onClick={signOut} title={user.email ?? user.name}>Sign out</button>
+            : <button onClick={() => useRoom.setState({ loginGate: 0 })}>Sign in</button>}
         </nav>
       </header>
       {three && locked && phase === 'walking' && <i className="crosshair" />}

@@ -11,10 +11,11 @@ import { HumanAvatar } from './HumanAvatar';
 import { STATIONS } from './layout';
 import { PlayerController } from './PlayerController';
 import { RoomEnvironment } from './RoomEnvironment';
+import { GL_TIERS } from './glTiers';
 
 const EMPTY: Seat[] = STATIONS.map((s) => ({ seat: s.seat, state: 'available' }));
 
-export default function ExamRoom({ paused, touch, onReady, onLost }: { paused: boolean; touch: boolean; onReady(): void; onLost(): void }) {
+export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tier: number; paused: boolean; touch: boolean; onReady(): void; onLost(): void }) {
   const seats = useRoom((s) => s.room?.seats ?? EMPTY);
   const hovered = useRoom((s) => s.hovered);
   const phase = useRoom((s) => s.phase);
@@ -32,7 +33,7 @@ export default function ExamRoom({ paused, touch, onReady, onLost }: { paused: b
       dpr={dpr}
       shadows={touch ? false : { type: PCFShadowMap }}
       camera={{ fov: 65, near: 0.05, far: 40, position: [0, 1.65, 5.8] }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={GL_TIERS[Math.max(0, tier)]}
       onCreated={({ gl }) => {
         gl.shadowMap.autoUpdate = false;
         gl.domElement.addEventListener('webglcontextlost', onLost);

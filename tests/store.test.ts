@@ -27,10 +27,22 @@ beforeEach(() => {
   calls = [];
   replies = {};
   serve();
+  vi.stubGlobal('localStorage', { getItem: () => 'test-token', setItem() {}, removeItem() {} });
   vi.stubGlobal('window', { open: vi.fn(() => ({ location: { replace: vi.fn() }, close: vi.fn() })) });
   useRoom.getState().reset();
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe('guests', () => {
+  it('see a free room and are asked to sign in only when they pick a station', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {}, removeItem() {} });
+    await useRoom.getState().refresh();
+    expect(calls).toHaveLength(0);
+    await useRoom.getState().choose(3);
+    expect(useRoom.getState().loginGate).toBe(3);
+    expect(sent('POST', '/v1/room/reserve')).toHaveLength(0);
+  });
+});
 
 describe('choosing a station', () => {
   it('reserves a free station on the server and heads for it', async () => {

@@ -1,9 +1,12 @@
 /** The signed-in page: the room (3D, or a plan of it) and the panels over it. */
 import { useProgress } from '@react-three/drei';
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { LoginScreen } from './auth/LoginScreen';
+import { useSession } from './auth/session';
 import { ExamStartInterface } from './exam/ExamStartInterface';
 import { useSeatReservation } from './exam/SeatReservation';
 import { useRoom } from './exam/store';
+import { GL_TIERS } from './three/glTiers';
 import { PaymentGate } from './payment/PaymentGate';
 import { input, resetInput } from './three/input';
 import { ControlsGuide } from './ui/ControlsGuide';
@@ -15,12 +18,18 @@ import { SeatSelector } from './ui/SeatSelector';
 const ExamRoom = lazy(() => import('./three/ExamRoom'));
 const SEEN = 'nzt.quest.controls';
 
-function webgl(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
+
+function webgl(): number {
+  for (let i = 0; i < GL_TIERS.length; i++) {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2', { ...GL_TIERS[i], failIfMajorPerformanceCaveat: false });
+      if (gl) {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return i;
+      }
+    } catch { /* try the next one */ }
   }
+  return -1;
 }
 
 class Fallback extends Component<{ onError(): void; children: ReactNode }, { failed: boolean }> {
@@ -45,7 +54,8 @@ const stored = () => { try { return localStorage.getItem(SEEN); } catch { return
 export default function ExamCenter() {
   useSeatReservation();
   const [touch] = useState(() => matchMedia('(pointer: coarse)').matches);
-  const [canThree] = useState(webgl);
+  const [tier, setTier] = useState(webgl);
+  const canThree = tier >= 0;
   const [flat, setFlat] = useState(!canThree);
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(false);
@@ -54,15 +64,32 @@ export default function ExamCenter() {
   const phase = useRoom((s) => s.phase);
   const payGate = useRoom((s) => s.payGate);
   const result = useRoom((s) => s.result);
+  const loginGate = useRoom((s) => s.loginGate);
+  const signedIn = useSession((s) => s.state === 'in');
   const three = canThree && !flat && !broken;
-  const modal = help || plan || !!payGate || !!result;
+  const modal = help || plan || !!payGate || !!result || loginGate !== null;
+
+  // Signed in while a station was waiting: carry on to that station.
+  useEffect(() => {
+    if (!signedIn || loginGate === null) return;
+    const seat = loginGate;
+    useRoom.getState().closeLoginGate();
+    void useRoom.getState().refresh().then(() => { if (seat > 0) void useRoom.getState().choose(seat); });
+  }, [signedIn, loginGate]);
 
   const closeHelp = () => {
     setHelp(false);
     try { localStorage.setItem(SEEN, '1'); } catch { /* private window */ }
   };
   const onReady = useCallback(() => setReady(true), []);
-  const onLost = useCallback(() => setBroken(true), []);
+  // A lost context is first given one more go with plainer settings before the room gives up on 3D.
+  const onLost = useCallback(() => {
+    setReady(false);
+    setTier((t) => (t >= 0 && t < GL_TIERS.length - 1 ? t + 1 : -1));
+    setRetries((n) => n + 1);
+  }, []);
+  const [retries, setRetries] = useState(0);
+  const retry = () => { setBroken(false); setRetries(0); setReady(false); setTier(webgl()); setFlat(false); };
 
   // Without a camera there is nothing to walk: arriving and leaving happen at once.
   useEffect(() => {
@@ -99,14 +126,14 @@ export default function ExamCenter() {
       {three ? (
         <Fallback onError={onLost}>
           <Suspense fallback={null}>
-            <ExamRoom paused={modal} touch={touch} onReady={onReady} onLost={onLost} />
+            <ExamRoom key={retries} tier={tier} paused={modal} touch={touch} onReady={onReady} onLost={onLost} />
           </Suspense>
           {!ready && <Loading />}
           {touch && !modal && <MobileControls />}
         </Fallback>
       ) : (
         <section className="flatroom">
-          {(broken || !canThree) && <p className="quiet">The 3D room can’t run on this device, so here is its plan. Everything else works the same.</p>}
+          {(broken || !canThree) && <p className="quiet">The 3D room couldn’t start on this device or browser, so here is its plan. Everything else works the same. <button className="plain" onClick={retry}>Try 3D again</button></p>}
           {(phase === 'walking' || phase === 'reserving') && <SeatSelector />}
         </section>
       )}
@@ -125,6 +152,7 @@ export default function ExamCenter() {
         </div>
       )}
       {help && three && <ControlsGuide touch={touch} onClose={closeHelp} />}
+      {loginGate !== null && !signedIn && <LoginScreen onClose={() => useRoom.getState().closeLoginGate()} />}
       {payGate && <PaymentGate seat={payGate} />}
       <ResultCard />
     </main>

@@ -7,7 +7,7 @@ import { useSession } from './session';
 type Mode = 'password' | 'code' | 'telegram';
 type Signed = { token: string; user: User };
 
-export function LoginScreen() {
+export function LoginScreen({ onClose }: { onClose?(): void }) {
   const signIn = useSession((s) => s.signIn);
   const [mode, setMode] = useState<Mode>('password');
   const [email, setEmail] = useState('');
@@ -82,11 +82,11 @@ export function LoginScreen() {
   }, [link, signIn]);
 
   return (
-    <main className="gate">
+    <div className="modal" role="dialog" aria-modal="true" aria-label="Sign in">
       <section className="card login">
         <p className="eyebrow">NZT48 · IELTS</p>
         <h1>Examination room</h1>
-        <p className="quiet">Walk in, take a free station and sit your mock test. Sign in with your NZT48 account.</p>
+        <p className="quiet">Sign in to take this station and sit your mock test. Use your NZT48 account.</p>
         <div className="tabs" role="tablist">
           {(['password', 'code', 'telegram'] as Mode[]).map((m) => (
             <button key={m} role="tab" aria-selected={mode === m} onClick={() => choose(m)}>
@@ -123,7 +123,8 @@ export function LoginScreen() {
         <p className="quiet small">
           New here? Use the email code, or <a href={`${MAIN_URL}/app`} target="_blank" rel="noreferrer">create an account on nzt48.uk</a>.
         </p>
+        {onClose && <button className="plain" onClick={onClose}>Not now</button>}
       </section>
-    </main>
+    </div>
   );
 }

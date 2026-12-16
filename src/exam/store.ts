@@ -1,7 +1,7 @@
 /** The room's business state: which stations are free, which is mine, and the way from picking one to sitting the test.
  *  The server is the authority on all of it; this store only asks and remembers the answer. Nothing here draws. */
 import { create } from 'zustand';
-import { api, MAIN_URL, type ApiResult } from '../api/client';
+import { api, MAIN_URL, token, type ApiResult } from '../api/client';
 import type { FullMock, Reservation, Room, Sitting } from '../api/types';
 
 /** walking → (reserving) → approaching → seated → starting → inExam → (result) → walking */
@@ -17,6 +17,7 @@ interface State {
   notice: string | null;        // a short line that fades
   error: string | null;         // why the room can't be read
   payGate: number | null;       // the station wanted when the payment gate came up
+  loginGate: number | null;     // the station wanted when a guest was asked to sign in
   examUrl: string | null;
   result: Result | null;
   refresh(): Promise<void>;
@@ -28,6 +29,7 @@ interface State {
   heartbeat(): Promise<void>;
   say(text: string | null): void;
   closePayGate(): void;
+  closeLoginGate(): void;
   closeResult(): void;
   reset(): void;
 }
@@ -44,7 +46,13 @@ const WHY: Record<string, string> = {
   seat_unavailable: 'That station is out of use.',
 };
 
-const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, notice: null, error: null, payGate: null, examUrl: null, result: null };
+/** What a visitor without an account sees: every station free. The real room needs a login. */
+const guestRoom = (): Room => ({
+  seats: Array.from({ length: 15 }, (_, i) => ({ seat: i + 1, state: 'available' as const })),
+  mine: null, sitting: null, locked: false, ready: true, heartbeat: 30,
+});
+
+const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, notice: null, error: null, payGate: null, loginGate: null, examUrl: null, result: null };
 
 export const useRoom = create<State>((set, get) => {
   let reading: Promise<void> | null = null;
@@ -66,6 +74,7 @@ export const useRoom = create<State>((set, get) => {
   }
 
   async function read() {
+    if (!token.get()) return void set({ room: guestRoom(), error: null });
     const at = epoch;
     const r = await api<Room>('/v1/room');
     if (at !== epoch) return;
@@ -97,6 +106,7 @@ export const useRoom = create<State>((set, get) => {
       if (at.state === 'occupied' || at.state === 'reserved') return get().say(`Station ${label(seat)} is taken.`);
       if (at.state === 'unavailable') return get().say(`Station ${label(seat)} is out of use.`);
       if (room.mine?.state === 'occupied' && room.mine.seat !== seat) return get().say(`Your test is running at station ${label(room.mine.seat)}.`);
+      if (!token.get()) return void set({ loginGate: seat });
       if (room.locked) return void set({ payGate: seat });
       set({ phase: 'reserving', seat, notice: null });
       changed();
@@ -178,6 +188,7 @@ export const useRoom = create<State>((set, get) => {
       if (text) noticeTimer = setTimeout(() => set({ notice: null }), 4500);
     },
     closePayGate() { set({ payGate: null }); },
+    closeLoginGate() { set({ loginGate: null }); },
     closeResult() { set({ result: null }); },
     reset() { examSitting = null; changed(); set(empty); },
   };
