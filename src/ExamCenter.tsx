@@ -13,6 +13,7 @@ import { ControlsGuide } from './ui/ControlsGuide';
 import { ExaminationHUD } from './ui/ExaminationHUD';
 import { MobileControls } from './ui/MobileControls';
 import { ResultCard } from './ui/ResultCard';
+import { MiniMap } from './ui/MiniMap';
 import { SeatSelector } from './ui/SeatSelector';
 
 const ExamRoom = lazy(() => import('./three/ExamRoom'));
@@ -137,6 +138,7 @@ export default function ExamCenter() {
           {(phase === 'walking' || phase === 'reserving') && <SeatSelector />}
         </section>
       )}
+      {three && !modal && <MiniMap />}
       <ExaminationHUD
         touch={touch} three={three} canThree={canThree && !broken}
         onSeats={() => setPlan(true)} onHelp={() => setHelp(true)} onView={() => { setReady(false); setFlat((f) => !f); }}

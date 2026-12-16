@@ -6,6 +6,7 @@ import { useRoom } from '../exam/store';
 import { input } from './input';
 import { nearStation, pickStation, walk } from './layout';
 import { pose } from './pose';
+import { footstep, blip } from './sound';
 
 const SPEED = 1.8;
 const MOUSE = 0.0023;
@@ -17,6 +18,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
   const velocity = useRef({ x: 0, z: 0 });
   const dir = useRef(new Vector3());
   const since = useRef(0);
+  const step = useRef(0.3);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -103,28 +105,29 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const next = walk(pose, velocity.current.x * dt, velocity.current.z * dt);
     pose.x = next.x;
     pose.z = next.z;
+    const spd = Math.hypot(velocity.current.x, velocity.current.z);
+    if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.48) { step.current = 0; footstep(); } } else step.current = 0.3;
 
     // What is being looked or pointed at: a few times a second is plenty, and every click.
     since.current += dt;
     if (since.current < 0.08 && !input.click && !input.interact) return;
     since.current = 0;
-    const centre = locked || (touch && !input.click);
+    const centre = true;   // aim from the screen centre (crosshair), game-style
     dir.current.set(centre ? 0 : input.pointer.x, centre ? 0 : input.pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
     const hit = pickStation(camera.position.toArray(), dir.current.toArray() as [number, number, number], touch ? 7 : 6);
     const near = nearStation(pose.x, pose.z);
     const over = hit?.seat ?? (touch ? near : null);
     if (over !== hovered) useRoom.setState({ hovered: over });
-    if (!locked && !touch) gl.domElement.style.cursor = hit ? 'pointer' : 'grab';
 
     if (input.click) {
       input.click = false;
-      if (hit) void choose(hit.seat);
+      if (hit) { blip(); void choose(hit.seat); }
       else if (!touch && !locked) gl.domElement.requestPointerLock?.();
     }
     if (input.interact) {
       input.interact = false;
       const target = hit && hit.distance < 2.6 ? hit.seat : near;
-      if (target) void choose(target);
+      if (target) { blip(); void choose(target); }
     }
   }, -2);
 
