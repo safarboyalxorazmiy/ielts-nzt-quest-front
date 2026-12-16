@@ -2,7 +2,7 @@
 Three GLBs, metres, station origin on the floor under the middle of the desk; the candidate sits on the -Y side (+Z in the browser)."""
 import bpy, bmesh, sys, os, math, random
 from mathutils import Vector, Matrix
-OUT = sys.argv[1]
+OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else sys.argv[1]  # works as `python furniture.py OUT` or `blender --background --python furniture.py -- OUT`
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 def wood_image():
