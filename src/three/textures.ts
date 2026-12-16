@@ -134,3 +134,24 @@ export const sign = () =>
     g.font = `400 46px ${FONT}`;
     g.fillText('Silence, please. Tests in progress.', 512, 196);
   });
+
+
+export const boothSign = () =>
+  paint('booth-sign', 1024, 256, (g) => {
+    g.fillStyle = '#c4141d';
+    g.fillRect(0, 0, 1024, 256);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 6;
+    g.strokeRect(10, 10, 1004, 236);
+    g.fillStyle = '#ffffff';
+    g.font = `800 92px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('SPEAKING  BOOTH', 460, 134);
+    // arrow
+    g.save();
+    g.translate(880, 128);
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.moveTo(-60, -34); g.lineTo(30, -34); g.lineTo(30, -58); g.lineTo(80, 0); g.lineTo(30, 58); g.lineTo(30, 34); g.lineTo(-60, 34); g.closePath(); g.fill();
+    g.restore();
+  });

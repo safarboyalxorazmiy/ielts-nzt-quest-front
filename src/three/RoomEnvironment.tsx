@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { DoubleSide, PlaneGeometry, PMREMGenerator } from 'three';
 import { RoomEnvironment as Studio } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { BOOTH, GLASS, ROOM } from './layout';
-import { floorTiles, sign } from './textures';
+import { floorTiles, sign, boothSign } from './textures';
 
 const W = ROOM.halfWidth * 2;
 const D = ROOM.front - ROOM.back;
@@ -147,6 +147,12 @@ export function RoomEnvironment() {
       <mesh position={[-0.05, 2.25, ROOM.back + 0.015]}>
         <planeGeometry args={[1.6, 0.4]} />
         <meshBasicMaterial map={sign()} toneMapped={false} />
+      </mesh>
+
+      {/* Pointer to the (off-stage) speaking booth, high on the right wall */}
+      <mesh position={[ROOM.halfWidth - 0.015, 2.35, 2.0]} rotation-y={-Math.PI / 2}>
+        <planeGeometry args={[1.8, 0.45]} />
+        <meshBasicMaterial map={boothSign()} toneMapped={false} />
       </mesh>
 
       {GLASS.map((g) => (
