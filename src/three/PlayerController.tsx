@@ -25,11 +25,11 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     let down: { id: number; x: number; y: number; at: number; moved: number } | null = null;
     const locked = () => document.pointerLockElement === el;
     const onDown = (e: PointerEvent) => {
-      // Mouse: a click captures the pointer (GTA-style). Once captured, moving the mouse looks around.
-      if (e.pointerType === 'mouse' && !locked()) { el.requestPointerLock?.(); return; }
       if (down && e.pointerId !== down.id) return;
       down = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), moved: 0 };
-      if (!locked()) el.setPointerCapture(e.pointerId);
+      // Mouse: the first click captures the pointer (GTA-style) AND still counts as a click.
+      if (e.pointerType === 'mouse' && !locked()) el.requestPointerLock?.();
+      else if (!locked()) el.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
       if (locked()) {
