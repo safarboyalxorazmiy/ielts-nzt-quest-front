@@ -106,6 +106,23 @@ function play(name: string, opts: { gain?: number; rate?: number; throttleMs?: n
   src.start(0);
 }
 
+/** Very quiet synthesised room tone (filtered brown noise) that sits under the SFX so the room never feels dead. */
+let ambient: { stop(): void } | null = null;
+export function startAmbient(): void {
+  const c = ac(); if (!c || !master || ambient) return;
+  const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) { last = (last + (Math.random() * 2 - 1) * 0.02); last *= 0.985; d[i] = last; }
+  const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+  const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 480;
+  const g = c.createGain(); g.gain.value = 0.22;
+  src.connect(filt); filt.connect(g); g.connect(master);
+  src.start(0);
+  ambient = { stop: () => { try { src.stop(); } catch { /* ok */ } ambient = null; } };
+}
+export function stopAmbient(): void { ambient?.stop(); }
+
 /** Pre-fetch the frequent clips so the first play is instant. */
 export function preloadSounds(): void {
   ['footstep_a.ogg', 'footstep_b.ogg', 'footstep_c.ogg', 'click.ogg', 'hover.ogg',

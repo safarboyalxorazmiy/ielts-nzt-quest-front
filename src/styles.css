@@ -83,7 +83,7 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 
 /* --- game-vibe HUD --- */
-.minimap { position: absolute; top: 60px; left: 14px; width: 136px; height: 136px; border-radius: 12px; box-shadow: 0 2px 10px rgb(0 0 0 / .4); z-index: 15; pointer-events: none; }
+.minimap { position: absolute; top: 60px; left: 14px; width: 148px; height: 148px; border-radius: 50%; box-shadow: 0 4px 16px rgb(0 0 0 / .5); z-index: 15; pointer-events: none; }
 .crosshair.on { width: 9px; height: 9px; margin: -4.5px; background: #39b26a; box-shadow: 0 0 0 2px rgb(0 0 0 / .55), 0 0 10px #39b26a; }
 .controls { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; z-index: 15; pointer-events: none; max-width: calc(100% - 24px); }
 .controls li { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .93); color: #16233a; font-size: .82rem; font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / .28); }
