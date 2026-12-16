@@ -56,30 +56,15 @@ export const wallPlate = (seat: number, state: SeatState) =>
     g.strokeStyle = '#d2d5d9';
     g.lineWidth = 5;
     g.strokeRect(2.5, 2.5, 379, 255);
-    // branding, as on the real centre's dividers
-    g.textAlign = 'left';
-    g.textBaseline = 'alphabetic';
-    g.fillStyle = '#c4141d';
-    g.font = `700 25px ${FONT}`;
-    g.fillText('TESTING MADE EASY', 22, 50);
-    g.fillStyle = '#1b1b1d';
-    g.font = `700 30px ${FONT}`;
-    g.fillText("DIYORBEK'S IELTS", 22, 150);
-    g.fillStyle = '#6a6e73';
-    g.font = `600 17px ${FONT}`;
-    g.fillText('LEARNING CENTER', 23, 173);
-    // the big red station number
-    g.textAlign = 'right';
-    g.fillStyle = '#c4141d';
-    g.font = `800 118px ${FONT}`;
-    g.fillText(label(seat), 362, 158);
-    // status strip along the bottom
-    g.fillStyle = STATUS[state].color;
-    g.fillRect(5, 200, 374, 54);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
+    g.fillStyle = '#c4141d';
+    g.font = `800 150px ${FONT}`;
+    g.fillText(label(seat), 192, 106);
+    g.fillStyle = STATUS[state].color;
+    g.fillRect(5, 200, 374, 54);
     g.fillStyle = '#fff';
-    g.font = `700 36px ${FONT}`;
+    g.font = `700 38px ${FONT}`;
     g.fillText(STATUS[state].word.toUpperCase(), 192, 229);
   });
 
