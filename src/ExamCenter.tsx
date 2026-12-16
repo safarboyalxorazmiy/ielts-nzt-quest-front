@@ -13,7 +13,6 @@ import { ControlsGuide } from './ui/ControlsGuide';
 import { ExaminationHUD } from './ui/ExaminationHUD';
 import { MobileControls } from './ui/MobileControls';
 import { ResultCard } from './ui/ResultCard';
-import { MiniMap } from './ui/MiniMap';
 import { IntroScreen } from './ui/IntroScreen';
 import { preloadSounds, sfx, startAmbient, stopAmbient } from './three/sound';
 import { SeatSelector } from './ui/SeatSelector';
@@ -157,7 +156,6 @@ export default function ExamCenter() {
           {(phase === 'walking' || phase === 'reserving') && <SeatSelector />}
         </section>
       )}
-      {three && !modal && <MiniMap />}
       {fade && <div className="fade-overlay" aria-hidden />}
             <ExaminationHUD
         touch={touch} three={three} canThree={canThree && !broken}
