@@ -16,7 +16,7 @@ def wood_image():
         for x in range(W):
             d = sum(a * math.sin(f * x / W * 6.28 + p) for p, f, a in waves) * H
             g = math.sin((y + d) * .21) * .045 + math.sin((y + d * 1.7) * .057) * .05 + streak[int(y + d) % H] * .7 + random.uniform(-.018, .018)
-            px += [min(1, .66 + g), min(1, .47 + g * .85), min(1, .29 + g * .6), 1.0]
+            px += [min(1, .75 + g), min(1, .66 + g * .9), min(1, .52 + g * .7), 1.0]
     img.pixels = px
     img.filepath_raw = os.path.join(OUT, "_oak.png"); img.file_format = "PNG"; img.save(); img.pack()
     return img
@@ -32,9 +32,10 @@ def mat(name, rgb, rough=.5, metal=0.0, image=None, emit=None):
         b.inputs["Emission Color"].default_value = (*emit, 1); b.inputs["Emission Strength"].default_value = 1.0
     return m
 
-oak = mat("oak", (.5, .3, .15), .42, image=wood_image())
+oak = mat("oak", (.66, .54, .38), .40, image=wood_image())
 white = mat("partition", (.82, .83, .84), .55)
 alu = mat("aluminium", (.55, .57, .6), .32, .9)
+chrome = mat("chrome", (.80, .82, .85), .13, 1.0)
 black = mat("plastic_black", (.018, .018, .02), .42)
 fabric = mat("fabric_black", (.022, .022, .026), .9)
 leather = mat("cushion", (.015, .015, .016), .6)
@@ -100,11 +101,9 @@ for x in (-.57, .57):
 desk.append(box((1.1, .09, .02), (0, .24, .63), black, .003))
 join("desk", desk)
 
-# ---- privacy partition: white boards behind and on both sides, aluminium edge trim
-part = [box((1.3, .028, .66), (0, .352, 1.05), white, .004), box((1.3, .036, .018), (0, .352, 1.387), alu, .003)]
-for x in (-.641, .641):
-    part += [box((.028, .72, .50), (x, .004, .975), white, .004), box((.036, .72, .018), (x, .004, 1.232), alu, .003),
-             box((.036, .018, .50), (x, -.357, .975), alu, .003)]
+# ---- privacy partition: one white rounded side panel (the divider), like the exam centre's numbered boards
+part = [box((.03, .64, .54), (-.605, 0, 1.03), white, .045, segs=6)]
+part.append(box((.05, .60, .022), (-.605, 0, .758), alu, .004))   # a clip resting on the desk edge
 join("partition", part)
 
 # ---- monitor: 24 inch, thin bezel
@@ -159,28 +158,23 @@ h = headset("headphones", (-.40, -.09, .80), (math.radians(90), 0, math.radians(
 bpy.ops.object.select_all(action="DESELECT"); h.select_set(True); bpy.context.view_layer.objects.active = h
 bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
 
-# ---- office chair, its own origin on the floor under the column
+# ---- cantilever visitor chair: chrome sled frame, padded black seat and back; origin on the floor under the seat
 ch = []
 def rounded(size, at, m, bevel, rot=(0, 0, 0)):
     return box(size, at, m, bevel, rot, segs=5)
-ch.append(rounded((.48, .46, .075), (0, 0, .455), fabric, .034))
-ch.append(box((.34, .30, .035), (0, 0, .405), black, .008))
-back = rounded((.45, .065, .52), (0, -.245, .83), fabric, .03)
-for v in back.data.vertices:
-    v.co.y += (v.co.x / .225) ** 2 * .045          # wraps around the sitter
-ch.append(back)
-ch.append(tube([(0, -.14, .40), (0, -.25, .42), (0, -.285, .56), (0, -.285, .70)], .022, black))
-for x in (-.265, .265):
-    ch.append(tube([(x * .82, -.04, .42), (x, -.04, .50), (x, -.04, .63)], .018, black))
-    ch.append(rounded((.055, .27, .028), (x, -.03, .645), black, .012))
-ch.append(cyl(.028, .27, (0, 0, .245), alu, verts=20))
-ch.append(cyl(.045, .12, (0, 0, .15), black, verts=20, bevel=.006))
-for i in range(5):
-    a = i * math.tau / 5 + .3
-    end = (math.cos(a) * .30, math.sin(a) * .30)
-    ch.append(tube([(0, 0, .14), (end[0] * .5, end[1] * .5, .105), (end[0], end[1], .085)], .019, black))
-    ch.append(cyl(.031, .024, (end[0], end[1], .032), black, (math.pi / 2, 0, a), 20, .006))
-    ch.append(cyl(.012, .04, (end[0], end[1], .065), alu, verts=12))
+ch.append(rounded((.47, .45, .07), (0, .01, .455), leather, .03))                                 # seat pan
+ch.append(rounded((.46, .07, .46), (0, -.225, .80), leather, .03, rot=(math.radians(-9), 0, 0)))  # backrest, reclined a little
+for s in (-1, 1):
+    x = s * .225
+    frame = [(x, -.215, .99), (x, -.235, .64), (x, -.225, .47), (x, .02, .445), (x, .225, .45),
+             (x, .35, .29), (x, .37, .05), (x, 0, .035), (x, -.30, .04)]            # back upright -> seat -> cantilever spring -> floor runner
+    ch.append(tube(frame, .016, chrome, res=12))
+ch.append(cyl(.015, .45, (0, .35, .055), chrome, (0, math.pi / 2, 0), 20))    # front cross-tube
+ch.append(cyl(.015, .45, (0, -.29, .045), chrome, (0, math.pi / 2, 0), 20))   # rear cross-tube
+ch.append(cyl(.015, .45, (0, .02, .44), chrome, (0, math.pi / 2, 0), 20))     # under-seat cross-tube
+for s in (-1, 1):
+    for y in (.37, -.30):
+        ch.append(cyl(.019, .018, (s * .225, y, .012), black, verts=12))      # floor glides
 join("chair", ch)
 
 GROUPS = {"furniture/station.glb": ["desk", "partition", "chair"], "computers/computer.glb": ["monitor", "screen", "keyboard", "mouse"],

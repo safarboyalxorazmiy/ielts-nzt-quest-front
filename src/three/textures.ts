@@ -51,21 +51,36 @@ export function floorTiles(): CanvasTexture {
 /** The plate on the wall above a station: the big red number and whether it is free. */
 export const wallPlate = (seat: number, state: SeatState) =>
   paint(`plate:${seat}:${state}`, 384, 260, (g) => {
-    g.fillStyle = '#fbfbf9';
+    g.fillStyle = '#fcfcfa';
     g.fillRect(0, 0, 384, 260);
-    g.strokeStyle = '#c9ccd0';
-    g.lineWidth = 6;
-    g.strokeRect(3, 3, 378, 254);
+    g.strokeStyle = '#d2d5d9';
+    g.lineWidth = 5;
+    g.strokeRect(2.5, 2.5, 379, 255);
+    // branding, as on the real centre's dividers
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.fillStyle = '#c4141d';
+    g.font = `700 25px ${FONT}`;
+    g.fillText('TESTING MADE EASY', 22, 50);
+    g.fillStyle = '#1b1b1d';
+    g.font = `700 30px ${FONT}`;
+    g.fillText("DIYORBEK'S IELTS", 22, 150);
+    g.fillStyle = '#6a6e73';
+    g.font = `600 17px ${FONT}`;
+    g.fillText('LEARNING CENTER', 23, 173);
+    // the big red station number
+    g.textAlign = 'right';
+    g.fillStyle = '#c4141d';
+    g.font = `800 118px ${FONT}`;
+    g.fillText(label(seat), 362, 158);
+    // status strip along the bottom
+    g.fillStyle = STATUS[state].color;
+    g.fillRect(5, 200, 374, 54);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = '#c4141d';
-    g.font = `700 170px ${FONT}`;
-    g.fillText(label(seat), 192, 104);
-    g.fillStyle = STATUS[state].color;
-    g.fillRect(6, 196, 372, 58);
     g.fillStyle = '#fff';
-    g.font = `700 40px ${FONT}`;
-    g.fillText(STATUS[state].word.toUpperCase(), 192, 227);
+    g.font = `700 36px ${FONT}`;
+    g.fillText(STATUS[state].word.toUpperCase(), 192, 229);
   });
 
 export const tabNumber = (seat: number) =>
