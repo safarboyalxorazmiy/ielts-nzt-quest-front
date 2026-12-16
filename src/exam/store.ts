@@ -46,8 +46,17 @@ const WHY: Record<string, string> = {
   seat_unavailable: 'That station is out of use.',
 };
 
-/** What a visitor without an account sees: every station free. The real room needs a login. */
-const guestRoom = (): Room => ({
+/** Fixed fake occupants so the room never looks empty: station -> avatar face (0-3 women, 4-7 men). */
+const FAKE_TAKEN: Record<number, number> = { 2: 5, 4: 2, 7: 6, 9: 0, 11: 4, 14: 3 };
+/** Mark the fake-taken stations as occupied, but only where they are otherwise free. */
+const withFakeTaken = (room: Room): Room => ({
+  ...room,
+  seats: room.seats.map((s) =>
+    s.state === 'available' && s.seat in FAKE_TAKEN ? { seat: s.seat, state: 'occupied' as const, avatar: FAKE_TAKEN[s.seat] } : s),
+});
+
+/** What a visitor without an account sees: every station free apart from the fake occupants. The real room needs a login. */
+const guestRoom = (): Room => withFakeTaken({
   seats: Array.from({ length: 15 }, (_, i) => ({ seat: i + 1, state: 'available' as const })),
   mine: null, sitting: null, locked: false, ready: true, heartbeat: 30,
 });
@@ -80,7 +89,7 @@ export const useRoom = create<State>((set, get) => {
     if (at !== epoch) return;
     if (!r.ok) return void set({ error: get().room ? null : r.message });
     const before = examSitting, first = !get().room;
-    set({ room: r.data, error: null });
+    set({ room: withFakeTaken(r.data), error: null });
     if (before && r.data.sitting !== before) await ended(before);
     else if (first && r.data.mine && get().phase === 'walking') {
       // A refresh, or another device: go back to the station already held.
