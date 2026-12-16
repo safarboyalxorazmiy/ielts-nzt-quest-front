@@ -8,6 +8,8 @@ import { useRoom } from '../exam/store';
 import { CameraController } from './CameraController';
 import { ExaminationStations } from './ExaminationStations';
 import { HumanAvatar } from './HumanAvatar';
+import { MonitorPanel } from './MonitorPanel';
+import { InMonitorExamPicker } from './InMonitorExamPicker';
 import { STATIONS } from './layout';
 import { PlayerController } from './PlayerController';
 import { RoomEnvironment } from './RoomEnvironment';
@@ -23,6 +25,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
   const top = useMemo(() => Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2), [touch]);
   const [dpr, setDpr] = useState(Math.min(top, 1.25));
   const sitting = phase === 'seated' || phase === 'starting' || phase === 'inExam';
+  const activeSeat = sitting && seat ? STATIONS[seat - 1] : null;
   // Headphones leave the desk when somebody is wearing them.
   const wearing = seats.map((s) => s.state === 'occupied' || (sitting && s.seat === seat));
 
@@ -49,6 +52,11 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
         <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />
         <Ready done={onReady} />
       </Suspense>
+      {activeSeat && (
+        <MonitorPanel station={activeSeat}>
+          <InMonitorExamPicker />
+        </MonitorPanel>
+      )}
       {/* Each sitter loads on their own, after the room. */}
       {seats.map((s, i) => s.state === 'occupied' && (
         <Suspense key={`${s.seat}:${s.avatar}`} fallback={null}>

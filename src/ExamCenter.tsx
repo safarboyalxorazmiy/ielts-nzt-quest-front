@@ -151,7 +151,7 @@ export default function ExamCenter() {
         touch={touch} three={three} canThree={canThree && !broken}
         onSeats={() => setPlan(true)} onHelp={() => setHelp(true)} onView={() => { setReady(false); setFlat((f) => !f); }}
       />
-      <ExamStartInterface />
+      {!three && <ExamStartInterface />}
       {plan && (
         <div className="modal" role="dialog" aria-modal="true" aria-label="Seat plan">
           <section className="card">

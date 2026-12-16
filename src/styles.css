@@ -94,3 +94,25 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .howto { list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; gap: .6rem; color: #cdd6e6; font-size: .92rem; }
 .howto kbd { font: inherit; background: #26324a; color: #fff; border-radius: 5px; padding: 1px 7px; margin: 0 1px; }
 .howto b { color: #fff; }
+
+/* --- In-world UI on the station monitor --- */
+.monitor-wrapper { pointer-events: auto; }
+.screenui { width: 380px; height: 232px; padding: 12px 16px; border-radius: 6px; background: #0b1324; color: #eaf0ff; font-family: system-ui, Arial, sans-serif; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 2px #1e2a44; user-select: none; }
+.screenui .eyebrow { margin: 0; font-size: 11px; color: #7f92b5; letter-spacing: .14em; text-transform: uppercase; }
+.screenui h2 { margin: 0; font-size: 20px; line-height: 1.15; }
+.screenui p { margin: 0; font-size: 13px; color: #c5d1ea; }
+.screenui .primary, .screenui .ghost { margin-top: auto; padding: 9px 14px; border: 0; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; }
+.screenui .primary { background: #2f7cf0; color: #fff; }
+.screenui .primary:hover { background: #4b8ef2; }
+.screenui .ghost { background: transparent; color: #a9b7d4; border: 1px solid #1e2a44; margin-top: 6px; }
+.screenui .ghost:hover { background: #121b32; color: #fff; }
+.skills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.skills .skill { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 6px; background: #121b32; color: #eaf0ff; border: 1px solid #1e2a44; cursor: pointer; text-align: left; }
+.skills .skill:hover { background: #18243f; border-color: #2f7cf0; }
+.skills .skill .ic { font-size: 22px; }
+.skills .skill .nm { font-size: 14px; font-weight: 700; }
+.skills .skill .tag { font-size: 11px; color: #7f92b5; letter-spacing: .1em; text-transform: uppercase; }
+.skills .skill.next { background: #15284a; border-color: #2f7cf0; }
+.skills .skill.next .tag { color: #4b8ef2; }
+.skills .skill.complete { opacity: .55; cursor: default; }
+.skills .skill.complete .tag { color: #3fcf7a; }
