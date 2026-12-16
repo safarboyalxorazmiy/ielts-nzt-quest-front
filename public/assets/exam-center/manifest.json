@@ -20,6 +20,131 @@
       "note": "Seated motion capture, skeleton only"
     },
     {
+      "path": "audio/KENNEY_CC0_LICENSE.txt",
+      "bytes": 574,
+      "sha256": "f7966c773bbed0eca6a9c75081c44a178b38eae112724dbb5fdfbd4192d118a9",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "license": "CC0 1.0 (public domain, see this file)",
+      "author": "Kenney"
+    },
+    {
+      "path": "audio/chair_pull.ogg",
+      "bytes": 6381,
+      "sha256": "cdfbe8af2fe7ff9ee28f337a0a989deee0f327620da456c8413644880e9d0004",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/chair_push.ogg",
+      "bytes": 6555,
+      "sha256": "15271dbe8e2872dbb0ff1aeb7b12b2d2b92b7c1951c88532b9ab9158c36dfc73",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/click.ogg",
+      "bytes": 4275,
+      "sha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/confirm.ogg",
+      "bytes": 14169,
+      "sha256": "33b17a9a9a2397c62b285c52c33a907fdffb476909c99e42dde603f6a7a8b12c",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/door_close.ogg",
+      "bytes": 16263,
+      "sha256": "41b41e01ac75f4bc5a9c8dc3b0de744fa7f877757463692783c12a8ae4bfae6b",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/door_open.ogg",
+      "bytes": 15879,
+      "sha256": "4e02b8287bc4d9e7bf7a889cb9e48613c8eb22a310dfb0bf29c2bfd0a1e4bea5",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/error.ogg",
+      "bytes": 7373,
+      "sha256": "46e67425d16339772e8d328fb36a49426c9467418686e11beeb71ff84b0f6433",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/footstep_a.ogg",
+      "bytes": 5808,
+      "sha256": "d7267e183067757c92c169de2a379abea592cfca6b39bb2e8feea15221ad79fe",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/footstep_b.ogg",
+      "bytes": 5912,
+      "sha256": "24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/footstep_c.ogg",
+      "bytes": 6207,
+      "sha256": "2a68a083daa9eda08fed0ea5da5280dfbe0de226196c576be02f95259dd139d9",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/hover.ogg",
+      "bytes": 6909,
+      "sha256": "eb6cb435f3f2ab14f85f46a2bdd9073ec511d0f1f8d8c890c6636045703a5fd4",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/key_tick.ogg",
+      "bytes": 4514,
+      "sha256": "869442f54214be902ec7437f79e400dc91c1bfd90d18a6dd2d5b7e41ffbf457b",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/notify.ogg",
+      "bytes": 4848,
+      "sha256": "d21d0f0b782445db579d11e2506b24cd1ac9d664ee33aeaf807761aa7b6fd710",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
       "path": "characters/avatar-0.glb",
       "bytes": 761576,
       "sha256": "f19aacd65f42350d391b463132e210d4f017a60df3adb5b8dee4af61424c5996",
@@ -116,5 +241,5 @@
       "author": "NZT48"
     }
   ],
-  "totalBytes": 7474124
+  "totalBytes": 7579791
 }

@@ -17,6 +17,9 @@ function describe(path) {
   let m;
   if ((m = path.match(/^characters\/avatar-(\d)\.glb$/))) return { ...rocketbox(`Avatars/Adults/${AVATARS[+m[1]]}, converted by scripts/build_avatars.py`), note: 'Stylised stock avatar, not a likeness of any real person' };
   if ((m = path.match(/^animations\/sit-([mf])\.glb$/))) return { ...rocketbox(`Animations, ${m[1]}_sit_table_breathe_01, _idle_neutral_01, _idle_look_around, converted by scripts/build_avatars.py`), note: 'Seated motion capture, skeleton only' };
+  if (/^audio\//.test(path)) return path === 'audio/KENNEY_CC0_LICENSE.txt'
+    ? { source: 'https://kenney.nl/assets/interface-sounds', license: 'CC0 1.0 (public domain, see this file)', author: 'Kenney' }
+    : { source: 'Kenney.nl Interface / Impact Sounds packs', license: 'CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)', author: 'Kenney', note: 'Re-used directly without modification; CC0 permits commercial use with no attribution.' };
   if (/^(furniture|computers|headphones)\//.test(path)) return ORIGINAL;
   return { source: 'unknown', license: 'unknown' };
 }

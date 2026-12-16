@@ -2,6 +2,7 @@
  *  The server is the authority on all of it; this store only asks and remembers the answer. Nothing here draws. */
 import { create } from 'zustand';
 import { api, MAIN_URL, token, type ApiResult } from '../api/client';
+import { sfx } from '../three/sound';
 import type { FullMock, Reservation, Room, Sitting } from '../api/types';
 
 /** walking → (reserving) → approaching → seated → starting → inExam → (result) → walking */
@@ -123,8 +124,10 @@ export const useRoom = create<State>((set, get) => {
       changed();
       if (r.ok) {
         set({ phase: 'approaching', room: { ...room, mine: r.data.mine, seats: room.seats.map((s) => (s.seat === seat ? { seat, state: 'mine' } : s.state === 'mine' ? { seat: s.seat, state: 'available' } : s)) } });
+        sfx.confirm();
         return;
       }
+      sfx.error();
       set({ phase: 'walking', seat: null });
       if (r.status === 402) set({ payGate: seat });
       else failed(r);
@@ -133,6 +136,7 @@ export const useRoom = create<State>((set, get) => {
 
     arrived() {
       if (get().phase !== 'approaching') return;
+      sfx.chairPull();
       const room = get().room;
       if (!room?.mine) return void set({ phase: 'leaving' });
       set({ phase: 'seated', examUrl: null });
@@ -143,6 +147,7 @@ export const useRoom = create<State>((set, get) => {
       const { phase, seat } = get();
       if (phase !== 'seated' && phase !== 'inExam') return;
       set({ phase: 'leaving' });
+      sfx.chairPush();
       // A station with a test running stays the learner's: standing up to look round is not giving it up.
       if (seat && get().room?.mine?.state !== 'occupied') await api('/v1/room/release', { method: 'POST', body: { seat } });
       changed();
@@ -193,6 +198,7 @@ export const useRoom = create<State>((set, get) => {
 
     say(text) {
       clearTimeout(noticeTimer);
+      if (text) sfx.notify();
       set({ notice: text });
       if (text) noticeTimer = setTimeout(() => set({ notice: null }), 4500);
     },

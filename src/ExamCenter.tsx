@@ -14,6 +14,7 @@ import { ExaminationHUD } from './ui/ExaminationHUD';
 import { MobileControls } from './ui/MobileControls';
 import { ResultCard } from './ui/ResultCard';
 import { MiniMap } from './ui/MiniMap';
+import { preloadSounds, sfx } from './three/sound';
 import { SeatSelector } from './ui/SeatSelector';
 
 const ExamRoom = lazy(() => import('./three/ExamRoom'));
@@ -87,7 +88,7 @@ export default function ExamCenter() {
     setHelp(false);
     try { localStorage.setItem(SEEN, '1'); } catch { /* private window */ }
   };
-  const onReady = useCallback(() => setReady(true), []);
+  const onReady = useCallback(() => { setReady(true); sfx.doorOpen(); }, []);
   // A lost context is first given one more go with plainer settings before the room gives up on 3D.
   const onLost = useCallback(() => {
     setReady(false);
@@ -98,6 +99,8 @@ export default function ExamCenter() {
   const retry = () => { setBroken(false); setRetries(0); setReady(false); setTier(webgl()); setFlat(false); };
 
   // Without a camera there is nothing to walk: arriving and leaving happen at once.
+  useEffect(() => { preloadSounds(); }, []);
+
   useEffect(() => {
     if (three) return;
     if (phase === 'approaching') useRoom.getState().arrived();

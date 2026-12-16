@@ -6,9 +6,9 @@ import { useRoom } from '../exam/store';
 import { input } from './input';
 import { nearStation, pickStation, walk } from './layout';
 import { pose } from './pose';
-import { footstep, blip } from './sound';
+import { sfx } from './sound';
 
-const SPEED = 1.8;
+const SPEED = 3.0;
 const MOUSE = 0.0023;
 const TOUCH = 0.0052;
 
@@ -88,7 +88,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - input.stick.y;
     const side = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.stick.x;
     const length = Math.max(1, Math.hypot(forward, side));
-    const speed = k.has('ShiftLeft') || k.has('ShiftRight') ? SPEED * 1.6 : SPEED;
+    const speed = k.has('ShiftLeft') || k.has('ShiftRight') ? SPEED * 1.5 : SPEED;
     const sin = Math.sin(pose.yaw), cos = Math.cos(pose.yaw);
     const wantX = ((-sin * forward + cos * side) / length) * speed;
     const wantZ = ((-cos * forward - sin * side) / length) * speed;
@@ -99,7 +99,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     pose.x = next.x;
     pose.z = next.z;
     const spd = Math.hypot(velocity.current.x, velocity.current.z);
-    if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.48) { step.current = 0; footstep(); } } else step.current = 0.3;
+    if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.56) { step.current = 0; sfx.footstep(); } } else step.current = 0.3;
 
     // What is being looked or pointed at: a few times a second is plenty, and every click.
     since.current += dt;
@@ -110,17 +110,17 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const hit = pickStation(camera.position.toArray(), dir.current.toArray() as [number, number, number], touch ? 7 : 6);
     const near = nearStation(pose.x, pose.z);
     const over = hit?.seat ?? (touch ? near : null);
-    if (over !== hovered) useRoom.setState({ hovered: over });
+    if (over !== hovered) { useRoom.setState({ hovered: over }); const s = over && useRoom.getState().room?.seats[over - 1]; if (s && (s.state === 'available' || s.state === 'mine')) sfx.hover(); }
 
     if (input.click) {
       input.click = false;
-      if (hit) { blip(); void choose(hit.seat); }
+      if (hit) { sfx.click(); void choose(hit.seat); }
       else if (!touch && !locked) gl.domElement.requestPointerLock?.();
     }
     if (input.interact) {
       input.interact = false;
       const target = hit && hit.distance < 2.6 ? hit.seat : near;
-      if (target) { blip(); void choose(target); }
+      if (target) { sfx.click(); void choose(target); }
     }
   }, -2);
 
