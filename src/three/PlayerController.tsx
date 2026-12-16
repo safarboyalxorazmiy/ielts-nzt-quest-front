@@ -23,31 +23,26 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
   useEffect(() => {
     const el = gl.domElement;
     let down: { id: number; x: number; y: number; at: number; moved: number } | null = null;
-    const ndc = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      input.pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-      input.pointer.y = 1 - ((e.clientY - r.top) / r.height) * 2;
-    };
     const locked = () => document.pointerLockElement === el;
     const onDown = (e: PointerEvent) => {
+      // Mouse: a click captures the pointer (GTA-style). Once captured, moving the mouse looks around.
+      if (e.pointerType === 'mouse' && !locked()) { el.requestPointerLock?.(); return; }
       if (down && e.pointerId !== down.id) return;
       down = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), moved: 0 };
       if (!locked()) el.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
       if (locked()) {
-        input.look.dx += e.movementX;
+        input.look.dx += e.movementX;   // mouse right -> look right, up -> look up
         input.look.dy += e.movementY;
         if (down) down.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
         return;
       }
-      if (e.pointerType === 'mouse') ndc(e);
-      if (!down || e.pointerId !== down.id) return;
-      const dx = e.clientX - down.x, dy = e.clientY - down.y;
+      if (e.pointerType === 'mouse' || !down || e.pointerId !== down.id) return;
+      const dx = e.clientX - down.x, dy = e.clientY - down.y;   // touch drag-look
       down.x = e.clientX;
       down.y = e.clientY;
       down.moved += Math.abs(dx) + Math.abs(dy);
-      // Dragging pulls the room, so the view turns against the finger.
       input.look.dx -= dx;
       input.look.dy -= dy;
     };
@@ -55,9 +50,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (!down || e.pointerId !== down.id) return;
       const tap = down.moved < 8 && performance.now() - down.at < 450 && e.type === 'pointerup';
       down = null;
-      if (!tap) return;
-      if (!locked()) ndc(e);
-      input.click = true;
+      if (tap) input.click = true;   // click / tap selects what the crosshair is on
     };
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);

@@ -30,14 +30,6 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
         </nav>
       </header>
       {three && phase === 'walking' && <i className={`crosshair${at && (at.state === 'available' || at.state === 'mine') ? ' on' : ''}`} />}
-      {three && phase === 'walking' && !touch && (
-        <ul className="controls" aria-hidden="true">
-          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></li>
-          <li><span className="ic">Mouse</span><span>Look</span></li>
-          <li><kbd>E</kbd><span>Interact</span></li>
-          <li><kbd>Esc</kbd><span>Release</span></li>
-        </ul>
-      )}
       {three && phase === 'walking' && at && (
         <p className="hint">
           <b>{label(at.seat)}</b> {STATUS[at.state].word}

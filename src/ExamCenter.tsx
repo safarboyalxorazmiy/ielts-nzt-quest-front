@@ -46,6 +46,11 @@ function Loading() {
     <div className="loading" role="status">
       <p>Opening the examination room</p>
       <progress max={100} value={progress} />
+      <ul className="howto">
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; move around</li>
+        <li><b>Mouse</b> &mdash; look (click to capture, <kbd>Esc</kbd> to release)</li>
+        <li>Put the <b>crosshair</b> on a free station, then click or <kbd>E</kbd> to sit</li>
+      </ul>
     </div>
   );
 }
