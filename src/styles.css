@@ -162,3 +162,11 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .intro-card .enter:hover { background: #d31e28; }
 .intro-card .rows { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; color: #a9b7d4; }
 .intro-card .rows li::before { content: '›  '; color: #4b8ef2; font-weight: 700; }
+
+/* --- Slim in-game HUD --- */
+.gamebar { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 10px; z-index: 15; font-family: system-ui, Arial, sans-serif; }
+.gb-brand { padding: 6px 12px; border-radius: 999px; background: rgba(12,18,32,.72); color: #eaf0ff; font-size: 12px; backdrop-filter: blur(6px); }
+.gb-brand b { color: #ffd23f; letter-spacing: .04em; }
+.gb-actions { display: flex; gap: 4px; }
+.gb-actions button { width: 34px; height: 34px; border-radius: 999px; background: rgba(12,18,32,.72); color: #fff; border: 0; cursor: pointer; font-size: 13px; font-weight: 700; backdrop-filter: blur(6px); }
+.gb-actions button:hover { background: rgba(47,124,240,.86); }
