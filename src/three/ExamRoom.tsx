@@ -9,6 +9,7 @@ import { CameraController } from './CameraController';
 import { ExaminationStations } from './ExaminationStations';
 import { HumanAvatar } from './HumanAvatar';
 import { MonitorPanel } from './MonitorPanel';
+import { SpeakingBooth } from './SpeakingBooth';
 import { InMonitorExamPicker } from './InMonitorExamPicker';
 import { STATIONS } from './layout';
 import { PlayerController } from './PlayerController';
@@ -48,6 +49,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       <CameraController />
       <PlayerController paused={paused} touch={touch} />
       <RoomEnvironment />
+      <Suspense fallback={null}><SpeakingBooth /></Suspense>
       <Suspense fallback={null}>
         <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />
         <Ready done={onReady} />

@@ -131,3 +131,15 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .screen-login .primary:disabled { opacity: .6; cursor: default; }
 .screen-login .ghost { margin-top: auto; padding: 7px 12px; border: 1px solid #1e2a44; background: transparent; color: #a9b7d4; border-radius: 6px; cursor: pointer; font-size: 12px; }
 .screen-login .err { margin: 0; color: #ff8c93; font-size: 12px; }
+
+/* --- Speaking booth --- */
+.screen-booth { width: 360px; padding: 16px 20px; border-radius: 10px; background: rgba(12, 20, 40, .95); color: #eaf0ff; font-family: system-ui, Arial, sans-serif; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgb(0 0 0 / .5), inset 0 0 0 1px #2f7cf0; }
+.screen-booth .eyebrow { margin: 0; font-size: 11px; color: #4b8ef2; letter-spacing: .14em; text-transform: uppercase; }
+.screen-booth h2 { margin: 0; font-size: 20px; }
+.screen-booth p { margin: 0; font-size: 13px; color: #c5d1ea; }
+.screen-booth .primary { margin-top: 6px; padding: 10px 16px; border: 0; border-radius: 6px; background: #2f7cf0; color: #fff; font-weight: 700; cursor: pointer; }
+.screen-booth .ghost { padding: 8px; border: 1px solid #1e2a44; background: transparent; color: #a9b7d4; border-radius: 6px; cursor: pointer; font-size: 12px; }
+
+/* fade overlay between the main room and the speaking booth */
+.fade-overlay { position: absolute; inset: 0; background: #000; z-index: 50; pointer-events: none; animation: fadeIO .32s ease; }
+@keyframes fadeIO { 0% { opacity: 0 } 40% { opacity: 1 } 100% { opacity: 0 } }

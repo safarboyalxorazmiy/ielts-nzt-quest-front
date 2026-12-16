@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { FullMock, Sitting, Skill } from '../api/types';
 import { stageUrl, useRoom } from '../exam/store';
+// `useRoom.getState()` used directly below to enter the booth
 import { useSession } from '../auth/session';
 import { InMonitorLogin } from './InMonitorLogin';
 import { sfx } from './sound';
@@ -55,7 +56,7 @@ export function InMonitorExamPicker() {
         <p className="eyebrow">Station {String(seat).padStart(2, '0')}</p>
         <h2>Speaking exam</h2>
         <p>Your examiner is waiting in the speaking booth. Stand up and follow the arrow.</p>
-        <button className="primary" onClick={() => { sfx.click(); void stand(); }}>Stand up and go</button>
+        <button className="primary" onClick={() => { sfx.click(); void stand(); setTimeout(() => useRoom.getState().enterBooth(), 350); }}>Stand up and go</button>
         <button className="ghost" onClick={() => { sfx.click(); setChosen(null); }}>Back</button>
       </div>
     );

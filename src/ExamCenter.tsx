@@ -69,6 +69,8 @@ export default function ExamCenter() {
   const [help, setHelp] = useState(() => !stored());
   const [plan, setPlan] = useState(false);
   const phase = useRoom((s) => s.phase);
+  const [fade, setFade] = useState(false);
+  useEffect(() => { setFade(true); const id = setTimeout(() => setFade(false), 320); return () => clearTimeout(id); }, [phase === 'inBooth']);
   const payGate = useRoom((s) => s.payGate);
   const result = useRoom((s) => s.result);
   const loginGate = useRoom((s) => s.loginGate);
@@ -153,7 +155,8 @@ export default function ExamCenter() {
         </section>
       )}
       {three && !modal && <MiniMap />}
-      <ExaminationHUD
+      {fade && <div className="fade-overlay" aria-hidden />}
+            <ExaminationHUD
         touch={touch} three={three} canThree={canThree && !broken}
         onSeats={() => setPlan(true)} onHelp={() => setHelp(true)} onView={() => { setReady(false); setFlat((f) => !f); }}
       />

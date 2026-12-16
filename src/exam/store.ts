@@ -6,7 +6,7 @@ import { sfx } from '../three/sound';
 import type { FullMock, Reservation, Room, Sitting } from '../api/types';
 
 /** walking → (reserving) → approaching → seated → starting → inExam → (result) → walking */
-export type Phase = 'walking' | 'reserving' | 'approaching' | 'seated' | 'leaving' | 'starting' | 'inExam';
+export type Phase = 'walking' | 'reserving' | 'approaching' | 'seated' | 'leaving' | 'starting' | 'inExam' | 'inBooth';
 
 export interface Result { overall: number; bands: FullMock['recent'][number]['bands'] }
 
@@ -32,6 +32,8 @@ interface State {
   closePayGate(): void;
   closeLoginGate(): void;
   closeResult(): void;
+  enterBooth(): void;
+  exitBooth(): void;
   reset(): void;
 }
 
@@ -206,6 +208,8 @@ export const useRoom = create<State>((set, get) => {
       set({ notice: text });
       if (text) noticeTimer = setTimeout(() => set({ notice: null }), 4500);
     },
+    enterBooth() { sfx.doorOpen(); set({ phase: 'inBooth' }); },
+    exitBooth() { sfx.doorClose(); set({ phase: 'walking', seat: null }); },
     closePayGate() { set({ payGate: null }); },
     closeLoginGate() { set({ loginGate: null }); },
     closeResult() { set({ result: null }); },
