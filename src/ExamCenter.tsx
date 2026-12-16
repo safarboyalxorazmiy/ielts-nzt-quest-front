@@ -14,6 +14,7 @@ import { ExaminationHUD } from './ui/ExaminationHUD';
 import { MobileControls } from './ui/MobileControls';
 import { ResultCard } from './ui/ResultCard';
 import { MiniMap } from './ui/MiniMap';
+import { IntroScreen } from './ui/IntroScreen';
 import { preloadSounds, sfx, startAmbient, stopAmbient } from './three/sound';
 import { SeatSelector } from './ui/SeatSelector';
 
@@ -138,8 +139,10 @@ export default function ExamCenter() {
     };
   }, []);
 
+  const [entered, setEntered] = useState(false);
   return (
     <main className={three ? 'center' : 'center flat'}>
+      {!entered && <IntroScreen onEnter={() => setEntered(true)} />}
       {three ? (
         <Fallback onError={onLost}>
           <Suspense fallback={null}>
