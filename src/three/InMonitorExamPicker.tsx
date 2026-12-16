@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { FullMock, Sitting, Skill } from '../api/types';
 import { stageUrl, useRoom } from '../exam/store';
+import { useSession } from '../auth/session';
+import { InMonitorLogin } from './InMonitorLogin';
 import { sfx } from './sound';
 
 const NAMES: Record<Skill, string> = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
@@ -12,6 +14,7 @@ const ICON: Record<Skill, string> = { listening: '🎧', reading: '📖', writin
 export function InMonitorExamPicker() {
   const phase = useRoom((s) => s.phase);
   const seat = useRoom((s) => s.seat);
+  const signedIn = useSession((st) => st.state === 'in');
   const room = useRoom((s) => s.room);
   const examUrl = useRoom((s) => s.examUrl);
   const start = useRoom((s) => s.start);
@@ -28,6 +31,7 @@ export function InMonitorExamPicker() {
   }, [running, phase]);
 
   if (!seat || (phase !== 'seated' && phase !== 'starting' && phase !== 'inExam')) return null;
+  if (!signedIn) return <InMonitorLogin />;
 
   const url = examUrl ?? (open ? stageUrl(open) : null);
   const next: Skill | null = open?.next ?? null;

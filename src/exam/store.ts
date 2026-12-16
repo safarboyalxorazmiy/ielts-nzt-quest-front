@@ -116,8 +116,12 @@ export const useRoom = create<State>((set, get) => {
       if (at.state === 'occupied' || at.state === 'reserved') return get().say(`Station ${label(seat)} is taken.`);
       if (at.state === 'unavailable') return get().say(`Station ${label(seat)} is out of use.`);
       if (room.mine?.state === 'occupied' && room.mine.seat !== seat) return get().say(`Your test is running at station ${label(room.mine.seat)}.`);
-      if (!token.get()) return void set({ loginGate: seat });
-      if (room.locked) return void set({ payGate: seat });
+      if (room.locked && token.get()) return void set({ payGate: seat });
+      if (!token.get()) {
+        // Guests can walk up and sit; the sign-in form is shown on the monitor.
+        set({ phase: 'approaching', seat, loginGate: seat, notice: null });
+        return;
+      }
       set({ phase: 'reserving', seat, notice: null });
       changed();
       const r = await api<{ mine: Reservation }>('/v1/room/reserve', { method: 'POST', body: { seat } });

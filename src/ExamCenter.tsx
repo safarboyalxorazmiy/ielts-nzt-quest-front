@@ -76,12 +76,18 @@ export default function ExamCenter() {
   const three = canThree && !flat && !broken;
   const modal = help || plan || !!payGate || !!result || loginGate !== null;
 
-  // Signed in while a station was waiting: carry on to that station.
+  // Signed in while a station was waiting: do the real server reservation for the held seat.
   useEffect(() => {
     if (!signedIn || loginGate === null) return;
     const seat = loginGate;
     useRoom.getState().closeLoginGate();
-    void useRoom.getState().refresh().then(() => { if (seat > 0) void useRoom.getState().choose(seat); });
+    void useRoom.getState().refresh().then(async () => {
+      if (seat <= 0) return;
+      // The character may already be sitting at the seat (guest walk-up). Rewind to 'walking' so choose() runs.
+      const current = useRoom.getState();
+      if (current.phase !== 'walking') useRoom.setState({ phase: 'walking', seat: null });
+      void useRoom.getState().choose(seat);
+    });
   }, [signedIn, loginGate]);
 
   const closeHelp = () => {
@@ -162,7 +168,7 @@ export default function ExamCenter() {
         </div>
       )}
       {help && three && <ControlsGuide touch={touch} onClose={closeHelp} />}
-      {loginGate !== null && !signedIn && <LoginScreen onClose={() => useRoom.getState().closeLoginGate()} />}
+      {!three && loginGate !== null && !signedIn && <LoginScreen onClose={() => useRoom.getState().closeLoginGate()} />}
       {payGate && <PaymentGate seat={payGate} />}
       <ResultCard />
     </main>
