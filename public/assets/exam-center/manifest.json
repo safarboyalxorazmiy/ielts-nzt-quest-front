@@ -94,15 +94,15 @@
     {
       "path": "computers/computer.glb",
       "bytes": 172556,
-      "sha256": "fdc1a5c517cb590b87628b3391278b41b8ccfc364fdc5ff9bbbb63d8d9603b53",
+      "sha256": "b66b8969256c2157f132fd8f66e9ee14b3c4d000f7f0f90a3b3492dc44f66e40",
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
     },
     {
       "path": "furniture/station.glb",
-      "bytes": 258312,
-      "sha256": "99e9fab01125c784a69a2e1b92b9fd9d597e91b9cfb220ffa5bc75e7bafaac12",
+      "bytes": 206524,
+      "sha256": "1cfbfc6482e6205e05b2fd0c043bb1650c7c5ea746b51c3906aae3528a42a943",
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
@@ -110,11 +110,11 @@
     {
       "path": "headphones/headphones.glb",
       "bytes": 243432,
-      "sha256": "29042a96ff773964a69a2e5d218c549e7c63292a492945b711d87f77a19e2149",
+      "sha256": "e5b5e4635de636e02b730e8f702828e4868d55e74edf76b06cb063b446a14991",
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
     }
   ],
-  "totalBytes": 7525912
+  "totalBytes": 7474124
 }
