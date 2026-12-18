@@ -2,8 +2,8 @@
  *  chair on the other, a plant, a clock, a poster. The door itself is built with the main room (RoomEnvironment). */
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useMemo, useRef } from 'react';
-import { useRoom } from '../exam/store';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { useRoom, type SpeakReview } from '../exam/store';
 import { pose } from './pose';
 import { CanvasTexture, Object3D, SRGBColorSpace } from 'three';
 import { ASSETS } from './assets';
@@ -29,6 +29,50 @@ function poster(): CanvasTexture {
   return t;
 }
 
+/** The wall screen behind the examiner: the NZT48 Speaking title while the test runs, the review once it is marked. */
+function screen(review: SpeakReview | null): CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1600; c.height = 900;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#0b1324'; g.fillRect(0, 0, 1600, 900);
+  g.fillStyle = '#d8232a'; g.fillRect(0, 0, 1600, 14);
+  g.textBaseline = 'top';
+  if (!review) {
+    g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = '800 120px system-ui, Arial'; g.fillText('NZT48', 800, 300);
+    g.font = '600 56px system-ui, Arial'; g.fillStyle = '#9fb0cf'; g.fillText('IELTS Speaking test', 800, 450);
+  } else {
+    g.textAlign = 'left';
+    g.fillStyle = '#7f92b5'; g.font = '700 30px system-ui, Arial'; g.fillText('YOUR SPEAKING REVIEW', 70, 50);
+    g.fillStyle = '#fff'; g.font = '800 84px system-ui, Arial'; g.fillText(`Estimated band ${review.band ?? '—'}`, 70, 92);
+    let y = 210;
+    const wrap = (text: string, x: number, w: number, lh: number, max: number) => {
+      const words = text.split(/\s+/); let line = '', n = 0;
+      for (const word of words) {
+        const next = line ? `${line} ${word}` : word;
+        if (g.measureText(next).width > w && line) {
+          if (n === max - 1) { g.fillText(`${line}…`, x, y); y += lh; return; }
+          g.fillText(line, x, y); y += lh; n++; line = word;
+        } else line = next;
+      }
+      if (line) { g.fillText(line, x, y); y += lh; }
+    };
+    for (const s of review.sections.filter((x) => x.label !== 'Estimated band').slice(0, 4)) {
+      if (y > 760) break;
+      if (s.label) { g.fillStyle = '#ffd23f'; g.font = '700 36px system-ui, Arial'; g.fillText(s.label, 70, y); y += 48; }
+      g.fillStyle = '#dfe6f5'; g.font = '400 32px system-ui, Arial';
+      if (s.text) wrap(s.text, 70, 1460, 42, 2);
+      for (const it of s.items.slice(0, 2)) { if (y > 790) break; wrap(`• ${it}`, 90, 1440, 42, 1); }
+      y += 14;
+    }
+    g.fillStyle = '#d8232a'; g.fillRect(0, 834, 1600, 66);
+    g.fillStyle = '#fff'; g.font = '700 34px system-ui, Arial'; g.textAlign = 'center';
+    g.fillText('Press Enter for the full review on nzt48.uk', 800, 848);
+  }
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
 export function SpeakingRoom() {
   const furniture = useGLTF(ASSETS.station);
   const parts = useMemo(() => {
@@ -36,6 +80,9 @@ export function SpeakingRoom() {
     return { desk: find('desk').clone(), chairs: [find('chair').clone(), find('chair').clone()] };
   }, [furniture]);
   const art = useMemo(poster, []);
+  const review = useRoom((s) => s.speakReview);
+  const tv = useMemo(() => screen(review), [review]);
+  useEffect(() => () => tv.dispose(), [tv]);
   const examiner = useRoom((s) => s.examiner);
   // A different examiner each visit: a new one is drawn as the visitor leaves the room, so the swap is never seen.
   const inside = useRef(false);
@@ -84,12 +131,18 @@ export function SpeakingRoom() {
         <HumanAvatar key={examiner} station={SPEAK_EXAMINER} avatar={examiner} headset={false} examiner />
       </Suspense>
 
+      {/* the wall screen behind the examiner, where the review goes up (above the examiner's head from the candidate's chair) */}
+      <group position={[SPEAK_DESK.x, 1.78, SPEAK.z1 - 0.13]} rotation-y={Math.PI}>
+        <mesh position={[0, 0, -0.03]}><boxGeometry args={[1.68, 0.98, 0.05]} /><meshStandardMaterial color="#15171b" roughness={0.4} /></mesh>
+        <mesh><planeGeometry args={[1.6, 0.9]} /><meshBasicMaterial map={tv} toneMapped={false} /></mesh>
+      </group>
+
       {/* the room's dressing */}
       <mesh position={[SPEAK.x1 - 0.12, 1.55, SPEAK_DESK.z]} rotation-y={-Math.PI / 2}>
         <planeGeometry args={[0.6, 0.82]} /><meshBasicMaterial map={art} toneMapped={false} />
       </mesh>
       <Suspense fallback={null}>
-        <Prop url={ASSETS.wallClock} position={[SPEAK_DESK.x, 2.15, SPEAK.z1 - 0.1]} rotationY={Math.PI} height={0.36} />
+        <Prop url={ASSETS.wallClock} position={[SPEAK_DESK.x + 1.55, 2.15, SPEAK.z1 - 0.1]} rotationY={Math.PI} height={0.36} />
         <Prop url={ASSETS.plant} position={[SPEAK.x0 + 0.45, 0, SPEAK.z1 - 0.5]} height={1.35} />
         <Prop url={ASSETS.plant} position={[SPEAK.x1 - 0.45, 0, SPEAK.z0 + 0.5]} height={1.1} />
       </Suspense>
