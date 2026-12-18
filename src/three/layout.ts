@@ -65,6 +65,9 @@ export const RESTROOMS: Restroom[] = [
 const STALL_W = 1.0, STALL_D = 1.45;
 export const STALLS = RESTROOMS.flatMap((r, room) => Array.from({ length: 3 }, (_, i) => ({ room, x: r.x1 - STALL_W / 2 - i * STALL_W, front: REST.z1 - STALL_D, width: STALL_W })));
 export const STALL_BLOCKS: Box[] = RESTROOMS.map((r) => ({ minX: r.x1 - 3 * STALL_W, maxX: r.x1, minZ: REST.z1 - STALL_D, maxZ: REST.z1 }));
+/** Two urinals with a divider between them on the men's right-hand wall, between the door and the cubicles. */
+export const URINALS = [10.25, 10.95].map((z) => ({ x: 2.5, z }));
+export const URINAL_BLOCK: Box = { minX: 2.18, maxX: 2.5, minZ: 9.9, maxZ: 11.3 };
 export const COUNTERS: Box[] = RESTROOMS.map((r) => ({ minX: r.x0, maxX: r.x0 + 0.56, minZ: 9.6, maxZ: 11.75 }));
 export const BASINS = RESTROOMS.flatMap((r, room) => [10.0, 10.65, 11.3].map((z) => ({ room, x: r.x0 + 0.28, z })));
 /** Two pairs of armchairs to wait in, against the hall's far wall. */
@@ -98,6 +101,7 @@ export const OBSTACLES: Box[] = [
   COOLER,
   ...STALL_BLOCKS,
   ...COUNTERS,
+  URINAL_BLOCK,
   { minX: TREE.x - TREE.radius, maxX: TREE.x + TREE.radius, minZ: TREE.z - TREE.radius, maxZ: TREE.z + TREE.radius },
   ...STATIONS.map(footprint),
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),

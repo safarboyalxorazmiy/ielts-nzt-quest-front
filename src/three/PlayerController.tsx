@@ -8,6 +8,7 @@ import type { Spot } from '../exam/store';
 import { BASINS, COOLER, DOORS, nearStation, pickStation, REST, SPEAK_CHAIR, STALLS, walk } from './layout';
 import { useToilet, VISITOR_STALLS, washing } from './toilet';
 import { walkers } from './Invigilator';
+import { handCue } from './Hands';
 import { pose } from './pose';
 import { sfx } from './sound';
 import { useWater } from './water';
@@ -180,6 +181,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (s === 'stall') { if (loo.aim.stall !== null) loo.use(loo.aim.stall); return; }
       if (s === 'basin') { if (loo.aim.basin !== null) loo.wash(loo.aim.basin); return; }
       sfx.click();
+      if (s === 'door0' || s === 'door1') handCue.push = performance.now();
       if (s === 'chair') useRoom.getState().enterBooth(); else useRoom.getState().openDoor(s === 'door0' ? 0 : 1);
     };
     if (over !== hovered) { useRoom.setState({ hovered: over }); const s = over && useRoom.getState().room?.seats[over - 1]; if (s && (s.state === 'available' || s.state === 'mine')) sfx.hover(); }

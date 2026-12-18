@@ -74,6 +74,7 @@ export const useToilet = create<Toilet>((set, get) => ({
     if (get().phase !== 'idle' || washing(get())) return;
     set({ basin, washAt: performance.now() });
     sfx.tap();
+    setTimeout(() => sfx.dryer(), (WASH + 0.4) * 1000);
     setTimeout(() => set({ needWash: false }), WASH * 1000);
   },
 }));
