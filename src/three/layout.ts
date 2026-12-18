@@ -39,17 +39,29 @@ function footprint(s: Station): Box {
   return { minX: Math.min(a[0], b[0]), maxX: Math.max(a[0], b[0]), minZ: Math.min(a[2], b[2]), maxZ: Math.max(a[2], b[2]) };
 }
 
-/** The door in the near wall leads to the speaking room: an examiner at a desk, with a seat across from it.
- *  The room is walled off until the door has been opened (it stays open once it is). */
-export const DOOR = { x: 0, width: 1.1, height: 2.2, open: false };
-export const SPEAK = { x0: -2.6, x1: 2.6, z0: ROOM.front + 0.3, z1: ROOM.front + 5.6, height: 3.0 };
+/** The door in the near wall opens onto a corridor (the hall, with a bench to wait on); at its end a second door opens
+ *  into the speaking room: an examiner at a desk, with a seat across from it. A space is walled off until its door has
+ *  been opened, and a door stays open once it is. `z` is the near face of the wall the door sits in (walls are 0.3 thick). */
+export interface Door { x: number; z: number; width: number; height: number; open: boolean }
+const WALL = 0.3;
+/** The hall runs sideways behind the exam room's near wall: in through the door, then right, 13 m along to the speaking room. */
+export const HALL = { x0: -1.0, x1: 12.0, z0: ROOM.front + WALL, z1: ROOM.front + WALL + 2.1, height: 2.8 };
+export const SPEAK = { x0: 7.8, x1: 13.2, z0: HALL.z1 + WALL, z1: HALL.z1 + WALL + 5.4, height: 3.0 };
+export const DOORS: Door[] = ((globalThis as unknown as { __nztDoors?: Door[] }).__nztDoors ??= [
+  { x: 0, z: ROOM.front, width: 1.1, height: 2.2, open: false },   // main room → hall
+  { x: 10.5, z: HALL.z1, width: 1.0, height: 2.15, open: false },  // hall → speaking room, at the hall's far end
+]);
+/** Two benches to wait on, against the hall's far wall. */
+export const BENCHES: Box[] = [3.2, 6.8].map((x) => ({ minX: x, maxX: x + 2.0, minZ: HALL.z1 - 0.48, maxZ: HALL.z1 }));
+/** The water cooler at the hall's end. */
+export const COOLER: Box = { minX: HALL.x1 - 0.42, maxX: HALL.x1, minZ: HALL.z0 + 0.1, maxZ: HALL.z0 + 0.5 };
 /** The desk between the two chairs, in the middle of the speaking room. Candidate and examiner face each other across it. */
-export const SPEAK_DESK = { x: 0, z: ROOM.front + 3.1 };
+export const SPEAK_DESK = { x: DOORS[1].x, z: SPEAK.z0 + 2.7 };
 export const SPEAK_CANDIDATE: Station = { seat: 0, x: SPEAK_DESK.x, z: SPEAK_DESK.z, rot: Math.PI, side: 1 };
 export const SPEAK_EXAMINER: Station = { seat: 99, x: SPEAK_DESK.x, z: SPEAK_DESK.z, rot: 0, side: -1 };
 /** Where the candidate's chair is, and where the visitor stands again after getting up. */
 export const SPEAK_CHAIR = chairAt(SPEAK_CANDIDATE);
-export const SPEAK_STAND = { x: 0.95, z: SPEAK_DESK.z - 0.9, yaw: 0 };
+export const SPEAK_STAND = { x: SPEAK_DESK.x + 0.95, z: SPEAK_DESK.z - 0.9, yaw: 0 };
 export const SPEAK_EXAMINER_EYE: [number, number, number] = [SPEAK_DESK.x, 0.92, SPEAK_DESK.z + 0.62];
 
 /** The glass wall by the door, with a doorway in the middle. */
@@ -66,19 +78,22 @@ export const OBSTACLES: Box[] = [
   { minX: SPEAK_DESK.x - 0.75, maxX: SPEAK_DESK.x + 0.75, minZ: SPEAK_DESK.z - 0.42, maxZ: SPEAK_DESK.z + 0.42 },
   { minX: SPEAK_DESK.x - 0.4, maxX: SPEAK_DESK.x + 0.4, minZ: SPEAK_DESK.z + 0.42, maxZ: SPEAK_DESK.z + 1.05 },
   { minX: SPEAK_DESK.x - 0.4, maxX: SPEAK_DESK.x + 0.4, minZ: SPEAK_DESK.z - 1.0, maxZ: SPEAK_DESK.z - 0.42 },
+  ...BENCHES,
+  COOLER,
   { minX: TREE.x - TREE.radius, maxX: TREE.x + TREE.radius, minZ: TREE.z - TREE.radius, maxZ: TREE.z + TREE.radius },
   ...STATIONS.map(footprint),
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),
 ];
 
-/** Inside the main room, in the doorway of the open door, or in the speaking room beyond it. */
+/** Inside the main room, the hall or the speaking room, or passing through an open door between them. */
 const inside = (x: number, z: number) => {
   const r = PLAYER_RADIUS;
+  const [toHall, toRoom] = DOORS;
+  const doorway = (d: Door) => d.open && Math.abs(x - d.x) <= d.width / 2 - r && z > d.z - r - 0.05 && z < d.z + WALL + r + 0.05;
   const main = Math.abs(x) <= ROOM.halfWidth - r && z <= ROOM.front - r && z >= ROOM.back + r + 0.2;
-  if (!DOOR.open) return main;
-  const doorway = Math.abs(x - DOOR.x) <= DOOR.width / 2 - r && z > ROOM.front - r - 0.05 && z <= SPEAK.z0 + 0.1;
-  const room = x >= SPEAK.x0 + r && x <= SPEAK.x1 - r && z >= SPEAK.z0 && z <= SPEAK.z1 - r;
-  return main || doorway || room;
+  const hall = toHall.open && x >= HALL.x0 + r && x <= HALL.x1 - r && z >= HALL.z0 + r && z <= HALL.z1 - r;
+  const room = toRoom.open && x >= SPEAK.x0 + r && x <= SPEAK.x1 - r && z >= SPEAK.z0 + r && z <= SPEAK.z1 - r;
+  return main || hall || room || doorway(toHall) || doorway(toRoom);
 };
 
 const blocked = (x: number, z: number) =>

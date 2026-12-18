@@ -2,13 +2,16 @@
  *  The server is the authority on all of it; this store only asks and remembers the answer. Nothing here draws. */
 import { create } from 'zustand';
 import { api, MAIN_URL, token, type ApiResult } from '../api/client';
-import { DOOR, SPEAK_STAND } from '../three/layout';
+import { DOORS, SPEAK_STAND } from '../three/layout';
 import { pose } from '../three/pose';
 import { sfx } from '../three/sound';
 import type { FullMock, Reservation, Room, Sitting } from '../api/types';
 
 /** walking → (reserving) → approaching → seated → starting → inExam → (result) → walking */
 export type Phase = 'walking' | 'reserving' | 'approaching' | 'seated' | 'leaving' | 'starting' | 'inExam' | 'inBooth';
+
+/** door0: exam room → hall; door1: hall → speaking room. */
+export type Spot = 'door0' | 'door1' | 'chair' | null;
 
 export interface Result { overall: number; bands: FullMock['recent'][number]['bands'] }
 
@@ -17,7 +20,7 @@ interface State {
   phase: Phase;
   seat: number | null;          // the station being approached or sat at
   hovered: number | null;
-  spot: 'door' | 'chair' | null;   // what else the crosshair is on: the speaking-room door, or the examiner's desk chair
+  spot: Spot;   // what else the crosshair is on: a closed door, or the chair at the examiner's desk
   notice: string | null;        // a short line that fades
   error: string | null;         // why the room can't be read
   payGate: number | null;       // the station wanted when the payment gate came up
@@ -36,7 +39,7 @@ interface State {
   closePayGate(): void;
   closeLoginGate(): void;
   closeResult(): void;
-  openDoor(): void;
+  openDoor(i: number): void;
   enterBooth(): void;
   exitBooth(): void;
   reset(): void;
@@ -233,7 +236,7 @@ export const useRoom = create<State>((set, get) => {
       set({ notice: text });
       if (text) noticeTimer = setTimeout(() => set({ notice: null }), 4500);
     },
-    openDoor() { if (!DOOR.open) { DOOR.open = true; sfx.doorOpen(); } },
+    openDoor(i) { const d = DOORS[i]; if (d && !d.open) { d.open = true; sfx.doorOpen(); } },
     enterBooth() { if (get().phase !== 'walking') return; sfx.chairPull(); set({ phase: 'inBooth', spot: null, hovered: null }); },
     exitBooth() {
       if (get().phase !== 'inBooth') return;

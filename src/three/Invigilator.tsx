@@ -3,13 +3,16 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { Bone, Group, Mesh, Object3D, Quaternion, Vector3 } from 'three';
+import { Bone, Euler, Group, Mesh, Object3D, Quaternion, Vector3 } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ASSETS } from './assets';
 
 type Stop = { x: number; z: number; look?: number; wait?: number };   // look: yaw to face while stopped
 
 const SPEED = 0.8;
+/** The hanging-arm pose, in radians, tuned by eye: the model's rest pose has its arms half raised. */
+const ARM = { down: 0.75, swing: 0, twist: 0, foreY: 0, fore: -0.12, handX: 0, handY: 0, handZ: 0, curl: 0.4 };
+const turn = new Quaternion(), euler = new Euler();
 const X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1);
 
 /** Turn a bone about a fixed axis of the room-facing body frame, on top of its rest pose. */
@@ -31,7 +34,9 @@ export function Invigilator({ avatar, route, start = 0 }: { avatar: number; rout
     const body = clone(model.scene);
     body.traverse((o) => { const m = o as Mesh; if (m.isMesh) m.frustumCulled = false; });
     const bone = (n: string) => body.getObjectByName(`Bip01_${n}`) as Bone;
-    const names = ['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm'];
+    const fingers = ['1', '2', '3', '4'].flatMap((f) => ['', '1', '2'].map((k) => `Finger${f}${k}`));
+    const names = ['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'L_Hand', 'R_Hand',
+      ...fingers.flatMap((f) => [`L_${f}`, `R_${f}`])].filter((n) => bone(n));
     const bones = Object.fromEntries(names.map((n) => [n, bone(n)]));
     const rest = Object.fromEntries(names.map((n) => [n, bones[n].quaternion.clone()]));
     return { body, bones, rest };
@@ -64,13 +69,22 @@ export function Invigilator({ avatar, route, start = 0 }: { avatar: number; rout
     const { bones, rest, body } = person;
     g.updateMatrixWorld(true);
     const a = Math.sin(s.step) * s.amp;
+    const k = ARM;
     const order: [string, Vector3, number][] = [
       ['L_Thigh', X, a * 0.42], ['R_Thigh', X, -a * 0.42],
       ['L_Calf', X, Math.max(0, -a) * 0.6], ['R_Calf', X, Math.max(0, a) * 0.6],
-      ['L_UpperArm', Z, -1.2], ['R_UpperArm', Z, 1.2],
-      ['L_Forearm', X, -0.25], ['R_Forearm', X, -0.25],
+      ['L_UpperArm', Z, -k.down], ['R_UpperArm', Z, k.down],
+      ['L_UpperArm', X, -a * 0.18 + k.swing], ['R_UpperArm', X, a * 0.18 + k.swing],
     ];
-    for (const [n, axis, ang] of order) { swing(bones[n], rest[n], axis, ang, body); bones[n].updateMatrixWorld(true); }
+    for (const n of Object.keys(rest)) bones[n].quaternion.copy(rest[n]);
+    for (const [n, axis, ang] of order) { swing(bones[n], bones[n].quaternion.clone(), axis, ang, body); bones[n].updateMatrixWorld(true); }
+    // Elbows a touch bent, palms turned to the thighs, fingers loosely curled: bends about each bone's own axes.
+    const local = (n: string, x: number, y: number, z: number) => { const b = bones[n]; if (b) { b.quaternion.multiply(turn.setFromEuler(euler.set(x, y, z))); b.updateMatrixWorld(true); } };
+    for (const [s, m] of [['L', 1], ['R', -1]] as const) {
+      local(`${s}_Forearm`, k.twist * m, k.foreY * m, k.fore);
+      local(`${s}_Hand`, k.handX * m, k.handY * m, k.handZ);
+      for (const n of Object.keys(bones)) if (n.startsWith(`${s}_Finger`)) local(n, 0, 0, k.curl);
+    }
   });
 
   return <group ref={root}><primitive object={person.body} /></group>;

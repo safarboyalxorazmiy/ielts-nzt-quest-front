@@ -51,7 +51,7 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       )}
       {phase === 'walking' && !at && spot && (
         <p className="hint">
-          <b>{spot === 'door' ? 'Speaking room' : 'Speaking test'}</b> {spot === 'door' ? 'Open the door' : 'Take the seat'}
+          <b>{spot === 'door0' ? 'Hall' : spot === 'door1' ? 'Speaking room' : 'Speaking test'}</b> {spot === 'chair' ? 'Take the seat' : 'Open the door'}
           {!touch && <span> · click or press E</span>}
         </p>
       )}

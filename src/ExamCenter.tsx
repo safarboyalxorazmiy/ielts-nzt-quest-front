@@ -21,6 +21,9 @@ import { Icon } from './ui/Icon';
 import { SeatSelector } from './ui/SeatSelector';
 
 const ExamRoom = lazy(() => import('./three/ExamRoom'));
+
+// Development only: lets a test script read and move the visitor (never in a production build).
+if (import.meta.env.DEV) void Promise.all([import('./three/pose'), import('./three/layout')]).then(([p, l]) => Object.assign(window, { __quest: { pose: p.pose, layout: l, room: useRoom } }));
 const SEEN = 'nzt.quest.controls';
 
 
