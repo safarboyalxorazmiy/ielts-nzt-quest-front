@@ -47,12 +47,12 @@ describe('guests', () => {
 describe('choosing a station', () => {
   it('reserves a free station on the server and heads for it', async () => {
     replies['GET /v1/room'] = [{ body: room() }];
-    replies['POST /v1/room/reserve'] = [{ body: { mine: mine(4) } }];
+    replies['POST /v1/room/reserve'] = [{ body: { mine: mine(6) } }];
     await useRoom.getState().refresh();
-    await useRoom.getState().choose(4);
-    expect(sent('POST', '/v1/room/reserve')[0].body).toEqual({ seat: 4 });
+    await useRoom.getState().choose(6);
+    expect(sent('POST', '/v1/room/reserve')[0].body).toEqual({ seat: 6 });
     expect(useRoom.getState().phase).toBe('approaching');
-    expect(useRoom.getState().room?.seats[3].state).toBe('mine');
+    expect(useRoom.getState().room?.seats[5].state).toBe('mine');
   });
 
   it('never asks the server for a station it is shown as taken, reserved or closed', async () => {
@@ -81,14 +81,14 @@ describe('choosing a station', () => {
   });
 
   it('says so and goes back to walking when someone else got there first', async () => {
-    replies['GET /v1/room'] = [{ body: room() }, { body: room({ seats: seats({ 4: 'reserved' }) }) }];
+    replies['GET /v1/room'] = [{ body: room() }, { body: room({ seats: seats({ 6: 'reserved' }) }) }];
     replies['POST /v1/room/reserve'] = [{ status: 409, body: { error: 'seat_taken', message: 'taken' } }];
     await useRoom.getState().refresh();
-    await useRoom.getState().choose(4);
+    await useRoom.getState().choose(6);
     const s = useRoom.getState();
     expect(s.phase).toBe('walking');
     expect(s.notice).toMatch(/just taken/);
-    expect(s.room?.seats[3].state).toBe('reserved');
+    expect(s.room?.seats[5].state).toBe('reserved');
   });
 });
 
