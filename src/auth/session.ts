@@ -43,7 +43,8 @@ if (typeof window !== 'undefined') {
   if (handed) {
     token.set(decodeURIComponent(handed[1]));
     history.replaceState(history.state, '', location.pathname + location.search);
-    if (window.name === SIGN_IN_WINDOW) setTimeout(() => window.close(), 150);
+    // The sign-in window closes itself (Chrome may forget its name across sites, but not who opened it).
+    if (window.name === SIGN_IN_WINDOW || window.opener) setTimeout(() => window.close(), 150);
   }
   // Signed in in another tab or the sign-in window: this one picks the session up too.
   addEventListener('storage', (e) => { if (e.key === TOKEN_KEY && e.newValue && useSession.getState().state !== 'in') void useSession.getState().load(); });

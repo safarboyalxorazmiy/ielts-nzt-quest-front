@@ -1,5 +1,5 @@
 /** The NZT API (ielts-nzt-back). The same accounts, mock tests and billing as nzt48.uk: this site only asks. */
-export const API_URL = (import.meta.env.VITE_API_URL || 'https://api.nzt48.uk').replace(/\/$/, '');
+export const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.MODE === 'development' ? '/nzt-api' : 'https://api.nzt48.uk')).replace(/\/$/, '');
 export const MAIN_URL = (import.meta.env.VITE_MAIN_APP_URL || 'https://nzt48.uk').replace(/\/$/, '');
 
 const KEY = 'nzt.quest.token';
