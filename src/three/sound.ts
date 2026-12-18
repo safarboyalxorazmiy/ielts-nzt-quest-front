@@ -169,6 +169,8 @@ export const sfx = {
   flush(): void { noise(2.6, 'lowpass', 900, 0.7, 0.24, 260, 0.25); },
   /** A tap running over a basin. */
   tap(): void { noise(2.5, 'bandpass', 2400, 0.6, 0.13, 1900, 0.12); },
+  /** A hand dryer: a steady roar of air that winds down. */
+  dryer(): void { noise(2.4, 'bandpass', 1300, 0.4, 0.16, 700, 0.08); },
   /** The bolt on a cubicle door sliding across. */
   lock(): void { play('kz-back1.mp3', { gain: 0.5, rate: 1.6 }); },
   /** Water running into a paper cup at the cooler: a short burst of filtered noise. */
