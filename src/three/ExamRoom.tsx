@@ -52,7 +52,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       <CameraController />
       <PlayerController paused={paused} touch={touch} />
       <DrinkCup />
-      <Hands />
+      <Suspense fallback={null}><Hands /></Suspense>
       <RoomEnvironment />
       <Suspense fallback={null}>
         <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />
