@@ -147,9 +147,6 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 /* --- Intro landing screen --- */
 .intro { position: absolute; inset: 0; z-index: 60; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   background: linear-gradient(90deg, rgb(0 0 0 / .38), rgb(0 0 0 / 0) 55%); }
-.intro-langs { position: absolute; top: 16px; right: 16px; display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgb(12 14 20 / .45); backdrop-filter: blur(8px); }
-.intro-langs button { padding: 10px 18px; border: 0; border-radius: 11px; background: transparent; color: #fff; font-size: 1.05rem; font-weight: 700; }
-.intro-langs button.on { background: #fff; color: #16181d; }
 .intro-sign { position: absolute; left: clamp(12px, 4vw, 56px); top: clamp(16px, 9vh, 90px); width: min(420px, calc(100% - 24px)); display: flex; flex-direction: column; filter: drop-shadow(0 18px 30px rgb(0 0 0 / .35)); }
 .intro-sign::before, .intro-sign::after { content: ''; position: absolute; top: -200px; width: 2px; height: 200px; background: #cfd2d6; }
 .intro-sign::before { left: 17%; } .intro-sign::after { right: 17%; }
@@ -171,7 +168,7 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .intro-keys li { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 10px; background: #fff; color: #1b1d22; font-size: 1.25rem; font-weight: 700; font-style: italic; box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
 .intro-keys .kk { display: flex; gap: 4px; }
 .intro-keys kbd { min-width: 30px; padding: 3px 8px; border: 2px solid #aeb2b9; border-radius: 6px; background: #fff; font: 700 .95rem system-ui; font-style: normal; text-align: center; }
-@media (max-width: 820px), (pointer: coarse) { .intro-keys { display: none; } .intro-langs button { padding: 8px 12px; font-size: .9rem; } .intro-sign { top: 64px; } .intro-sign::before, .intro-sign::after { display: none; } }
+@media (max-width: 820px), (pointer: coarse) { .intro-keys { display: none; } .intro-sign { top: 64px; } .intro-sign::before, .intro-sign::after { display: none; } }
 @media (max-height: 640px) { .sign-art { display: none; } }
 
 /* --- Slim in-game HUD --- */

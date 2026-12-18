@@ -6,19 +6,11 @@ const KEY = 'nzt.quest.intro';
 
 export function IntroScreen({ onEnter }: { onEnter(): void }) {
   const [hide, setHide] = useState(() => { try { return sessionStorage.getItem(KEY) === 'done'; } catch { return false; } });
-  const [lang, setLang] = useState<'en' | 'ru' | 'uz'>('en');
   useEffect(() => { if (hide) onEnter(); }, [hide, onEnter]);
   if (hide) return null;
-  const copy = TEXT[lang];
+  const copy = TEXT;
   return (
     <div className="intro" role="dialog" aria-modal="true">
-      <nav className="intro-langs" aria-label="Language">
-        {(['uz', 'ru', 'en'] as const).map((l) => (
-          <button key={l} className={lang === l ? 'on' : ''} onClick={() => { setLang(l); }}>
-            {LANG_NAME[l]}
-          </button>
-        ))}
-      </nav>
       <div className="intro-sign">
         <div className="sign-top">
           <h1><span>NZT48</span> <small>IELTS</small></h1>
@@ -62,12 +54,5 @@ export function IntroScreen({ onEnter }: { onEnter(): void }) {
   );
 }
 
-const LANG_NAME = { en: 'English', ru: 'Русский', uz: "O'zbekcha" } as const;
-const TEXT = {
-  en: { title: 'Virtual Examination Center', sub: 'A 3D walk-through of the NZT48 exam room. Pick a station, sit down, and start your mock test.', cta: 'Enter the center', walk: 'Walk', look: 'Look', sit: 'Sit', free: 'Release',
-        r1: 'WASD to walk · Mouse to look · Esc to release', r2: 'Click a free station to sit · Click the screen to start the exam', r3: 'Speaking tests are held in a private booth with an examiner' },
-  ru: { title: 'Виртуальный Экзаменационный Центр', sub: '3D-прогулка по экзаменационной комнате NZT48. Выберите станцию, сядьте и начните пробный экзамен.', cta: 'Войти в центр', walk: 'Идти', look: 'Смотреть', sit: 'Сесть', free: 'Отпустить',
-        r1: 'WASD — ходить · Мышь — смотреть · Esc — отпустить', r2: 'Нажмите на свободную станцию — сесть. На экран — начать экзамен', r3: 'Speaking проходит в отдельной комнате с экзаменатором' },
-  uz: { title: 'Virtual Imtihon Markazi', sub: 'NZT48 imtihon xonasining 3D sayohati. Stansiyani tanlang, oʻtiring va soxta imtihonni boshlang.', cta: 'Markazga kirish', walk: 'Yurish', look: 'Qarash', sit: 'Oʻtirish', free: 'Qoʻyib yuborish',
-        r1: 'WASD — yurish · Sichqoncha — qarash · Esc — qoʻyib yuborish', r2: 'Boʻsh stansiyani bosib oʻtiring · Ekranni bosib imtihon boshlang', r3: 'Speaking imtihoni alohida xonada imtihonchi bilan boʻladi' },
-} as const;
+const TEXT = { title: 'Virtual Examination Center', sub: 'A 3D walk-through of the NZT48 exam room. Pick a station, sit down, and start your mock test.', cta: 'Enter the center', walk: 'Walk', look: 'Look', sit: 'Sit', free: 'Release',
+        r1: 'WASD to walk · Mouse to look · Esc to release', r2: 'Click a free station to sit · Click the screen to start the exam', r3: 'Speaking tests are held in a private booth with an examiner' };
