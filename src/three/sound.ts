@@ -131,6 +131,22 @@ export function preloadSounds(): void {
    'kz-door0.mp3', 'kz-door1.mp3'].forEach((n) => void fetchBuffer(n));
 }
 
+/** Filtered white noise for water sounds: `len` seconds, rising in `attack` seconds, the filter sliding to `to` Hz. */
+function noise(len: number, type: BiquadFilterType, freq: number, q: number, peak: number, to: number, attack = 0.05): void {
+  const c = ac(); if (!c || !master || setting.muted) return;
+  const t = c.currentTime;
+  const buf = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + len);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.setValueAtTime(peak, t + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + len);
+}
+
 // Walking, doors, clicks and the room's hum are the Korzinka demo's sounds; only the keyboard tick is still our own.
 const FOOT = Array.from({ length: 8 }, (_, i) => `kz-step${i}.mp3`);
 let footIdx = Math.floor(Math.random() * 8);
@@ -149,6 +165,12 @@ export const sfx = {
   chairPush(): void { play('kz-back1.mp3', { gain: 0.8, rate: 0.85 }); },
   doorOpen(): void { play('kz-door0.mp3', { gain: 0.6 }); },
   doorClose(): void { play('kz-door1.mp3', { gain: 0.6 }); },
+  /** A cistern flushing: a rush of water that swells and drains away. */
+  flush(): void { noise(2.6, 'lowpass', 900, 0.7, 0.24, 260, 0.25); },
+  /** A tap running over a basin. */
+  tap(): void { noise(2.5, 'bandpass', 2400, 0.6, 0.13, 1900, 0.12); },
+  /** The bolt on a cubicle door sliding across. */
+  lock(): void { play('kz-back1.mp3', { gain: 0.5, rate: 1.6 }); },
   /** Water running into a paper cup at the cooler: a short burst of filtered noise. */
   pour(): void {
     const c = ac(); if (!c || !master || setting.muted) return;

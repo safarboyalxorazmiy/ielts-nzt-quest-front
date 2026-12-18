@@ -3,7 +3,13 @@ import { signInWithNzt, useSession } from '../auth/session';
 import { useRoom } from '../exam/store';
 import { label, STATUS } from '../three/textures';
 import { WaterBar } from './WaterBar';
+import { ToiletOverlay } from './ToiletOverlay';
 import { Icon } from './Icon';
+
+const SPOT = {
+  door0: ['Hall', 'Open the door'], door1: ['Speaking room', 'Open the door'], chair: ['Speaking test', 'Take the seat'],
+  cooler: ['Water cooler', 'Have a drink'], stall: ['Toilet', 'Go in and sit down'], basin: ['Washbasin', 'Wash your hands'],
+} as const;
 
 interface Props { touch: boolean; three: boolean; canThree: boolean; onSeats(): void; onHelp(): void; onView(): void }
 
@@ -52,11 +58,12 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       )}
       {phase === 'walking' && !at && spot && (
         <p className="hint">
-          <b>{spot === 'door0' ? 'Hall' : spot === 'door1' ? 'Speaking room' : spot === 'cooler' ? 'Water cooler' : 'Speaking test'}</b> {spot === 'chair' ? 'Take the seat' : spot === 'cooler' ? 'Have a drink' : 'Open the door'}
+          <b>{SPOT[spot][0]}</b> {SPOT[spot][1]}
           {!touch && <span> · click or press E</span>}
         </p>
       )}
       {phase !== 'inExam' && <WaterBar />}
+      <ToiletOverlay touch={touch} />
       {notice && <p className="toast" role="status">{notice}</p>}
       {error && <p className="toast error" role="alert">{error}</p>}
     </>

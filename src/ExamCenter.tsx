@@ -11,6 +11,7 @@ import { useRoom } from './exam/store';
 import { GL_TIERS } from './three/glTiers';
 import { PaymentGate } from './payment/PaymentGate';
 import { capturePointer, input, resetInput } from './three/input';
+import { useToilet } from './three/toilet';
 import { ControlsGuide } from './ui/ControlsGuide';
 import { ExaminationHUD } from './ui/ExaminationHUD';
 import { MobileControls } from './ui/MobileControls';
@@ -136,6 +137,7 @@ export default function ExamCenter() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.code === 'Escape' && !e.repeat) {
+        if (useToilet.getState().phase === 'sitting') { useToilet.getState().stand(); return; }
         const { phase: p, stand, exitBooth } = useRoom.getState();
         if (p === 'seated' || p === 'inExam') void stand();   // the only way out of a seat
         else if (p === 'inBooth') exitBooth();

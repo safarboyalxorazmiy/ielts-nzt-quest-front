@@ -5,7 +5,9 @@ import { Vector3 } from 'three';
 import { useRoom } from '../exam/store';
 import { input } from './input';
 import type { Spot } from '../exam/store';
-import { COOLER, DOORS, nearStation, pickStation, SPEAK_CHAIR, walk } from './layout';
+import { BASINS, COOLER, DOORS, nearStation, pickStation, REST, SPEAK_CHAIR, STALLS, walk } from './layout';
+import { useToilet, VISITOR_STALLS, washing } from './toilet';
+import { walkers } from './Invigilator';
 import { pose } from './pose';
 import { sfx } from './sound';
 import { useWater } from './water';
@@ -94,7 +96,17 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const sensitivity = touch ? TOUCH : MOUSE;
     const locked = document.pointerLockElement === gl.domElement;
 
-    if (phase !== 'walking' || paused) {
+    const loo = useToilet.getState();
+    if (phase === 'walking' && !paused && loo.phase !== 'idle') {
+      // In a cubicle: the camera is placed by the toilet's own moves; E stands up again.
+      if (input.interact && loo.phase === 'sitting') loo.stand();
+      input.click = input.interact = false;
+      velocity.current.x = velocity.current.z = 0;
+      pose.speed = 0;
+      if (useRoom.getState().spot) useRoom.setState({ spot: null });
+      return;
+    }
+    if (phase !== 'walking' || paused || washing(loo)) {
       input.click = false;
       velocity.current.x = velocity.current.z = 0;
       pose.speed = 0;
@@ -151,10 +163,22 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (!spot && DOORS[1].open && chair.d < 1.9 && chair.dot > 0.5) spot = 'chair';
       const cooler = facing((COOLER.minX + COOLER.maxX) / 2, (COOLER.minZ + COOLER.maxZ) / 2);
       if (!spot && DOORS[0].open && cooler.d < 1.5 && cooler.dot > 0.55) spot = 'cooler';
+      const aim: { stall: number | null; basin: number | null } = { stall: null, basin: null };
+      if (!spot && pose.z > REST.z0) {
+        for (const i of VISITOR_STALLS) {
+          const st = STALLS[i], at = facing(st.x, st.front);
+          const taken = [...walkers].some((w) => Math.abs(w.x - st.x) < st.width / 2 && w.z > st.front - 0.3);
+          if (!spot && !taken && at.d < 1.4 && at.dot > 0.6) { spot = 'stall'; aim.stall = i; }
+        }
+        BASINS.forEach((b, i) => { const at = facing(b.x, b.z); if (!spot && at.d < 1.2 && at.dot > 0.6) { spot = 'basin'; aim.basin = i; } });
+      }
+      loo.aim = aim;
     }
     if (spot !== useRoom.getState().spot) useRoom.setState({ spot });
     const act = (s: NonNullable<Spot>) => {
       if (s === 'cooler') { useWater.getState().drink(); return; }
+      if (s === 'stall') { if (loo.aim.stall !== null) loo.use(loo.aim.stall); return; }
+      if (s === 'basin') { if (loo.aim.basin !== null) loo.wash(loo.aim.basin); return; }
       sfx.click();
       if (s === 'chair') useRoom.getState().enterBooth(); else useRoom.getState().openDoor(s === 'door0' ? 0 : 1);
     };

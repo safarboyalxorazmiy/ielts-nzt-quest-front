@@ -8,7 +8,7 @@ import { WallWithDoor } from './Doors';
 import { Hall } from './Hall';
 import { Restroom } from './Restroom';
 import { SpeakingRoom } from './SpeakingRoom';
-import { ChristmasTree, WindowFrame, WinterView } from './Winter';
+import { ChristmasTree, DayClock, WindowFrame, WindowLight, WinterView } from './Winter';
 import { boothSign, floorTiles, sign } from './textures';
 
 const W = ROOM.halfWidth * 2;
@@ -140,7 +140,8 @@ export function RoomEnvironment() {
       <WindowFrame />
       <WinterView />
       <ChristmasTree />
-      <pointLight position={[(WINDOW.x0 + WINDOW.x1) / 2, 2.2, ROOM.back + 1.4]} color="#cfe0ff" intensity={5} distance={10} decay={2} />
+      <WindowLight position={[(WINDOW.x0 + WINDOW.x1) / 2, 2.2, ROOM.back + 1.4]} />
+      <DayClock />
       {/* the near wall, with the door to the hall and the speaking room beyond */}
       <WallWithDoor door={DOORS[0]} x0={-ROOM.halfWidth} x1={ROOM.halfWidth} height={H} />
       <Hall />

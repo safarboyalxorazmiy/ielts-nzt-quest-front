@@ -175,3 +175,21 @@ describe('while the test runs', () => {
     expect(sent('POST', '/v1/room/heartbeat')).toHaveLength(0);
   });
 });
+
+describe('the time of day in the window', async () => {
+  const { dayProgress, DAY_MS, sky } = await import('../src/three/day');
+  const stage = (band: number | null) => ({ skill: 'reading', band }) as never;
+  it('starts in the morning, moves with sections done or time spent, and never goes back', () => {
+    expect(dayProgress(0, null, false)).toBe(0);
+    expect(dayProgress(0, { stages: [stage(6.5), stage(null), stage(null), stage(null)] } as never, false)).toBeCloseTo(0.25);
+    expect(dayProgress(DAY_MS / 2, null, false)).toBeCloseTo(0.5);
+    expect(dayProgress(0, null, true)).toBe(1);
+    expect(dayProgress(0, null, false, 0.6)).toBe(0.6);
+    expect(dayProgress(DAY_MS * 5, null, false)).toBe(1);
+  });
+  it('is evening at the end: lamps on, sun down in the west', () => {
+    expect(sky(0).lamps).toBe(0);
+    expect(sky(1).lamps).toBeGreaterThan(5);
+    expect(sky(1).az).toBeGreaterThan(sky(0).az);
+  });
+});
