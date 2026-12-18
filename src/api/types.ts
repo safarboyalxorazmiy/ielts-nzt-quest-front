@@ -4,7 +4,7 @@ export interface Reservation { seat: number; state: 'held' | 'occupied'; sitting
 export interface Room { seats: Seat[]; mine: Reservation | null; sitting: number | null; locked: boolean; ready: boolean; heartbeat: number }
 
 export type Skill = 'listening' | 'reading' | 'writing' | 'speaking';
-export interface Stage { skill: Skill; path: string; band: number | null; minutes: number }
+export interface Stage { skill: Skill; path: string; band: number | null; minutes: number; result?: string | null }
 export interface Sitting { id: number; status: string; stages: Stage[]; next: Skill | null; overall: number | null; resumed?: boolean }
 export interface FullMock {
   open: Sitting | null;
