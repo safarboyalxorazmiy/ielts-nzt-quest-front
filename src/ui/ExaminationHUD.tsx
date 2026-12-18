@@ -2,6 +2,7 @@
 import { useSession } from '../auth/session';
 import { useRoom } from '../exam/store';
 import { label, STATUS } from '../three/textures';
+import { Icon } from './Icon';
 
 interface Props { touch: boolean; three: boolean; canThree: boolean; onSeats(): void; onHelp(): void; onView(): void }
 
@@ -24,12 +25,12 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
           <div><b>NZT48</b> <span>Examination room</span></div>
           <p>{room ? `${free} of ${room.seats.length} stations free` : 'Reading the room…'}</p>
           <nav>
-            <button onClick={onSeats}>Seats</button>
-            <button onClick={onHelp} aria-label="Controls">?</button>
-            {canThree && <button onClick={onView}>3D</button>}
+            <button onClick={onSeats}><Icon name="map" /> Seats</button>
+            <button onClick={onHelp} aria-label="Controls" title="Controls"><Icon name="hand" /></button>
+            {canThree && <button onClick={onView}><Icon name="stick" /> 3D</button>}
             {user
-              ? <button onClick={signOut} title={user.email ?? user.name}>Sign out</button>
-              : <button onClick={() => useRoom.setState({ loginGate: 0 })}>Sign in</button>}
+              ? <button onClick={signOut} title={user.email ?? user.name}><Icon name="back" /> Sign out</button>
+              : <button onClick={() => useRoom.setState({ loginGate: 0 })}><Icon name="you" /> Sign in</button>}
           </nav>
         </header>
         {notice && <p className="toast" role="status">{notice}</p>}
@@ -40,17 +41,6 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
 
   return (
     <>
-      <div className="gamebar">
-        <div className="gb-brand"><b>NZT48</b> · {room ? `${free}/${room.seats.length} free` : '…'}</div>
-        <div className="gb-actions">
-          <button onClick={onSeats} aria-label="Seat plan" title="Seat plan">⌗</button>
-          <button onClick={onHelp} aria-label="Controls" title="Controls">?</button>
-          {canThree && <button onClick={onView} title="Plan view (2D)">2D</button>}
-          {user
-            ? <button onClick={signOut} title={user.email ?? user.name}>Out</button>
-            : <button onClick={() => useRoom.setState({ loginGate: 0 })} title="Sign in">In</button>}
-        </div>
-      </div>
       {phase === 'walking' && <i className={`crosshair${at && (at.state === 'available' || at.state === 'mine') ? ' on' : ''}`} />}
       {phase === 'walking' && at && (
         <p className="hint">

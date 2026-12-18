@@ -1,6 +1,7 @@
 /** The signed-in page: the room (3D, or a plan of it) and the panels over it. */
 import { useProgress } from '@react-three/drei';
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { MAIN_URL } from './api/client';
 import { LoginScreen } from './auth/LoginScreen';
 import { useSession } from './auth/session';
 import { ExamStartInterface } from './exam/ExamStartInterface';
@@ -14,7 +15,8 @@ import { ExaminationHUD } from './ui/ExaminationHUD';
 import { MobileControls } from './ui/MobileControls';
 import { ResultCard } from './ui/ResultCard';
 import { IntroScreen } from './ui/IntroScreen';
-import { preloadSounds, sfx, startAmbient, stopAmbient } from './three/sound';
+import { preloadSounds, sfx } from './three/sound';
+import { Icon } from './ui/Icon';
 import { SeatSelector } from './ui/SeatSelector';
 
 const ExamRoom = lazy(() => import('./three/ExamRoom'));
@@ -84,9 +86,11 @@ export default function ExamCenter() {
     if (!signedIn || loginGate === null) return;
     const seat = loginGate;
     useRoom.getState().closeLoginGate();
+    // Already sitting at the station as a guest: keep them in the chair and reserve it for them.
+    const sat = useRoom.getState();
+    if (seat > 0 && sat.phase === 'seated' && sat.seat === seat) { void sat.claim(seat); return; }
     void useRoom.getState().refresh().then(async () => {
       if (seat <= 0) return;
-      // The character may already be sitting at the seat (guest walk-up). Rewind to 'walking' so choose() runs.
       const current = useRoom.getState();
       if (current.phase !== 'walking') useRoom.setState({ phase: 'walking', seat: null });
       void useRoom.getState().choose(seat);
@@ -108,7 +112,7 @@ export default function ExamCenter() {
   const retry = () => { setBroken(false); setRetries(0); setReady(false); setTier(webgl()); setFlat(false); };
 
   // Without a camera there is nothing to walk: arriving and leaving happen at once.
-  useEffect(() => { preloadSounds(); return stopAmbient; }, []);
+  useEffect(() => { preloadSounds(); }, []);
 
   useEffect(() => {
     if (three) return;
@@ -122,6 +126,11 @@ export default function ExamCenter() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.code === 'Escape' && !e.repeat) {
+        const { phase: p, stand } = useRoom.getState();
+        if (p === 'seated' || p === 'inExam') void stand();   // the only way out of a seat
+        return;
+      }
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'KeyE' && !e.repeat) input.interact = true;
       input.keys.add(e.code);
@@ -131,7 +140,15 @@ export default function ExamCenter() {
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', resetInput);
+    // Esc pressed inside the website panel on the monitor is passed up by the site.
+    const fromSite = (e: MessageEvent) => {
+      if (e.origin !== MAIN_URL || e.data?.nzt !== 'esc') return;
+      const { phase: p, stand } = useRoom.getState();
+      if (p === 'seated' || p === 'inExam') void stand();
+    };
+    window.addEventListener('message', fromSite);
     return () => {
+      window.removeEventListener('message', fromSite);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', resetInput);
@@ -139,8 +156,8 @@ export default function ExamCenter() {
     };
   }, []);
 
-  // The first page is silent: the room's sounds start once the visitor has gone in.
-  useEffect(() => { if (entered && ready) { sfx.doorOpen(); startAmbient(); } }, [entered, ready]);
+  // No looping room tone: only the door sound plays once the visitor has gone in.
+  useEffect(() => { if (entered && ready) sfx.doorOpen(); }, [entered, ready]);
   return (
     <main className={three ? 'center' : 'center flat'}>
       {!entered && <IntroScreen onEnter={() => setEntered(true)} />}
@@ -154,11 +171,12 @@ export default function ExamCenter() {
         </Fallback>
       ) : (
         <section className="flatroom">
-          {(broken || !canThree) && <p className="quiet">The 3D room couldn’t start on this device or browser, so here is its plan. Everything else works the same. <button className="plain" onClick={retry}>Try 3D again</button></p>}
+          {(broken || !canThree) && <p className="quiet">The 3D room couldn’t start on this device or browser, so here is its plan. Everything else works the same. <button className="plain" onClick={retry}><Icon name="reload" /> Try 3D again</button></p>}
           {(phase === 'walking' || phase === 'reserving') && <SeatSelector />}
         </section>
       )}
       {fade && <div className="fade-overlay" aria-hidden />}
+      {three && (phase === 'seated' || phase === 'inExam') && <div className="standhint">{touch ? <button onClick={() => void useRoom.getState().stand()}><Icon name="up" /> Stand up</button> : <><kbd>Esc</kbd> Stand up</>}</div>}
             <ExaminationHUD
         touch={touch} three={three} canThree={canThree && !broken}
         onSeats={() => setPlan(true)} onHelp={() => setHelp(true)} onView={() => { setReady(false); setFlat((f) => !f); }}

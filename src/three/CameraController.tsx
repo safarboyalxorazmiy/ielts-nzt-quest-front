@@ -21,6 +21,7 @@ export function CameraController() {
   const move = useRef<{ phase: 'approaching' | 'leaving'; t: number; from: Key } | null>(null);
   const looking = useRef(new Vector3(0, EYE, 0));
   const glance = useRef({ yaw: 0, pitch: 0 });
+  const bobAmp = useRef(0);
 
   useFrame((_, delta) => {
     const { phase, seat, arrived, left } = useRoom.getState();
@@ -51,18 +52,19 @@ export function CameraController() {
     }
     if (phase === 'walking' || phase === 'reserving' || !station) {
       move.current = null;
-      // Walking feel: the head rises and falls twice per stride (once per footstep), sways side to side
-      // once per stride, and the horizon rolls a touch. All of it fades out smoothly when standing still.
+      // Walking feel: a soft, slow glide. The head dips gently once per footstep and drifts a hair side to side;
+      // the view never rolls or jitters, and the motion eases in and out with the walking speed.
       const sp = Math.min(1.6, pose.speed);
-      if (sp > 0.02) pose.bob += delta * (5.2 + sp * 2.4) * Math.min(1, sp * 2);
-      const amp = Math.min(1, sp * 1.6) * (0.8 + Math.max(0, sp - 1) * 0.8);
-      const bobY = Math.sin(pose.bob * 2) * 0.045 * amp;
-      const sway = Math.sin(pose.bob) * 0.035 * amp;
+      if (sp > 0.02) pose.bob += delta * (4.2 + sp * 1.2) * Math.min(1, sp * 2);
+      const target = Math.min(1, sp * 1.4);
+      bobAmp.current += (target - bobAmp.current) * Math.min(1, delta * 6);
+      const amp = bobAmp.current;
+      const bobY = Math.sin(pose.bob * 2) * 0.014 * amp;
+      const sway = Math.sin(pose.bob) * 0.008 * amp;
       const cs = Math.cos(pose.yaw), sn = Math.sin(pose.yaw);
       camera.position.set(pose.x + cs * sway, EYE + bobY, pose.z - sn * sway);
-      looking.current.copy(lookFrom(camera.position, pose.yaw + Math.sin(pose.bob) * 0.006 * amp, pose.pitch + Math.sin(pose.bob * 2 + 1) * 0.008 * amp));
+      looking.current.copy(lookFrom(camera.position, pose.yaw, pose.pitch));
       camera.lookAt(looking.current);
-      camera.rotateZ(Math.sin(pose.bob) * 0.012 * amp);
       return;
     }
 

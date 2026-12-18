@@ -12,7 +12,6 @@ type Signed = { token: string; user: User };
 export function InMonitorLogin() {
   const seat = useRoom((s) => s.seat);
   const signIn = useSession((s) => s.signIn);
-  const stand = useRoom((s) => s.stand);
   const [mode, setMode] = useState<Mode>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -64,7 +63,6 @@ export function InMonitorLogin() {
         <button className="primary" disabled={busy}>{mode === 'password' ? (busy ? 'Signing in…' : 'Sign in') : sent ? 'Verify code' : 'Email me a code'}</button>
       </form>
       {error && <p className="err">{error}</p>}
-      <button className="ghost" onClick={() => { sfx.click(); void stand(); }}>Stand up</button>
     </div>
   );
 }

@@ -1,15 +1,15 @@
 /** The 3D room. It only draws what the room store says and turns input into the store's actions. */
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { PCFShadowMap } from 'three';
 import type { Seat } from '../api/types';
+import { useSession } from '../auth/session';
 import { useRoom } from '../exam/store';
 import { CameraController } from './CameraController';
 import { ExaminationStations } from './ExaminationStations';
 import { HumanAvatar } from './HumanAvatar';
 import { MonitorPanel } from './MonitorPanel';
-import { sfx } from './sound';
 import { SpeakingBooth } from './SpeakingBooth';
 import { InMonitorExamPicker } from './InMonitorExamPicker';
 import { STATIONS } from './layout';
@@ -24,6 +24,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
   const hovered = useRoom((s) => s.hovered);
   const phase = useRoom((s) => s.phase);
   const seat = useRoom((s) => s.seat);
+  const signedIn = useSession((s) => s.state === 'in');
   const top = useMemo(() => Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2), [touch]);
   const [dpr, setDpr] = useState(top);
   const sitting = phase === 'seated' || phase === 'starting' || phase === 'inExam';
@@ -31,21 +32,13 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
   // Headphones leave the desk when somebody is wearing them.
   const wearing = seats.map((s) => s.state === 'occupied' || (sitting && s.seat === seat));
 
-  // Quiet keyboard-typing coming from the occupied stations, so the room feels alive.
-  useEffect(() => {
-    const anyoneTyping = seats.some((x) => x.state === 'occupied');
-    if (!anyoneTyping) return;
-    const id = setInterval(() => { if (Math.random() < 0.9) sfx.keyTick(); }, 450 + Math.random() * 350);
-    return () => clearInterval(id);
-  }, [seats]);
-
   return (
     <Canvas
       // While the exam is open in the other tab the room stops drawing, so it takes nothing from the test.
       frameloop={phase === 'inExam' ? 'demand' : 'always'}
       dpr={dpr}
       shadows={touch ? false : { type: PCFShadowMap }}
-      camera={{ fov: 65, near: 0.05, far: 40, position: [0, 1.65, 5.8] }}
+      camera={{ fov: 65, near: 0.05, far: 140, position: [0, 1.65, 5.8] }}
       gl={GL_TIERS[Math.max(0, tier)]}
       onCreated={({ gl }) => {
         gl.shadowMap.autoUpdate = false;
@@ -64,7 +57,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
         <Ready done={onReady} />
       </Suspense>
       {activeSeat && (
-        <MonitorPanel station={activeSeat}>
+        <MonitorPanel station={activeSeat} wide={signedIn}>
           <InMonitorExamPicker />
         </MonitorPanel>
       )}

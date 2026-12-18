@@ -106,47 +106,49 @@ function play(name: string, opts: { gain?: number; rate?: number; throttleMs?: n
   src.start(0);
 }
 
-/** Very quiet synthesised room tone (filtered brown noise) that sits under the SFX so the room never feels dead. */
+/** The room's bed: the store's room tone with distant voices under it (recorded for the open-source Korzinka 3D demo, korzinka.visage.my). */
 let ambient: { stop(): void } | null = null;
 export function startAmbient(): void {
   const c = ac(); if (!c || !master || ambient) return;
-  const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-  const d = buf.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < d.length; i++) { last = (last + (Math.random() * 2 - 1) * 0.02); last *= 0.985; d[i] = last; }
-  const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
-  const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 480;
-  const g = c.createGain(); g.gain.value = 0.22;
-  src.connect(filt); filt.connect(g); g.connect(master);
-  src.start(0);
-  ambient = { stop: () => { try { src.stop(); } catch { /* ok */ } ambient = null; } };
+  const sources: AudioBufferSourceNode[] = [];
+  ambient = { stop: () => { sources.forEach((s) => { try { s.stop(); } catch { /* ok */ } }); ambient = null; } };
+  const layer = (name: string, gain: number) => void fetchBuffer(name).then((buf) => {
+    if (!buf || !ambient || !master) return;
+    const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+    const g = c.createGain(); g.gain.value = gain;
+    src.connect(g); g.connect(master);
+    src.start(0, Math.random() * buf.duration);
+    sources.push(src);
+  });
+  layer('kz-room.mp3', 0.5);
+  layer('kz-voices.mp3', 0.16);
 }
 export function stopAmbient(): void { ambient?.stop(); }
 
 /** Pre-fetch the frequent clips so the first play is instant. */
 export function preloadSounds(): void {
-  ['footstep_a.ogg', 'footstep_b.ogg', 'footstep_c.ogg', 'click.ogg', 'hover.ogg',
-   'confirm.ogg', 'error.ogg', 'chair_pull.ogg', 'chair_push.ogg', 'notify.ogg',
-   'door_open.ogg', 'door_close.ogg', 'key_tick.ogg'].forEach((n) => void fetchBuffer(n));
+  [...FOOT, 'kz-ui0.mp3', 'kz-open0.mp3', 'kz-deny0.mp3', 'kz-beep0.mp3', 'kz-back0.mp3', 'kz-back1.mp3',
+   'kz-door0.mp3', 'kz-door1.mp3'].forEach((n) => void fetchBuffer(n));
 }
 
-const FOOT = ['footstep_a.ogg', 'footstep_b.ogg', 'footstep_c.ogg'];
-let footIdx = 0;
+// Walking, doors, clicks and the room's hum are the Korzinka demo's sounds; only the keyboard tick is still our own.
+const FOOT = Array.from({ length: 8 }, (_, i) => `kz-step${i}.mp3`);
+let footIdx = Math.floor(Math.random() * 8);
 
 export const sfx = {
   footstep(): void {
-    const v = FOOT[footIdx++ % FOOT.length];
-    play(v, { gain: 0.55, rate: 0.9 + Math.random() * 0.3, throttleMs: 180 });
+    footIdx = (footIdx + 1 + Math.floor(Math.random() * 3)) % FOOT.length;   // never the same step twice running
+    play(FOOT[footIdx], { gain: 0.7, rate: 0.96 + Math.random() * 0.08, throttleMs: 180 });
   },
-  click(): void { play('click.ogg', { gain: 0.8 }); },
-  hover(): void { play('hover.ogg', { gain: 0.35, throttleMs: 180 }); },
-  confirm(): void { play('confirm.ogg', { gain: 0.75 }); },
-  error(): void { play('error.ogg', { gain: 0.7 }); },
-  notify(): void { play('notify.ogg', { gain: 0.55 }); },
-  chairPull(): void { play('chair_pull.ogg', { gain: 0.8, rate: 0.9 }); },
-  chairPush(): void { play('chair_push.ogg', { gain: 0.8, rate: 0.9 }); },
-  doorOpen(): void { play('door_open.ogg', { gain: 0.65 }); },
-  doorClose(): void { play('door_close.ogg', { gain: 0.65 }); },
+  click(): void { play('kz-ui0.mp3', { gain: 0.8 }); },
+  hover(): void { play('kz-ui0.mp3', { gain: 0.3, rate: 1.35, throttleMs: 180 }); },
+  confirm(): void { play('kz-open0.mp3', { gain: 0.75 }); },
+  error(): void { play('kz-deny0.mp3', { gain: 0.7 }); },
+  notify(): void { play('kz-beep0.mp3', { gain: 0.6 }); },
+  chairPull(): void { play('kz-back0.mp3', { gain: 0.8, rate: 0.85 }); },
+  chairPush(): void { play('kz-back1.mp3', { gain: 0.8, rate: 0.85 }); },
+  doorOpen(): void { play('kz-door0.mp3', { gain: 0.6 }); },
+  doorClose(): void { play('kz-door1.mp3', { gain: 0.6 }); },
   keyTick(): void { play('key_tick.ogg', { gain: 0.35, rate: 0.95 + Math.random() * 0.2, throttleMs: 35 }); },
 };
 

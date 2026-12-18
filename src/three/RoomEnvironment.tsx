@@ -3,7 +3,8 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { DoubleSide, PlaneGeometry, PMREMGenerator } from 'three';
 import { RoomEnvironment as Studio } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BOOTH, GLASS, ROOM } from './layout';
+import { BOOTH, GLASS, ROOM, WINDOW } from './layout';
+import { ChristmasTree, WindowFrame, WinterView } from './Winter';
 import { floorTiles, sign, boothSign } from './textures';
 
 const W = ROOM.halfWidth * 2;
@@ -74,12 +75,12 @@ export function RoomEnvironment() {
     t.repeat.set(W / 1.2, D / 1.2);
     return t;
   }, []);
-  const lights = useMemo(() => [-4.8, -2.4, 0, 2.4, 4.8].flatMap((z) => [-1.35, 1.35].map((x) => [x, z] as const)), []);
+  const lights = useMemo(() => [-9.6, -7.2, -4.8, -2.4, 0, 2.4, 4.8].flatMap((z) => [-2.2, 0, 2.2].map((x) => [x, z] as const)), []);
 
   return (
     <group>
       <Reflections />
-      <hemisphereLight args={['#ffffff', '#8a8780', 0.55]} />
+      <hemisphereLight args={['#eaf2ff', '#8a8a90', 0.55]} />
       <directionalLight
         position={[1.2, 7, 2]}
         intensity={1.25}
@@ -87,10 +88,10 @@ export function RoomEnvironment() {
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-8}
+        shadow-camera-left={-9}
+        shadow-camera-right={9}
+        shadow-camera-top={12}
+        shadow-camera-bottom={-12}
       />
 
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, MID]} receiveShadow>
@@ -120,10 +121,22 @@ export function RoomEnvironment() {
           </mesh>
         </group>
       ))}
-      <mesh position={[0, H / 2, ROOM.back]} receiveShadow>
-        <planeGeometry args={[W, H]} />
-        <meshStandardMaterial color="#dcd9d1" roughness={0.9} />
-      </mesh>
+      {/* the far wall, with the big window cut into it */}
+      {[
+        [0, WINDOW.y0 / 2, W, WINDOW.y0],
+        [0, (WINDOW.y1 + H) / 2, W, H - WINDOW.y1],
+        [(-ROOM.halfWidth + WINDOW.x0) / 2, (WINDOW.y0 + WINDOW.y1) / 2, WINDOW.x0 + ROOM.halfWidth, WINDOW.y1 - WINDOW.y0],
+        [(ROOM.halfWidth + WINDOW.x1) / 2, (WINDOW.y0 + WINDOW.y1) / 2, ROOM.halfWidth - WINDOW.x1, WINDOW.y1 - WINDOW.y0],
+      ].map(([x, y, w, h], i) => (
+        <mesh key={i} position={[x, y, ROOM.back - 0.15]} receiveShadow>
+          <boxGeometry args={[w, h, 0.3]} />
+          <meshStandardMaterial color="#dcd9d1" roughness={0.9} />
+        </mesh>
+      ))}
+      <WindowFrame />
+      <WinterView />
+      <ChristmasTree />
+      <pointLight position={[(WINDOW.x0 + WINDOW.x1) / 2, 2.2, ROOM.back + 1.4]} color="#cfe0ff" intensity={5} distance={10} decay={2} />
       <mesh rotation-y={Math.PI} position={[0, H / 2, ROOM.front]}>
         <planeGeometry args={[W, H]} />
         <meshStandardMaterial color="#dcd9d1" roughness={0.9} />
@@ -140,11 +153,10 @@ export function RoomEnvironment() {
         </mesh>
       </group>
 
-      <Curtain x={-1.75} z={ROOM.back + 0.08} width={1.9} />
-      <Curtain x={-2.25} z={ROOM.front - 0.08} width={1.2} />
-      <Curtain x={2.25} z={ROOM.front - 0.08} width={1.2} />
+      <Curtain x={-3.4} z={ROOM.front - 0.08} width={1.6} />
+      <Curtain x={3.4} z={ROOM.front - 0.08} width={1.6} />
 
-      <mesh position={[-0.05, 2.25, ROOM.back + 0.015]}>
+      <mesh position={[(WINDOW.x0 + WINDOW.x1) / 2, (WINDOW.y1 + H) / 2, ROOM.back + 0.015]}>
         <planeGeometry args={[1.6, 0.4]} />
         <meshBasicMaterial map={sign()} toneMapped={false} />
       </mesh>

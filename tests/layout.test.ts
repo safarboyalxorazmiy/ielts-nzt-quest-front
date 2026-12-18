@@ -44,16 +44,16 @@ describe('the room', () => {
 describe('walking', () => {
   it('cannot go through a desk, a wall or the far wall, however fast', () => {
     const toDesk = run({ x: 0, z: STATIONS[2].z }, -3, 0);       // station 3, on the left wall
-    expect(toDesk.x).toBeGreaterThan(-1.5);                       // stopped at the desk's front edge, 2.9 - 1.28 = 1.62 from the middle
-    expect(toDesk.x).toBeLessThan(-1.2);
+    expect(toDesk.x).toBeGreaterThan(-2.8);                       // stopped at the desk's front edge, 1.28 in front of the desk's middle
+    expect(toDesk.x).toBeLessThan(-2.4);
     expect(Math.abs(run({ x: 0, z: 0 }, 40, 0, 1).x)).toBeLessThanOrEqual(ROOM.halfWidth - PLAYER_RADIUS + 1e-6);
     expect(run({ x: 0, z: 0 }, 0, -3).z).toBeGreaterThanOrEqual(ROOM.back + PLAYER_RADIUS);
     expect(run({ x: 0, z: 0 }, 0, 80, 1).z).toBeLessThanOrEqual(ROOM.front - PLAYER_RADIUS + 1e-6);
   });
 
   it('slides along an obstacle instead of sticking to it', () => {
-    const slid = run({ x: 1.0, z: 3.4 }, 1.5, -1.5, 2);      // pushing into the right-hand desks while heading down the room
-    expect(slid.x).toBeLessThan(1.5);
+    const slid = run({ x: 2.0, z: 3.4 }, 1.5, -1.5, 2);      // pushing into the right-hand desks while heading down the room
+    expect(slid.x).toBeLessThan(2.75);
     expect(slid.z).toBeLessThan(3.4 - 2);
   });
 

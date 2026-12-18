@@ -36,6 +36,8 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .bar b { color: #ff5a60; }
 .bar p { margin: 0; font-size: .9rem; font-variant-numeric: tabular-nums; color: #cfd8e6; }
 .bar nav { display: flex; gap: 6px; }
+.ico { fill: none; stroke: currentColor; stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; flex: none; width: 20px; height: 20px; display: block; }
+.bar button, .standhint button, .quiet .plain { display: inline-flex; align-items: center; gap: 6px; }
 .bar button { min-width: 36px; min-height: 36px; padding: 0 .7rem; border: 1px solid rgb(255 255 255 / .28); border-radius: 6px; background: none; color: #fff; }
 .crosshair { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .6); pointer-events: none; }
 .hint, .toast { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; padding: .45rem .8rem; border-radius: 6px; background: rgb(14 22 36 / .9); color: #fff; pointer-events: none; max-width: calc(100% - 32px); width: max-content; text-align: center; }
@@ -97,7 +99,7 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 
 /* --- In-world UI on the station monitor --- */
 .monitor-wrapper { pointer-events: auto; }
-.screenui { width: 380px; height: 232px; padding: 12px 16px; border-radius: 6px; background: #0b1324; color: #eaf0ff; font-family: system-ui, Arial, sans-serif; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 2px #1e2a44; user-select: none; }
+.screenui { width: 520px; height: 292px; box-sizing: border-box; padding: 12px 16px; border-radius: 6px; background: #0b1324; color: #eaf0ff; font-family: system-ui, Arial, sans-serif; display: flex; flex-direction: column; gap: 8px; box-shadow: inset 0 0 0 2px #1e2a44; user-select: none; }
 .screenui .eyebrow { margin: 0; font-size: 11px; color: #7f92b5; letter-spacing: .14em; text-transform: uppercase; }
 .screenui h2 { margin: 0; font-size: 20px; line-height: 1.15; }
 .screenui p { margin: 0; font-size: 13px; color: #c5d1ea; }
@@ -172,9 +174,10 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 @media (max-height: 640px) { .sign-art { display: none; } }
 
 /* --- Slim in-game HUD --- */
-.gamebar { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 10px; z-index: 15; font-family: system-ui, Arial, sans-serif; }
-.gb-brand { padding: 6px 12px; border-radius: 999px; background: rgba(12,18,32,.72); color: #eaf0ff; font-size: 12px; backdrop-filter: blur(6px); }
-.gb-brand b { color: #ffd23f; letter-spacing: .04em; }
-.gb-actions { display: flex; gap: 4px; }
-.gb-actions button { width: 34px; height: 34px; border-radius: 999px; background: rgba(12,18,32,.72); color: #fff; border: 0; cursor: pointer; font-size: 13px; font-weight: 700; backdrop-filter: blur(6px); }
-.gb-actions button:hover { background: rgba(47,124,240,.86); }
+
+/* the website's panel on the monitor */
+.screensite { width: 1024px; height: 576px; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 2px #1e2a44; }
+.site-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.standhint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: #fff; color: #1b1d22; font-weight: 700; font-style: italic; box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; }
+.standhint button { pointer-events: auto; border: 0; background: transparent; font: inherit; color: inherit; }
+.standhint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .9rem system-ui; font-style: normal; }

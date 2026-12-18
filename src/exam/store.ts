@@ -24,6 +24,7 @@ interface State {
   refresh(): Promise<void>;
   choose(seat: number): Promise<void>;
   arrived(): void;              // the camera has reached the chair
+  claim(seat: number): Promise<void>;   // a guest signed in while sitting: reserve the station they are already at
   stand(): Promise<void>;
   left(): void;                 // the camera is back in the aisle
   start(): Promise<void>;
@@ -144,19 +145,39 @@ export const useRoom = create<State>((set, get) => {
       if (get().phase !== 'approaching') return;
       sfx.chairPull();
       const room = get().room;
-      if (!room?.mine) return void set({ phase: 'leaving' });
+      // A guest has no reservation yet: they sit down, and the monitor asks them to sign in.
+      if (!room?.mine && get().loginGate === null) return void set({ phase: 'leaving' });
       set({ phase: 'seated', examUrl: null });
-      if (room.mine.state === 'occupied') examSitting = room.sitting;
+      if (room?.mine?.state === 'occupied') examSitting = room.sitting;
     },
 
     async stand() {
       const { phase, seat } = get();
       if (phase !== 'seated' && phase !== 'inExam') return;
-      set({ phase: 'leaving' });
+      set({ phase: 'leaving', loginGate: null });
       sfx.chairPush();
       // A station with a test running stays the learner's: standing up to look round is not giving it up.
-      if (seat && get().room?.mine?.state !== 'occupied') await api('/v1/room/release', { method: 'POST', body: { seat } });
+      if (seat && token.get() && get().room?.mine?.state !== 'occupied') await api('/v1/room/release', { method: 'POST', body: { seat } });
       changed();
+      await get().refresh();
+    },
+
+    async claim(seat) {
+      const room = get().room;
+      if (!room || get().phase !== 'seated') return;
+      changed();
+      const r = await api<{ mine: Reservation }>('/v1/room/reserve', { method: 'POST', body: { seat } });
+      changed();
+      if (r.ok) {
+        const now = get().room ?? room;
+        set({ room: { ...now, mine: r.data.mine, seats: now.seats.map((s) => (s.seat === seat ? { seat, state: 'mine' } : s.state === 'mine' ? { seat: s.seat, state: 'available' } : s)) } });
+        sfx.confirm();
+        return;
+      }
+      sfx.error();
+      set({ phase: 'leaving', loginGate: null });
+      if (r.status === 402) set({ payGate: seat });
+      else failed(r);
       await get().refresh();
     },
 

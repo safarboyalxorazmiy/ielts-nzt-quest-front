@@ -1,13 +1,16 @@
 /** Where everything stands, in metres. Pure numbers: the renderer, the walking and the tests all read this file.
  *  x runs across the room, z along it (the door is at +z), y is up. */
-export const ROOM = { halfWidth: 2.9, front: 6.4, back: -6.6, height: 2.9 };
+export const ROOM = { halfWidth: 4.2, front: 6.4, back: -11, height: 3.4 };
+
+/** The big window in the far wall (x across, y up), looking out on a winter street. */
+export const WINDOW = { x0: -3.6, x1: 2.2, y0: 0.45, y1: 2.85 };
 export const EYE = 1.65;
 export const PLAYER_RADIUS = 0.22;
 export const SPAWN = { x: 0, z: 5.8, yaw: 0 };   // facing -z, down the aisle
 
 const SPACING = 1.32;
 const FIRST_Z = 3.6;
-const DESK_X = 2.52;        // the desk's middle; the partition's back is then just off the wall
+const DESK_X = ROOM.halfWidth - 0.38;   // the desk's middle; the partition's back is then just off the wall
 
 export interface Station { seat: number; x: number; z: number; rot: number; side: -1 | 1 }
 
@@ -37,13 +40,17 @@ function footprint(s: Station): Box {
 }
 
 /** The glass wall by the door, with a doorway in the middle. */
-export const GLASS = [-1, 1].map((side) => ({ x: side * 1.95, z: 4.75, width: 1.9 }));
+export const GLASS = [-1, 1].flatMap((side) => [{ x: side * 1.95, z: 4.75, width: 1.9 }, { x: side * 3.55, z: 4.75, width: 1.3 }]);
 
 /** The supervisor's glass booth in the far right corner. */
-export const BOOTH: Box = { minX: 1.25, maxX: ROOM.halfWidth, minZ: ROOM.back, maxZ: -5.25 };
+export const BOOTH: Box = { minX: ROOM.halfWidth - 1.6, maxX: ROOM.halfWidth, minZ: ROOM.back, maxZ: ROOM.back + 1.35 };
+
+/** The Christmas tree in the far left corner, by the window. */
+export const TREE = { x: -3.45, z: ROOM.back + 1.0, radius: 0.6 };
 
 export const OBSTACLES: Box[] = [
   BOOTH,
+  { minX: TREE.x - TREE.radius, maxX: TREE.x + TREE.radius, minZ: TREE.z - TREE.radius, maxZ: TREE.z + TREE.radius },
   ...STATIONS.map(footprint),
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),
 ];

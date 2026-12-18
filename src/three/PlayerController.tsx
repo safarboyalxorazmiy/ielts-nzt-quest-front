@@ -28,6 +28,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (down && e.pointerId !== down.id) return;
       down = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now(), moved: 0 };
       // Mouse: the first click captures the pointer (GTA-style) AND still counts as a click.
+      if (useRoom.getState().phase !== 'walking') return;   // seated: the mouse stays free, Esc stands up
       if (e.pointerType === 'mouse' && !locked()) el.requestPointerLock?.();
       else if (!locked()) el.setPointerCapture(e.pointerId);
     };
@@ -66,7 +67,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    const { phase, hovered, choose, stand } = useRoom.getState();
+    const { phase, hovered, choose } = useRoom.getState();
     const sensitivity = touch ? TOUCH : MOUSE;
     const locked = document.pointerLockElement === gl.domElement;
 
@@ -74,7 +75,6 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       input.click = false;
       velocity.current.x = velocity.current.z = 0;
       pose.speed = 0;
-      if (input.interact && phase === 'seated') void stand();
       input.interact = false;
       if (hovered !== null) useRoom.setState({ hovered: null });
       if (phase !== 'seated') input.look.dx = input.look.dy = 0;

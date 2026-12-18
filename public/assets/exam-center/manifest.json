@@ -136,6 +136,168 @@
       "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
     },
     {
+      "path": "audio/kz-back0.mp3",
+      "bytes": 3644,
+      "sha256": "69cc60dd006684845e345ea18b78210a68c48fbefba563e081b81e78fb1942a0",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-back1.mp3",
+      "bytes": 3620,
+      "sha256": "9b255b83145fb29150753dc3cbfb148b3fed8542f7b39fa95ef8f4af0b08f809",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-beep0.mp3",
+      "bytes": 1484,
+      "sha256": "5cbf29690d93f6c0dd8efa7c6ba0dd10ffe4880262882f1b643f7215e5dbb578",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-deny0.mp3",
+      "bytes": 2612,
+      "sha256": "9c53ebfb67bb7412a99e99fcb438ee7924ead3210bcf0867f5c0b7199fac7f41",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-door0.mp3",
+      "bytes": 19100,
+      "sha256": "3811d10ee3935e6e80dfc18efc01c88cc0527510651184862b7a23aa2a5dd23f",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-door1.mp3",
+      "bytes": 19220,
+      "sha256": "f155c3dc41e67b6a1b4516c2c4234db31139a1d850c8381f810be88a5acd5884",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-open0.mp3",
+      "bytes": 4196,
+      "sha256": "b12222693860baff9b2f06d70c2ab9c687d2c741f27baa2e8cffa7a0c98ffe5f",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-room.mp3",
+      "bytes": 130220,
+      "sha256": "bc9faad66e1e79050f4ed2621f4ab636c7728c1afdc142885ba0bb71ce2bd89b",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step0.mp3",
+      "bytes": 3260,
+      "sha256": "e3bc8bf4d344dfaedb1ada7654d0e96f0378a7f3d5f8eee30723828d08e063ed",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step1.mp3",
+      "bytes": 3308,
+      "sha256": "1749170c958b3ff86e8589fcbdecc74ee9c10566e219034e8b4c0c9eea48cb05",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step2.mp3",
+      "bytes": 3284,
+      "sha256": "20106340e7fc096c2ac7f54005f47fc27cc49f50ca683371b7fa33dcf8a5d18d",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step3.mp3",
+      "bytes": 3380,
+      "sha256": "6d6dc4eb7bb16a0b224be95dad0771ff21107d21b5ec3e9874ec86cb2a741354",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step4.mp3",
+      "bytes": 3308,
+      "sha256": "6f90fb5478abf4283d9e45e92689259b71161acd50f54f84a3ad8c9316022e1a",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step5.mp3",
+      "bytes": 3284,
+      "sha256": "c11c2dba8c1bd5ac032746a29a9e44093f2a79be6f8ffe0717c36d11ff2c9f9b",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step6.mp3",
+      "bytes": 3380,
+      "sha256": "90a8fbc47c6cb80535f0c71e77e97ac86336ba01ee6fa29cdffa1434ee58bfb2",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-step7.mp3",
+      "bytes": 3308,
+      "sha256": "2669136e9ba8419cbf94d0d409c9952e69a531b1dd0b8eb8066c8c2ba35966ff",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-ui0.mp3",
+      "bytes": 1292,
+      "sha256": "663669b43dcfe44c5e4459adb1ceb360de90e61472459241e0e0864f042a3173",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
+      "path": "audio/kz-voices.mp3",
+      "bytes": 151196,
+      "sha256": "cc769a8a23b67015bb0596ee2cc23c147c63c6a664e99738a20c7a72331fc6c2",
+      "source": "Kenney.nl Interface / Impact Sounds packs",
+      "license": "CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)",
+      "author": "Kenney",
+      "note": "Re-used directly without modification; CC0 permits commercial use with no attribution."
+    },
+    {
       "path": "audio/notify.ogg",
       "bytes": 4848,
       "sha256": "d21d0f0b782445db579d11e2506b24cd1ac9d664ee33aeaf807761aa7b6fd710",
@@ -241,5 +403,5 @@
       "author": "NZT48"
     }
   ],
-  "totalBytes": 7579791
+  "totalBytes": 7942887
 }
