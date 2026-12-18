@@ -86,6 +86,14 @@ function sayInBrowser(lines: string[], onEnd: () => void): () => void {
   return () => { stopped = true; clearTimeout(timer); synth.cancel(); };
 }
 
+/** The full review of this very speaking test on nzt48.uk (its History page for the attempt), in a new tab so the game stays open. */
+function openReview(attempt: number | null) {
+  const url = attempt ? `${MAIN_URL}/app/history/${attempt}` : `${MAIN_URL}/app/speaking`;
+  const tab = window.open(url, '_blank');
+  if (tab) tab.opener = null;
+  else window.location.assign(url);   // a blocked tab: go there in this one
+}
+
 export function SpeakingExam() {
   const phase = useRoom((s) => s.phase);
   const exitBooth = useRoom((s) => s.exitBooth);
@@ -97,6 +105,7 @@ export function SpeakingExam() {
   const [i, setI] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState<Feedback | null>(null);
+  const [attempt, setAttempt] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
   const [line, setLine] = useState('');   // what the examiner is saying around the question, shown as a caption
   const [login, setLogin] = useState(false);
@@ -117,7 +126,7 @@ export function SpeakingExam() {
     manner('idle');
   }, []);
   useEffect(() => release, [release]);
-  useEffect(() => { if (phase !== 'inBooth') { release(); setStage('intro'); setTest(null); setI(0); setResult(null); setLogin(false); } }, [phase, release]);
+  useEffect(() => { if (phase !== 'inBooth') { release(); setStage('intro'); setTest(null); setI(0); setResult(null); setAttempt(null); setLogin(false); useRoom.setState({ speakReview: null }); } }, [phase, release]);
 
   // Signed in from the form that was opened by pressing Begin: carry straight on.
   useEffect(() => {
@@ -230,12 +239,14 @@ export function SpeakingExam() {
     setStage('marking');
     stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null;
     await Promise.all(jobs.current.splice(0));
-    const r = await api<{ feedback: Feedback }>('/v1/speaking/mock/feedback', { method: 'POST', body: { item: test!.item, answers: answers.current }, timeout: 180000 });
+    const r = await api<{ feedback: Feedback; attempt?: number }>('/v1/speaking/mock/feedback', { method: 'POST', body: { item: test!.item, answers: answers.current }, timeout: 180000 });
     if (!r.ok) {
       if (r.status === 402 || r.status === 403) { setMessage(r.message); return setStage('locked'); }
       setMessage(r.message); return setStage('error');
     }
-    setResult(r.data.feedback); setStage('done');
+    setResult(r.data.feedback); setAttempt(r.data.attempt ?? null); setStage('done');
+    // The review goes up on the wall screen behind the examiner (SpeakingRoom).
+    useRoom.setState({ speakReview: { band: r.data.feedback.band.overall, sections: r.data.feedback.sections, attempt: r.data.attempt ?? null } });
   }
 
   if (phase !== 'inBooth') return null;
@@ -279,18 +290,13 @@ export function SpeakingExam() {
         {stage === 'marking' && <p className="speak-wait">Thank you. The examiner is writing up your result…</p>}
         {stage === 'done' && result && (
           <>
-            <p className="eyebrow">Your result</p>
+            <p className="eyebrow">Your result · on the screen</p>
             <h2>Estimated band {result.band.overall ?? '—'}</h2>
-            <div className="speak-fb">
-              {result.sections.filter((s) => s.label !== 'Estimated band').slice(0, 5).map((s) => (
-                <div key={s.label + s.text.slice(0, 12)}>
-                  {s.label && <b>{s.label}</b>}
-                  <p>{s.text}</p>
-                  {s.items.slice(0, 3).map((it) => <p key={it} className="speak-item">• {it}</p>)}
-                </div>
-              ))}
+            <p>Your review is on the screen behind the examiner. Press Enter for the full review of this speaking test on nzt48.uk.</p>
+            <div className="speak-actions">
+              <button className="primary" onClick={() => openReview(attempt)}><Icon name="arrow" /> Full review on nzt48.uk</button>
+              <button className="plain" onClick={exitBooth}>Leave the room</button>
             </div>
-            <button className="primary" onClick={exitBooth}>Leave the room</button>
           </>
         )}
         {stage === 'locked' && (

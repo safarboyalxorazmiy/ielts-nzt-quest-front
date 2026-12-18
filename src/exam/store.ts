@@ -13,6 +13,9 @@ export type Phase = 'walking' | 'reserving' | 'approaching' | 'seated' | 'leavin
 /** door0: exam room → hall; door1: hall → speaking room. */
 export type Spot = 'door0' | 'door1' | 'chair' | null;
 
+/** What the speaking room's wall screen shows once the test is marked (/v1/speaking/mock/feedback). */
+export interface SpeakReview { band: number | null; sections: { label: string; text: string; items: string[] }[]; attempt: number | null }
+
 export interface Result { overall: number; bands: FullMock['recent'][number]['bands'] }
 
 interface State {
@@ -29,6 +32,7 @@ interface State {
   loginGate: number | null;     // the station wanted when a guest was asked to sign in
   examUrl: string | null;
   result: Result | null;
+  speakReview: SpeakReview | null;   // the speaking test's review, shown on the speaking room's wall screen
   refresh(): Promise<void>;
   choose(seat: number): Promise<void>;
   arrived(): void;              // the camera has reached the chair
@@ -79,7 +83,7 @@ const guestRoom = (): Room => withFakeTaken({
 const EXAMINERS = [0, 2, 3, 4, 5, 7];
 const drawExaminer = (not?: number) => { const pool = EXAMINERS.filter((a) => a !== not); return pool[Math.floor(Math.random() * pool.length)]; };
 
-const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, spot: null as Spot, examiner: drawExaminer(), examinerManner: 'idle' as const, notice: null, error: null, payGate: null, loginGate: null, examUrl: null, result: null };
+const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, spot: null as Spot, examiner: drawExaminer(), examinerManner: 'idle' as const, notice: null, error: null, payGate: null, loginGate: null, examUrl: null, result: null, speakReview: null as SpeakReview | null };
 
 export const useRoom = create<State>((set, get) => {
   let reading: Promise<void> | null = null;
