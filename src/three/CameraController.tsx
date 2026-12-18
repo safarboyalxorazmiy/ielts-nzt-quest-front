@@ -51,9 +51,18 @@ export function CameraController() {
     }
     if (phase === 'walking' || phase === 'reserving' || !station) {
       move.current = null;
-      camera.position.set(pose.x, EYE, pose.z);
-      looking.current.copy(lookFrom(camera.position, pose.yaw, pose.pitch));
+      // Walking feel: the head rises and falls twice per stride (once per footstep), sways side to side
+      // once per stride, and the horizon rolls a touch. All of it fades out smoothly when standing still.
+      const sp = Math.min(1.6, pose.speed);
+      if (sp > 0.02) pose.bob += delta * (5.2 + sp * 2.4) * Math.min(1, sp * 2);
+      const amp = Math.min(1, sp * 1.6) * (0.8 + Math.max(0, sp - 1) * 0.8);
+      const bobY = Math.sin(pose.bob * 2) * 0.045 * amp;
+      const sway = Math.sin(pose.bob) * 0.035 * amp;
+      const cs = Math.cos(pose.yaw), sn = Math.sin(pose.yaw);
+      camera.position.set(pose.x + cs * sway, EYE + bobY, pose.z - sn * sway);
+      looking.current.copy(lookFrom(camera.position, pose.yaw + Math.sin(pose.bob) * 0.006 * amp, pose.pitch + Math.sin(pose.bob * 2 + 1) * 0.008 * amp));
       camera.lookAt(looking.current);
+      camera.rotateZ(Math.sin(pose.bob) * 0.012 * amp);
       return;
     }
 

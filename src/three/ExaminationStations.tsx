@@ -99,9 +99,11 @@ export function ExaminationStations({ seats, hot, wearing }: { seats: Seat[]; ho
   }), [furniture, computer, audio]);
   const withSupervisor = useMemo(() => [...DESKS, SUPERVISOR], []);
 
+  // The shadows are baked once; only a change of who is wearing headphones moves anything that casts one.
+  const key = wearing.join();
   useEffect(() => {
     gl.shadowMap.needsUpdate = true;
-  });
+  }, [gl, key, model]);
 
   return (
     <group>

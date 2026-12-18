@@ -2,7 +2,7 @@
  *  Which face a learner gets is a number the server drew; nobody's name or likeness is shown. */
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Group, Mesh, Vector3 } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ASSETS } from './assets';
@@ -17,6 +17,10 @@ export function HumanAvatar({ station, avatar }: { station: Station; avatar: num
   const motion = useGLTF(ASSETS.sitting(avatar));
   const audio = useGLTF(ASSETS.headphones);
   const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const acc = useRef(0);
+  const look = useMemo(() => new Vector3(), []);
+  const at = useMemo(() => new Vector3(station.x, 1, station.z), [station]);
 
   const person = useMemo(() => {
     const root = new Group();
@@ -57,7 +61,19 @@ export function HumanAvatar({ station, avatar }: { station: Station; avatar: num
     };
   }, [gl, person]);
 
-  useFrame((_, delta) => person.animation.update(Math.min(delta, 0.1)));
+  // Fifteen skinned people are the costliest thing in the room. Animate them at 30 Hz, and only
+  // those the visitor can see: one behind them or across the room needs no fresh pose this frame.
+  useFrame((_, delta) => {
+    acc.current += delta;
+    const to = at.clone().sub(camera.position);
+    const dist = to.length();
+    camera.getWorldDirection(look);
+    const behind = dist > 2 && to.dot(look) / dist < -0.35;
+    const every = dist > 7 ? 1 / 15 : 1 / 30;
+    if (behind || acc.current < every) return;
+    person.animation.update(Math.min(acc.current, 0.1));
+    acc.current = 0;
+  });
 
   return (
     <group position={[station.x, 0, station.z]} rotation-y={station.rot}>

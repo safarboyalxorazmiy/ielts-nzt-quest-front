@@ -25,7 +25,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
   const phase = useRoom((s) => s.phase);
   const seat = useRoom((s) => s.seat);
   const top = useMemo(() => Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2), [touch]);
-  const [dpr, setDpr] = useState(Math.min(top, 1.25));
+  const [dpr, setDpr] = useState(top);
   const sitting = phase === 'seated' || phase === 'starting' || phase === 'inExam';
   const activeSeat = sitting && seat ? STATIONS[seat - 1] : null;
   // Headphones leave the desk when somebody is wearing them.
@@ -53,7 +53,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       }}
       style={{ touchAction: 'none' }}
     >
-      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(0.7, d - 0.25))} onIncline={() => setDpr((d) => Math.min(top, d + 0.25))} />
+      <PerformanceMonitor flipflops={3} onFallback={() => setDpr(1)} onDecline={() => setDpr((d) => Math.max(1, d - 0.25))} onIncline={() => setDpr((d) => Math.min(top, d + 0.25))} />
       <color attach="background" args={['#dcd9d1']} />
       <CameraController />
       <PlayerController paused={paused} touch={touch} />

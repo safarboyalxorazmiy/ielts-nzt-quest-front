@@ -73,6 +73,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     if (phase !== 'walking' || paused) {
       input.click = false;
       velocity.current.x = velocity.current.z = 0;
+      pose.speed = 0;
       if (input.interact && phase === 'seated') void stand();
       input.interact = false;
       if (hovered !== null) useRoom.setState({ hovered: null });
@@ -99,6 +100,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     pose.x = next.x;
     pose.z = next.z;
     const spd = Math.hypot(velocity.current.x, velocity.current.z);
+    pose.speed = spd / SPEED;   // 0 standing, 1 walking, 1.5 running: drives the head bob
     if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.56) { step.current = 0; sfx.footstep(); } } else step.current = 0.3;
 
     // What is being looked or pointed at: a few times a second is plenty, and every click.
