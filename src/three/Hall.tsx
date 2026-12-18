@@ -118,8 +118,8 @@ export function Hall() {
           <Prop key={x} url={ASSETS.armchair} position={[x, 0, HALL.z1 - 0.45]} rotationY={Math.PI} height={0.86} />
         ))}
         <Prop url={ASSETS.plant} position={[HALL.x0 + 0.38, 0, HALL.z1 - 0.38]} height={1.25} />
-        <Prop url={ASSETS.plant} position={[(BENCHES[0].maxX + BENCHES[1].minX) / 2, 0, HALL.z1 - 0.3]} height={1.1} />
-        <Prop url={ASSETS.wallClock} position={[(BENCHES[0].maxX + BENCHES[1].minX) / 2, 2.05, HALL.z1 - 0.02]} rotationY={Math.PI} height={0.32} />
+        <Prop url={ASSETS.plant} position={[BENCHES[1].minX - 0.42, 0, HALL.z1 - 0.3]} height={1.1} />
+        <Prop url={ASSETS.wallClock} position={[BENCHES[1].minX - 0.42, 2.05, HALL.z1 - 0.02]} rotationY={Math.PI} height={0.32} />
       </Suspense>
       {/* notices on the near wall, facing the benches */}
       {notices.map((t, i) => (
@@ -130,7 +130,7 @@ export function Hall() {
       <WaterCooler x={(COOLER.minX + COOLER.maxX) / 2} z={(COOLER.minZ + COOLER.maxZ) / 2} />
 
       {/* the far wall, with the door into the speaking room near the end */}
-      <WallWithDoor door={DOORS[1]} also={[DOORS[2]]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
+      <WallWithDoor door={DOORS[1]} also={[DOORS[2], DOORS[3]]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
     </group>
   );
 }

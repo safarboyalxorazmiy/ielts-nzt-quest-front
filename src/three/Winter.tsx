@@ -3,7 +3,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
-import { BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, Points, SRGBColorSpace } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, InstancedMesh, type MeshBasicMaterial, Object3D, type PointLight, Points, type Sprite, SRGBColorSpace } from 'three';
+import { useSections } from '../exam/sections';
+import { sky, useDay } from './day';
 import { ASSETS } from './assets';
 import { Prop } from './Prop';
 import { ROOM, TREE, WINDOW } from './layout';
@@ -92,8 +94,8 @@ export function WinterView() {
         <Prop url={ASSETS.streetLamp} position={[CX - 6.5, -0.2, B - 5.5]} height={4.2} />
         <Prop url={ASSETS.streetLamp} position={[CX + 5.5, -0.2, B - 6]} height={4.2} />
       </Suspense>
-      <pointLight position={[CX - 6.5, 3.8, B - 5.3]} color="#ffcf8a" intensity={6} distance={9} decay={2} />
-      <pointLight position={[CX + 5.5, 3.8, B - 5.8]} color="#ffcf8a" intensity={6} distance={9} decay={2} />
+      <Lamps />
+      <DaySky />
       <Snowfall />
     </group>
   );
@@ -104,12 +106,81 @@ const CX = (WINDOW.x0 + WINDOW.x1) / 2;
 function Panorama() {
   const map = useTexture(ASSETS.winterTown);
   useMemo(() => { map.colorSpace = SRGBColorSpace; map.anisotropy = 4; }, [map]);
+  // The photo is the town at night: by day it is shown brighter, and the sky over it is painted by DaySky.
+  const tint = useDay((d) => sky(d.p).tint);
+  const color = useMemo(() => new Color().setScalar(tint), [tint]);
   return (
     <mesh position={[CX, 1.8, B - 4]} rotation-y={PANORAMA_TURN} scale={[-1, 1, 1]}>
       <sphereGeometry args={[60, 64, 32]} />
-      <meshBasicMaterial map={map} side={BackSide} toneMapped={false} />
+      <meshBasicMaterial map={map} color={color} side={BackSide} toneMapped={false} />
     </mesh>
   );
+}
+
+/** Keeps the time of day moving: every few seconds, from the time spent and the sections of the full mock done. */
+export function DayClock() {
+  useEffect(() => {
+    const tick = () => { const s = useSections.getState(); useDay.getState().update(s.sitting, !s.sitting && s.finished !== null); };
+    tick();
+    const t = setInterval(tick, 3000);
+    const off = useSections.subscribe(tick);
+    return () => { clearInterval(t); off(); };
+  }, []);
+  return null;
+}
+
+/** The sky over the town: a gradient from the zenith to the horizon laid over the photo, and the sun, low in the east
+ *  in the morning, high at midday, and setting in the west by evening. */
+function DaySky() {
+  const p = useDay((d) => Math.round(d.p * 100) / 100);
+  const s = useMemo(() => sky(p), [p]);
+  const veil = useMemo(() => canvasTexture(4, 256, (g) => {
+    const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, rgba(s.zenith, s.veil)); grad.addColorStop(0.36, rgba(s.zenith, s.veil * 0.9));
+    grad.addColorStop(0.47, rgba(s.horizon, s.veil * 0.6)); grad.addColorStop(0.53, rgba(s.horizon, 0)); grad.addColorStop(1, rgba(s.horizon, 0));
+    g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+  }), [s]);
+  useEffect(() => () => veil.dispose(), [veil]);
+  const glow = useMemo(() => canvasTexture(128, 128, (g) => {
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.18, 'rgba(255,255,255,.95)'); grad.addColorStop(0.3, 'rgba(255,255,255,.35)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  }), []);
+  const sun = useRef<Sprite>(null);
+  const R = 45, cy = 1.8, cz = B - 4;
+  const pos: [number, number, number] = [CX + Math.sin(s.az) * Math.cos(s.el) * R, cy + Math.sin(s.el) * R, cz - Math.cos(s.az) * Math.cos(s.el) * R];
+  useEffect(() => { (sun.current?.material as MeshBasicMaterial | undefined)?.color.setRGB(s.sun[0] / 255, s.sun[1] / 255, s.sun[2] / 255, SRGBColorSpace); }, [s]);
+  return (
+    <group>
+      <mesh position={[CX, cy, cz]} renderOrder={1}>
+        <sphereGeometry args={[55, 48, 24]} />
+        <meshBasicMaterial map={veil} side={BackSide} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+      <sprite ref={sun} position={pos} scale={[9, 9, 1]} renderOrder={2}>
+        <spriteMaterial map={glow} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </sprite>
+    </group>
+  );
+}
+
+/** The street lamps: off in the morning, coming on through the afternoon. */
+function Lamps() {
+  const lamps = useDay((d) => Math.round(sky(d.p).lamps * 10) / 10);
+  return (
+    <>
+      <pointLight position={[CX - 6.5, 3.8, B - 5.3]} color="#ffcf8a" intensity={lamps} distance={9} decay={2} />
+      <pointLight position={[CX + 5.5, 3.8, B - 5.8]} color="#ffcf8a" intensity={lamps} distance={9} decay={2} />
+    </>
+  );
+}
+
+/** The daylight coming in through the window: cool white at midday, warm in the afternoon, blue at dusk. */
+export function WindowLight({ position }: { position: [number, number, number] }) {
+  const ref = useRef<PointLight>(null);
+  const p = useDay((d) => Math.round(d.p * 100) / 100);
+  useEffect(() => { const c = sky(p).light; ref.current?.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, SRGBColorSpace); }, [p]);
+  return <pointLight ref={ref} position={position} intensity={5.5} distance={10} decay={2} />;
 }
 /** Which way the panorama faces: the church, the houses and the lit tree in the window. */
 const PANORAMA_TURN = 0;

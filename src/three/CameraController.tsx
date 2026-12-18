@@ -6,6 +6,7 @@ import { useRoom } from '../exam/store';
 import { input } from './input';
 import { EYE, seatedEye, seatedLook, SPEAK_CANDIDATE, SPEAK_EXAMINER_EYE, standPoint, STATIONS } from './layout';
 import { chairs, pose } from './pose';
+import { elapsed, IN, keys, OUT, useToilet } from './toilet';
 
 interface Key { at: Vector3; look: Vector3 }
 
@@ -14,6 +15,17 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 const lookFrom = (at: Vector3, yaw: number, pitch: number) =>
   new Vector3(at.x - Math.sin(yaw) * Math.cos(pitch), at.y + Math.sin(pitch), at.z - Math.cos(yaw) * Math.cos(pitch));
 const WALK_UP = 1.3, SIT = 1.1;
+type Eye = { x: number; y: number; z: number; yaw: number; pitch: number };
+const turnTo = (a: number, b: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const mix = (a: Eye, b: Eye, k: number): Eye => {
+  const t = smooth(Math.max(0, Math.min(1, k)));
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t, yaw: a.yaw + (turnTo(a.yaw, b.yaw) - a.yaw) * t, pitch: a.pitch + (b.pitch - a.pitch) * t };
+};
+/** Along a row of keys, each held for its own number of seconds. */
+const along = (path: Eye[], times: readonly number[], s: number): Eye => {
+  for (let i = 0; i < times.length; i++) { if (s < times[i]) return mix(path[i], path[i + 1], s / times[i]); s -= times[i]; }
+  return path[path.length - 1];
+};
 
 export function CameraController() {
   const camera = useThree((s) => s.camera);
@@ -21,6 +33,7 @@ export function CameraController() {
   const looking = useRef(new Vector3(0, EYE, 0));
   const glance = useRef({ yaw: 0, pitch: 0 });
   const bobAmp = useRef(0);
+  const toiletFrom = useRef<Eye | null>(null);
 
   useFrame((_, delta) => {
     const { phase, seat, arrived, left } = useRoom.getState();
@@ -43,6 +56,30 @@ export function CameraController() {
       camera.lookAt(looking.current);
       return;
     }
+
+    const loo = useToilet.getState();
+    if (phase === 'walking' && loo.phase !== 'idle' && loo.stall !== null) {
+      // The toilet, in the visitor's own view: in through the cubicle door, turn round, sit down; and out again.
+      move.current = null;
+      const k = keys(loo.stall), s = elapsed(loo);
+      if (!toiletFrom.current) glance.current = { yaw: 0, pitch: 0 };
+      if (!toiletFrom.current) toiletFrom.current = { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: pose.yaw, pitch: pose.pitch };
+      let e: Eye;
+      if (loo.phase === 'entering') e = along([toiletFrom.current, k.doorway, k.inside, k.seated], IN, s);
+      else if (loo.phase === 'leaving') e = along([k.seated, k.inside, k.out], OUT, s);
+      else {
+        // Sitting: the head can turn a little, as in an exam chair.
+        glance.current.yaw = Math.max(-1.0, Math.min(1.0, glance.current.yaw - input.look.dx * 0.003));
+        glance.current.pitch = Math.max(-0.5, Math.min(0.5, glance.current.pitch - input.look.dy * 0.003));
+        e = { ...k.seated, yaw: k.seated.yaw + glance.current.yaw, pitch: k.seated.pitch + glance.current.pitch };
+      }
+      input.look.dx = input.look.dy = 0;
+      camera.position.set(e.x, e.y, e.z);
+      looking.current.copy(lookFrom(camera.position, e.yaw, e.pitch));
+      camera.lookAt(looking.current);
+      return;
+    }
+    if (toiletFrom.current) { toiletFrom.current = null; glance.current = { yaw: 0, pitch: 0 }; }
 
     if (phase === 'walking' || phase === 'reserving' || !station) {
       move.current = null;
