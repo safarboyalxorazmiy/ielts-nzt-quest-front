@@ -136,6 +136,19 @@ export const sign = () =>
   });
 
 
+export const doorSign = () =>
+  paint('door-sign', 512, 128, (g) => {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 512, 128);
+    g.fillStyle = '#c4141d';
+    g.fillRect(0, 0, 512, 12);
+    g.fillStyle = '#12233d';
+    g.font = `800 62px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('SPEAKING TEST', 256, 70);
+  });
+
 export const boothSign = () =>
   paint('booth-sign', 1024, 256, (g) => {
     g.fillStyle = '#c4141d';
@@ -147,7 +160,7 @@ export const boothSign = () =>
     g.font = `800 92px ${FONT}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('SPEAKING  BOOTH', 460, 134);
+    g.fillText('SPEAKING  ROOM', 460, 134);
     // arrow
     g.save();
     g.translate(880, 128);

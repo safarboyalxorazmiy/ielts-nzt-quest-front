@@ -4,14 +4,13 @@ import { Canvas } from '@react-three/fiber';
 import { Suspense, useMemo, useState } from 'react';
 import { PCFShadowMap } from 'three';
 import type { Seat } from '../api/types';
-import { useSession } from '../auth/session';
 import { useRoom } from '../exam/store';
 import { CameraController } from './CameraController';
 import { ExaminationStations } from './ExaminationStations';
 import { HumanAvatar } from './HumanAvatar';
 import { MonitorPanel } from './MonitorPanel';
-import { SpeakingBooth } from './SpeakingBooth';
 import { InMonitorExamPicker } from './InMonitorExamPicker';
+import { Invigilator } from './Invigilator';
 import { STATIONS } from './layout';
 import { PlayerController } from './PlayerController';
 import { RoomEnvironment } from './RoomEnvironment';
@@ -24,7 +23,6 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
   const hovered = useRoom((s) => s.hovered);
   const phase = useRoom((s) => s.phase);
   const seat = useRoom((s) => s.seat);
-  const signedIn = useSession((s) => s.state === 'in');
   const top = useMemo(() => Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2), [touch]);
   const [dpr, setDpr] = useState(top);
   const sitting = phase === 'seated' || phase === 'starting' || phase === 'inExam';
@@ -51,13 +49,26 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       <CameraController />
       <PlayerController paused={paused} touch={touch} />
       <RoomEnvironment />
-      <Suspense fallback={null}><SpeakingBooth /></Suspense>
       <Suspense fallback={null}>
         <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />
         <Ready done={onReady} />
       </Suspense>
+      <Suspense fallback={null}>
+        <Invigilator avatar={6} route={[
+          { x: 0.7, z: 4.4 }, { x: 0.7, z: 1.2, look: Math.PI / 2, wait: 3.5 }, { x: 0.7, z: -2.4, look: -Math.PI / 2, wait: 4 },
+          { x: 0.7, z: -7.5, look: Math.PI / 2, wait: 3 }, { x: -0.7, z: -7.5 }, { x: -0.7, z: -3.4, look: -Math.PI / 2, wait: 3.5 },
+          { x: -0.7, z: 0.2, look: Math.PI / 2, wait: 3 }, { x: -0.7, z: 4.4 },
+        ]} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Invigilator avatar={1} start={4} route={[
+          { x: -0.7, z: 4.4 }, { x: -0.7, z: 0.2, look: Math.PI / 2, wait: 3 }, { x: -0.7, z: -3.4, look: -Math.PI / 2, wait: 3.5 },
+          { x: -0.7, z: -7.5 }, { x: 0.7, z: -7.5, look: Math.PI / 2, wait: 3 }, { x: 0.7, z: -2.4, look: -Math.PI / 2, wait: 4 },
+          { x: 0.7, z: 1.2, look: Math.PI / 2, wait: 3.5 }, { x: 0.7, z: 4.4 },
+        ]} />
+      </Suspense>
       {activeSeat && (
-        <MonitorPanel station={activeSeat} wide={signedIn}>
+        <MonitorPanel station={activeSeat} wide>
           <InMonitorExamPicker />
         </MonitorPanel>
       )}

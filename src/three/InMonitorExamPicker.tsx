@@ -1,38 +1,19 @@
-/** What the monitor shows once the visitor sits down: the sign-in form for a guest, and for a signed-in
- *  learner the website's own mock-test panel (nzt48.uk), so the test, its timers and its saving are the site's.
- *  Standing up is Esc only (see ExamCenter). */
-import { useEffect, useRef } from 'react';
-import { MAIN_URL, token } from '../api/client';
-import { useSession } from '../auth/session';
+/** What the monitor shows once the visitor sits down: one Start button. Pressing it opens the website's own
+ *  mock-test page (nzt48.uk/app/tests) as the whole page; signing in, the test, its timers and its saving all
+ *  happen there. Standing up is Esc only (see ExamCenter). */
+import { MAIN_URL } from '../api/client';
 import { useRoom } from '../exam/store';
-import { InMonitorLogin } from './InMonitorLogin';
+import { sfx } from './sound';
 
 export function InMonitorExamPicker() {
   const phase = useRoom((s) => s.phase);
   const seat = useRoom((s) => s.seat);
-  const signedIn = useSession((st) => st.state === 'in');
-  const frame = useRef<HTMLIFrameElement>(null);
-
-  // The site inside the frame asks for the session once, and only this page's own site is ever answered.
-  useEffect(() => {
-    const on = (e: MessageEvent) => {
-      if (e.origin !== MAIN_URL || e.source !== frame.current?.contentWindow) return;
-      const t = token.get();
-      if (e.data?.nzt === 'ready' && t) frame.current?.contentWindow?.postMessage({ nzt: 'token', token: t }, MAIN_URL);
-    };
-    addEventListener('message', on);
-    return () => removeEventListener('message', on);
-  }, []);
-
   if (!seat || (phase !== 'seated' && phase !== 'starting' && phase !== 'inExam')) return null;
-  if (!signedIn) return <InMonitorLogin />;
   return (
-    <iframe
-      ref={frame}
-      className="site-frame"
-      title="NZT48 mock test"
-      src={`${MAIN_URL}/app/tests`}
-      allow="microphone; fullscreen; autoplay"
-    />
+    <div className="screenstart">
+      <p className="eyebrow">Station {String(seat).padStart(2, '0')}</p>
+      <h2>NZT48 IELTS Mock Test</h2>
+      <button className="startbtn" onClick={() => { sfx.click(); window.location.assign(`${MAIN_URL}/app/tests`); }}>Start mock test</button>
+    </div>
   );
 }

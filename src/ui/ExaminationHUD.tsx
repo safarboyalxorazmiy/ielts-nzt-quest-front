@@ -10,6 +10,7 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
   const room = useRoom((s) => s.room);
   const phase = useRoom((s) => s.phase);
   const hovered = useRoom((s) => s.hovered);
+  const spot = useRoom((s) => s.spot);
   const notice = useRoom((s) => s.notice);
   const error = useRoom((s) => s.error);
   const { user, signOut } = useSession();
@@ -46,6 +47,12 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
         <p className="hint">
           <b>{label(at.seat)}</b> {STATUS[at.state].word}
           {(at.state === 'available' || at.state === 'mine') && !touch && <span> · click or press E</span>}
+        </p>
+      )}
+      {phase === 'walking' && !at && spot && (
+        <p className="hint">
+          <b>{spot === 'door' ? 'Speaking room' : 'Speaking test'}</b> {spot === 'door' ? 'Open the door' : 'Take the seat'}
+          {!touch && <span> · click or press E</span>}
         </p>
       )}
       {notice && <p className="toast" role="status">{notice}</p>}

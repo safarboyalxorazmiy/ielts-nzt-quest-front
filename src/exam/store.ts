@@ -2,6 +2,8 @@
  *  The server is the authority on all of it; this store only asks and remembers the answer. Nothing here draws. */
 import { create } from 'zustand';
 import { api, MAIN_URL, token, type ApiResult } from '../api/client';
+import { DOOR, SPEAK_STAND } from '../three/layout';
+import { pose } from '../three/pose';
 import { sfx } from '../three/sound';
 import type { FullMock, Reservation, Room, Sitting } from '../api/types';
 
@@ -15,6 +17,7 @@ interface State {
   phase: Phase;
   seat: number | null;          // the station being approached or sat at
   hovered: number | null;
+  spot: 'door' | 'chair' | null;   // what else the crosshair is on: the speaking-room door, or the examiner's desk chair
   notice: string | null;        // a short line that fades
   error: string | null;         // why the room can't be read
   payGate: number | null;       // the station wanted when the payment gate came up
@@ -33,6 +36,7 @@ interface State {
   closePayGate(): void;
   closeLoginGate(): void;
   closeResult(): void;
+  openDoor(): void;
   enterBooth(): void;
   exitBooth(): void;
   reset(): void;
@@ -65,7 +69,7 @@ const guestRoom = (): Room => withFakeTaken({
   mine: null, sitting: null, locked: false, ready: true, heartbeat: 30,
 });
 
-const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, notice: null, error: null, payGate: null, loginGate: null, examUrl: null, result: null };
+const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, spot: null, notice: null, error: null, payGate: null, loginGate: null, examUrl: null, result: null };
 
 export const useRoom = create<State>((set, get) => {
   let reading: Promise<void> | null = null;
@@ -229,8 +233,14 @@ export const useRoom = create<State>((set, get) => {
       set({ notice: text });
       if (text) noticeTimer = setTimeout(() => set({ notice: null }), 4500);
     },
-    enterBooth() { sfx.doorOpen(); set({ phase: 'inBooth' }); },
-    exitBooth() { sfx.doorClose(); set({ phase: 'walking', seat: null }); },
+    openDoor() { if (!DOOR.open) { DOOR.open = true; sfx.doorOpen(); } },
+    enterBooth() { if (get().phase !== 'walking') return; sfx.chairPull(); set({ phase: 'inBooth', spot: null, hovered: null }); },
+    exitBooth() {
+      if (get().phase !== 'inBooth') return;
+      sfx.chairPush();
+      Object.assign(pose, { x: SPEAK_STAND.x, z: SPEAK_STAND.z, yaw: SPEAK_STAND.yaw, pitch: -0.05, speed: 0 });
+      set({ phase: 'walking', seat: null });
+    },
     closePayGate() { set({ payGate: null }); },
     closeLoginGate() { set({ loginGate: null }); },
     closeResult() { set({ result: null }); },

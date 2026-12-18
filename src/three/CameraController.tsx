@@ -4,8 +4,7 @@ import { useRef } from 'react';
 import { Vector3 } from 'three';
 import { useRoom } from '../exam/store';
 import { input } from './input';
-import { EYE, seatedEye, seatedLook, standPoint, STATIONS } from './layout';
-import { BOOTH_EYE, BOOTH_LOOK } from './SpeakingBooth';
+import { EYE, seatedEye, seatedLook, SPEAK_CANDIDATE, SPEAK_EXAMINER_EYE, standPoint, STATIONS } from './layout';
 import { chairs, pose } from './pose';
 
 interface Key { at: Vector3; look: Vector3 }
@@ -36,20 +35,15 @@ export function CameraController() {
     }
 
     if (phase === 'inBooth') {
+      // Sit down at the examiner's desk: glide to the chair and look across at the examiner.
       move.current = null;
-      camera.position.set(...BOOTH_EYE);
-      looking.current.set(...BOOTH_LOOK);
-      // let the head glance a bit
-      glance.current.yaw = Math.max(-0.6, Math.min(0.6, glance.current.yaw - input.look.dx * 0.003));
-      glance.current.pitch = Math.max(-0.3, Math.min(0.3, glance.current.pitch - input.look.dy * 0.003));
-      input.look.dx = input.look.dy = 0;
-      const d = looking.current.clone().sub(camera.position).normalize();
-      const yaw = Math.atan2(-d.x, -d.z) + glance.current.yaw;
-      const pitch = Math.asin(d.y) + glance.current.pitch;
-      looking.current.copy(lookFrom(camera.position, yaw, pitch));
+      const k = 1 - Math.exp(-Math.min(delta, 0.05) * 3.2);
+      camera.position.lerp(v(seatedEye(SPEAK_CANDIDATE)), k);
+      looking.current.lerp(v(SPEAK_EXAMINER_EYE), k);
       camera.lookAt(looking.current);
       return;
     }
+
     if (phase === 'walking' || phase === 'reserving' || !station) {
       move.current = null;
       // Walking feel: a soft, slow glide. The head dips gently once per footstep and drifts a hair side to side;

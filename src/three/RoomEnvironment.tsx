@@ -1,11 +1,12 @@
 /** The shell of the room: tiles, walls, ceiling lights, glass partitions, curtains, a supervisor's booth. */
-import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
-import { DoubleSide, PlaneGeometry, PMREMGenerator } from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { DoubleSide, type Group, PlaneGeometry, PMREMGenerator } from 'three';
 import { RoomEnvironment as Studio } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BOOTH, GLASS, ROOM, WINDOW } from './layout';
+import { BOOTH, DOOR, GLASS, ROOM, WINDOW } from './layout';
+import { SpeakingRoom } from './SpeakingRoom';
 import { ChristmasTree, WindowFrame, WinterView } from './Winter';
-import { floorTiles, sign, boothSign } from './textures';
+import { boothSign, doorSign, floorTiles, sign } from './textures';
 
 const W = ROOM.halfWidth * 2;
 const D = ROOM.front - ROOM.back;
@@ -49,6 +50,28 @@ function Glass({ position, width, height, rotation = 0 }: { position: [number, n
           <meshStandardMaterial color="#9aa0a6" metalness={0.85} roughness={0.3} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/** The door to the speaking room: hinged on its left, swinging into the room beyond once it has been opened. */
+function Door() {
+  const leaf = useRef<Group>(null);
+  const angle = useRef(0);
+  useFrame((_, delta) => {
+    const to = DOOR.open ? -1.85 : 0;
+    angle.current += (to - angle.current) * Math.min(1, delta * 4);
+    if (leaf.current) leaf.current.rotation.y = angle.current;
+  });
+  return (
+    <group ref={leaf} position={[DOOR.x - DOOR.width / 2, 0, ROOM.front + 0.15]}>
+      <mesh position={[DOOR.width / 2, DOOR.height / 2, 0]}>
+        <boxGeometry args={[DOOR.width - 0.02, DOOR.height - 0.02, 0.04]} />
+        <meshStandardMaterial color="#8a6a46" roughness={0.5} />
+      </mesh>
+      <mesh position={[DOOR.width - 0.12, 1.05, 0.04]}><boxGeometry args={[0.12, 0.03, 0.04]} /><meshStandardMaterial color="#c3c7cc" metalness={0.9} roughness={0.25} /></mesh>
+      <mesh position={[DOOR.width - 0.12, 1.05, -0.04]}><boxGeometry args={[0.12, 0.03, 0.04]} /><meshStandardMaterial color="#c3c7cc" metalness={0.9} roughness={0.25} /></mesh>
+      <mesh position={[DOOR.width / 2, 1.85, -0.025]} rotation-y={Math.PI}><planeGeometry args={[0.7, 0.18]} /><meshBasicMaterial map={doorSign()} toneMapped={false} /></mesh>
     </group>
   );
 }
@@ -137,21 +160,19 @@ export function RoomEnvironment() {
       <WinterView />
       <ChristmasTree />
       <pointLight position={[(WINDOW.x0 + WINDOW.x1) / 2, 2.2, ROOM.back + 1.4]} color="#cfe0ff" intensity={5} distance={10} decay={2} />
-      <mesh rotation-y={Math.PI} position={[0, H / 2, ROOM.front]}>
-        <planeGeometry args={[W, H]} />
-        <meshStandardMaterial color="#dcd9d1" roughness={0.9} />
-      </mesh>
-      {/* the door */}
-      <group position={[0, 0, ROOM.front - 0.02]}>
-        <mesh position={[0, 1.1, 0]}>
-          <boxGeometry args={[1.1, 2.2, 0.03]} />
-          <meshStandardMaterial color="#8a6a46" roughness={0.5} />
+      {/* the near wall, with the doorway to the speaking room */}
+      {[
+        [(-ROOM.halfWidth + DOOR.x - DOOR.width / 2) / 2, H / 2, ROOM.halfWidth + DOOR.x - DOOR.width / 2, H],
+        [(ROOM.halfWidth + DOOR.x + DOOR.width / 2) / 2, H / 2, ROOM.halfWidth - DOOR.x - DOOR.width / 2, H],
+        [DOOR.x, (DOOR.height + H) / 2, DOOR.width, H - DOOR.height],
+      ].map(([x, y, w, h], i) => (
+        <mesh key={i} position={[x, y, ROOM.front + 0.15]} receiveShadow>
+          <boxGeometry args={[w, h, 0.3]} />
+          <meshStandardMaterial color="#dcd9d1" roughness={0.9} />
         </mesh>
-        <mesh position={[0.4, 1.05, -0.04]}>
-          <boxGeometry args={[0.12, 0.03, 0.04]} />
-          <meshStandardMaterial color="#c3c7cc" metalness={0.9} roughness={0.25} />
-        </mesh>
-      </group>
+      ))}
+      <Door />
+      <Suspense fallback={null}><SpeakingRoom /></Suspense>
 
       <Curtain x={-3.4} z={ROOM.front - 0.08} width={1.6} />
       <Curtain x={3.4} z={ROOM.front - 0.08} width={1.6} />
@@ -161,8 +182,8 @@ export function RoomEnvironment() {
         <meshBasicMaterial map={sign()} toneMapped={false} />
       </mesh>
 
-      {/* Pointer to the (off-stage) speaking booth, high on the right wall */}
-      <mesh position={[ROOM.halfWidth - 0.015, 2.35, 2.0]} rotation-y={-Math.PI / 2}>
+      {/* over the door to the speaking room, facing the aisle */}
+      <mesh position={[DOOR.x, 2.62, ROOM.front - 0.004]} rotation-y={Math.PI}>
         <planeGeometry args={[1.8, 0.45]} />
         <meshBasicMaterial map={boothSign()} toneMapped={false} />
       </mesh>

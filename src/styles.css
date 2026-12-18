@@ -176,8 +176,36 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 /* --- Slim in-game HUD --- */
 
 /* the website's panel on the monitor */
-.screensite { width: 1024px; height: 576px; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 2px #1e2a44; }
-.site-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.screensite { width: 1024px; height: 576px; background: #0b1324; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 2px #1e2a44; }
+.speak-ui { position: absolute; inset: 0; z-index: 25; pointer-events: none; font-family: system-ui, Arial, sans-serif; }
+.speak-ui > * { pointer-events: auto; }
+.speak-hint { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: rgb(14 22 36 / .8); color: #fff; font-weight: 600; pointer-events: none; }
+.speak-hint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .85rem system-ui; margin-right: 4px; }
+.speak-card { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(720px, calc(100% - 28px)); max-height: 62vh; overflow: auto; padding: 18px 22px; border-radius: 16px; background: rgb(11 19 36 / .93); color: #eaf0ff; box-shadow: 0 10px 34px rgb(0 0 0 / .4); display: flex; flex-direction: column; gap: 10px; }
+.speak-card h2 { margin: 0; font-size: 1.5rem; }
+.speak-card p { margin: 0; line-height: 1.45; }
+.speak-card .eyebrow { font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: #8aa0c8; }
+.speak-card .primary { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border: 0; border-radius: 10px; background: #d8232a; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; text-decoration: none; }
+.speak-card .primary:hover { background: #ef3a41; }
+.speak-card .plain { width: auto; margin: 0; padding: 6px 10px; color: #a9b7d4; }
+.speak-top { display: flex; gap: 12px; align-items: center; }
+.speak-part { padding: 3px 12px; border-radius: 999px; background: #d8232a; font-weight: 700; font-size: .85rem; }
+.speak-count { color: #8aa0c8; font-size: .85rem; }
+.speak-q { font-size: 1.35rem; font-weight: 600; white-space: pre-line; }
+.speak-sub { color: #b9c6e0; }
+.speak-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.speak-wait { font-size: 1.1rem; }
+.speak-fb { display: flex; flex-direction: column; gap: 8px; font-size: .95rem; }
+.speak-fb b { color: #ffd23f; }
+.speak-item { color: #c5d1ea; }
+.rec-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; margin-right: 6px; animation: recpulse 1s infinite; }
+@keyframes recpulse { 50% { opacity: .25; } }
+.speak-login { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(8 14 28 / .72); }
+.screenstart { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(120% 120% at 50% 0%, #1a2a4a, #0b1324 70%); color: #eaf0ff; font-family: system-ui, Arial, sans-serif; user-select: none; }
+.screenstart .eyebrow { margin: 0; font-size: 22px; letter-spacing: .18em; text-transform: uppercase; color: #7f92b5; }
+.screenstart h2 { margin: 0; font-size: 54px; line-height: 1.1; text-align: center; }
+.screenstart .startbtn { padding: 20px 56px; border: 0; border-radius: 14px; background: #d8232a; color: #fff; font-size: 34px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.screenstart .startbtn:hover { background: #ef3a41; }
 .standhint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: #fff; color: #1b1d22; font-weight: 700; font-style: italic; box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; }
 .standhint button { pointer-events: auto; border: 0; background: transparent; font: inherit; color: inherit; }
 .standhint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .9rem system-ui; font-style: normal; }

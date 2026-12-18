@@ -18,17 +18,18 @@ export type ApiResult<T> = { ok: true; status: number; data: T } | { ok: false; 
 let onSignedOut: () => void = () => {};
 export function whenSignedOut(fn: () => void) { onSignedOut = fn; }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<ApiResult<T>> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; audio?: Blob; timeout?: number; signal?: AbortSignal } = {}): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {};
   const bearer = token.get();
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
-  if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (init.audio) headers['Content-Type'] = init.audio.type || 'audio/webm';
+  else if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   try {
     const r = await fetch(API_URL + path, {
       method: init.method ?? 'GET',
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: init.signal ?? AbortSignal.timeout(20000),
+      body: init.audio ?? (init.body === undefined ? undefined : JSON.stringify(init.body)),
+      signal: init.signal ?? AbortSignal.timeout(init.timeout ?? 20000),
     });
     const data = await r.json().catch(() => ({}));
     if (r.ok) return { ok: true, status: r.status, data: data as T };

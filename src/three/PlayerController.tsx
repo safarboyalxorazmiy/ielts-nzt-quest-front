@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { useRoom } from '../exam/store';
 import { input } from './input';
-import { nearStation, pickStation, walk } from './layout';
+import { DOOR, nearStation, pickStation, ROOM, SPEAK_CHAIR, walk } from './layout';
 import { pose } from './pose';
 import { sfx } from './sound';
 
@@ -39,7 +39,12 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
         if (down) down.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
         return;
       }
-      if (e.pointerType === 'mouse' || !down || e.pointerId !== down.id) return;
+      if (e.pointerType === 'mouse') {
+        // Not captured yet: moving the mouse still turns the view, so nothing has to be clicked first.
+        if (useRoom.getState().phase === 'walking') { input.look.dx += e.movementX; input.look.dy += e.movementY; }
+        return;
+      }
+      if (!down || e.pointerId !== down.id) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y;   // touch drag-look
       down.x = e.clientX;
       down.y = e.clientY;
@@ -77,6 +82,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       pose.speed = 0;
       input.interact = false;
       if (hovered !== null) useRoom.setState({ hovered: null });
+      if (useRoom.getState().spot) useRoom.setState({ spot: null });
       if (phase !== 'seated') input.look.dx = input.look.dy = 0;
       return;
     }
@@ -112,17 +118,31 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const hit = pickStation(camera.position.toArray(), dir.current.toArray() as [number, number, number], touch ? 7 : 6);
     const near = nearStation(pose.x, pose.z);
     const over = hit?.seat ?? (touch ? near : null);
+
+    // The door to the speaking room and the chair at the examiner's desk: looked at from close by.
+    let spot: 'door' | 'chair' | null = null;
+    if (!hit) {
+      const f = dir.current, flat = Math.hypot(f.x, f.z) || 1;
+      const facing = (tx: number, tz: number) => { const dx = tx - pose.x, dz = tz - pose.z, d = Math.hypot(dx, dz) || 1; return { d, dot: (dx * f.x + dz * f.z) / (d * flat) }; };
+      const door = facing(DOOR.x, ROOM.front), chair = facing(SPEAK_CHAIR[0], SPEAK_CHAIR[2]);
+      if (!DOOR.open && door.d < 3.2 && door.dot > 0.8) spot = 'door';
+      else if (DOOR.open && chair.d < 1.9 && chair.dot > 0.5) spot = 'chair';
+    }
+    if (spot !== useRoom.getState().spot) useRoom.setState({ spot });
+    const act = (s: 'door' | 'chair') => { sfx.click(); if (s === 'door') useRoom.getState().openDoor(); else useRoom.getState().enterBooth(); };
     if (over !== hovered) { useRoom.setState({ hovered: over }); const s = over && useRoom.getState().room?.seats[over - 1]; if (s && (s.state === 'available' || s.state === 'mine')) sfx.hover(); }
 
     if (input.click) {
       input.click = false;
       if (hit) { sfx.click(); void choose(hit.seat); }
+      else if (spot) act(spot);
       else if (!touch && !locked) gl.domElement.requestPointerLock?.();
     }
     if (input.interact) {
       input.interact = false;
       const target = hit && hit.distance < 2.6 ? hit.seat : near;
       if (target) { sfx.click(); void choose(target); }
+      else if (spot) act(spot);
     }
   }, -2);
 

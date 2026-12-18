@@ -5,6 +5,7 @@ import { MAIN_URL } from './api/client';
 import { LoginScreen } from './auth/LoginScreen';
 import { useSession } from './auth/session';
 import { ExamStartInterface } from './exam/ExamStartInterface';
+import { SpeakingExam } from './exam/SpeakingExam';
 import { useSeatReservation } from './exam/SeatReservation';
 import { useRoom } from './exam/store';
 import { GL_TIERS } from './three/glTiers';
@@ -127,8 +128,9 @@ export default function ExamCenter() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.code === 'Escape' && !e.repeat) {
-        const { phase: p, stand } = useRoom.getState();
+        const { phase: p, stand, exitBooth } = useRoom.getState();
         if (p === 'seated' || p === 'inExam') void stand();   // the only way out of a seat
+        else if (p === 'inBooth') exitBooth();
         return;
       }
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -176,6 +178,7 @@ export default function ExamCenter() {
         </section>
       )}
       {fade && <div className="fade-overlay" aria-hidden />}
+      {three && <SpeakingExam />}
       {three && (phase === 'seated' || phase === 'inExam') && <div className="standhint">{touch ? <button onClick={() => void useRoom.getState().stand()}><Icon name="up" /> Stand up</button> : <><kbd>Esc</kbd> Stand up</>}</div>}
             <ExaminationHUD
         touch={touch} three={three} canThree={canThree && !broken}

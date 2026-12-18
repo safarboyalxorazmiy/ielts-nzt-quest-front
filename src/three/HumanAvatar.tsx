@@ -12,7 +12,7 @@ import type { Station } from './layout';
 /** Where the hips go, in the station's own frame. */
 const HIPS = new Vector3(0, 0.6, 0.62);
 
-export function HumanAvatar({ station, avatar }: { station: Station; avatar: number }) {
+export function HumanAvatar({ station, avatar, headset = true }: { station: Station; avatar: number; headset?: boolean }) {
   const model = useGLTF(ASSETS.avatar(avatar));
   const motion = useGLTF(ASSETS.sitting(avatar));
   const audio = useGLTF(ASSETS.headphones);
@@ -44,13 +44,15 @@ export function HumanAvatar({ station, avatar }: { station: Station; avatar: num
     body.position.add(HIPS.clone().sub(where('Bip01_Pelvis')));
     root.updateMatrixWorld(true);
 
-    const headset = audio.scene.getObjectByName('headset')!.clone();
-    headset.position.copy(where('Bip01_Head')).add(new Vector3(0, 0.072, -0.012));
-    root.add(headset);
-    root.updateMatrixWorld(true);
-    body.getObjectByName('Bip01_Head')!.attach(headset);
+    if (headset) {
+      const phones = audio.scene.getObjectByName('headset')!.clone();
+      phones.position.copy(where('Bip01_Head')).add(new Vector3(0, 0.072, -0.012));
+      root.add(phones);
+      root.updateMatrixWorld(true);
+      body.getObjectByName('Bip01_Head')!.attach(phones);
+    }
     return { root, animation };
-  }, [model, motion, audio, station]);
+  }, [model, motion, audio, station, headset]);
 
   useEffect(() => {
     person.animation.start();
