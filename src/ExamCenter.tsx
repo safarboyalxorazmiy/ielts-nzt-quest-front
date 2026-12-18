@@ -66,6 +66,7 @@ export default function ExamCenter() {
   const [flat, setFlat] = useState(!canThree);
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(false);
+  const [entered, setEntered] = useState(false);
   const [help, setHelp] = useState(() => !stored());
   const [plan, setPlan] = useState(false);
   const phase = useRoom((s) => s.phase);
@@ -96,7 +97,7 @@ export default function ExamCenter() {
     setHelp(false);
     try { localStorage.setItem(SEEN, '1'); } catch { /* private window */ }
   };
-  const onReady = useCallback(() => { setReady(true); sfx.doorOpen(); startAmbient(); }, []);
+  const onReady = useCallback(() => setReady(true), []);
   // A lost context is first given one more go with plainer settings before the room gives up on 3D.
   const onLost = useCallback(() => {
     setReady(false);
@@ -138,7 +139,8 @@ export default function ExamCenter() {
     };
   }, []);
 
-  const [entered, setEntered] = useState(false);
+  // The first page is silent: the room's sounds start once the visitor has gone in.
+  useEffect(() => { if (entered && ready) { sfx.doorOpen(); startAmbient(); } }, [entered, ready]);
   return (
     <main className={three ? 'center' : 'center flat'}>
       {!entered && <IntroScreen onEnter={() => setEntered(true)} />}
@@ -147,7 +149,7 @@ export default function ExamCenter() {
           <Suspense fallback={null}>
             <ExamRoom key={retries} tier={tier} paused={modal} touch={touch} onReady={onReady} onLost={onLost} />
           </Suspense>
-          {!ready && <Loading />}
+          {!ready && entered && <Loading />}
           {touch && !modal && <MobileControls />}
         </Fallback>
       ) : (
