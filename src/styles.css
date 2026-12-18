@@ -206,6 +206,7 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .screenstart h2 { margin: 0; font-size: 54px; line-height: 1.1; text-align: center; }
 .screenstart .startbtn { padding: 20px 56px; border: 0; border-radius: 14px; background: #d8232a; color: #fff; font-size: 34px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
 .screenstart .startbtn:hover { background: #ef3a41; }
+.screenstart .screennote { margin: 0; max-width: 80%; font-size: 22px; line-height: 1.4; text-align: center; color: #9fb0cf; }
 .standhint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: #fff; color: #1b1d22; font-weight: 700; font-style: italic; box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; }
 .standhint button { pointer-events: auto; border: 0; background: transparent; font: inherit; color: inherit; }
 .standhint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .9rem system-ui; font-style: normal; }

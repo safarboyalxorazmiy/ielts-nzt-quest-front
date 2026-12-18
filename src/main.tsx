@@ -1,11 +1,17 @@
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useSession } from './auth/session';
+import { signInWindow, useSession } from './auth/session';
 import ExamCenter from './ExamCenter';
 import { useRoom } from './exam/store';
 import './styles.css';
 
 function App() {
+  // The small sign-in window has done its job: it closes by itself, and never loads the room.
+  if (signInWindow) return <main className="gate"><p className="quiet">Signed in. You can close this window.</p></main>;
+  return <Room />;
+}
+
+function Room() {
   const state = useSession((s) => s.state);
   const load = useSession((s) => s.load);
   useEffect(() => { void load(); }, [load]);
