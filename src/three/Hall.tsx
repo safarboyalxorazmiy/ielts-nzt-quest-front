@@ -1,7 +1,9 @@
 /** The hall behind the exam room's near wall. Through the door it runs sideways, 13 m to the right, to the speaking
  *  room's door near its far end: two benches to wait on, a runner, notices, a water cooler, a plant and soft lights. */
-import { useMemo } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { Suspense, useMemo } from 'react';
+import { CanvasTexture, LatheGeometry, SRGBColorSpace, Vector2 } from 'three';
+import { ASSETS } from './assets';
+import { Prop } from './Prop';
 import { WallWithDoor } from './Doors';
 import { BENCHES, COOLER, DOORS, HALL, ROOM, SPEAK } from './layout';
 
@@ -21,16 +23,31 @@ function card(title: string, lines: string[]): CanvasTexture {
   return t;
 }
 
-function Bench({ minX, maxX, minZ, maxZ }: { minX: number; maxX: number; minZ: number; maxZ: number }) {
-  const l = maxX - minX, x = (minX + maxX) / 2, z = (minZ + maxZ) / 2;
-  const wood = <meshStandardMaterial color="#9a7752" roughness={0.6} />;
+/** A bottled water cooler: a white cabinet with a drip tray and two taps, under a ribbed 19-litre blue bottle. */
+function WaterCooler({ x, z }: { x: number; z: number }) {
+  const bottle = useMemo(() => {
+    const p: Vector2[] = [];
+    const ribs = (y: number) => 0.135 + (Math.abs(Math.sin(y * 26)) < 0.25 ? 0.004 : 0);
+    p.push(new Vector2(0.02, 0)); p.push(new Vector2(0.03, 0.0)); p.push(new Vector2(0.03, 0.06)); p.push(new Vector2(0.06, 0.08));
+    p.push(new Vector2(0.12, 0.12)); for (let y = 0.14; y <= 0.4; y += 0.01) p.push(new Vector2(ribs(y), y));
+    p.push(new Vector2(0.13, 0.43)); p.push(new Vector2(0.1, 0.46)); p.push(new Vector2(0.0, 0.47));
+    return new LatheGeometry(p, 40);
+  }, []);
+  const white = <meshStandardMaterial color="#f1f3f5" roughness={0.35} />;
   return (
-    <group position={[x, 0, z]}>
-      <mesh position={[0, 0.45, 0]}><boxGeometry args={[l, 0.06, 0.42]} />{wood}</mesh>
-      <mesh position={[0, 0.75, 0.17]}><boxGeometry args={[l, 0.5, 0.05]} />{wood}</mesh>
-      {[-l / 2 + 0.12, l / 2 - 0.12].map((dx) => (
-        <mesh key={dx} position={[dx, 0.21, 0]}><boxGeometry args={[0.05, 0.42, 0.36]} /><meshStandardMaterial color="#3a3d42" metalness={0.6} roughness={0.4} /></mesh>
+    <group position={[x, 0, z]} rotation-y={-Math.PI / 2}>
+      <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.32, 1.0, 0.32]} />{white}</mesh>
+      <mesh position={[0, 0.02, 0]}><boxGeometry args={[0.34, 0.04, 0.34]} /><meshStandardMaterial color="#c9ced4" roughness={0.5} /></mesh>
+      <mesh position={[0, 0.72, 0.135]}><boxGeometry args={[0.24, 0.2, 0.08]} /><meshStandardMaterial color="#d9dde2" roughness={0.4} /></mesh>
+      <mesh position={[0, 0.63, 0.17]}><boxGeometry args={[0.2, 0.02, 0.09]} /><meshStandardMaterial color="#5c6168" metalness={0.5} roughness={0.4} /></mesh>
+      {[[-0.05, '#d9443c'], [0.05, '#3a78d8']].map(([dx, c]) => (
+        <mesh key={dx as number} position={[dx as number, 0.78, 0.185]}><boxGeometry args={[0.035, 0.05, 0.04]} /><meshStandardMaterial color={c as string} roughness={0.4} /></mesh>
       ))}
+      <mesh position={[0, 1.0, 0]}><cylinderGeometry args={[0.1, 0.13, 0.04, 24]} />{white}</mesh>
+      <mesh geometry={bottle} position={[0, 1.02, 0]}>
+        <meshPhysicalMaterial color="#8fc8ef" transparent opacity={0.55} roughness={0.08} transmission={0.4} thickness={0.02} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 1.2, 0]}><cylinderGeometry args={[0.125, 0.125, 0.3, 32]} /><meshStandardMaterial color="#5aa7e0" transparent opacity={0.35} roughness={0.2} depthWrite={false} /></mesh>
     </group>
   );
 }
@@ -65,21 +82,21 @@ export function Hall() {
       ))}
       {[CX - 3.5, CX + 3.5].map((x) => <pointLight key={x} position={[x, 2.4, CZ]} color="#ffe8c8" intensity={2.5} distance={8} decay={2} />)}
 
-      {BENCHES.map((b, i) => <Bench key={i} {...b} />)}
+      <Suspense fallback={null}>
+        {BENCHES.flatMap((b) => [b.minX + 0.42, b.maxX - 0.42]).map((x) => (
+          <Prop key={x} url={ASSETS.armchair} position={[x, 0, HALL.z1 - 0.45]} rotationY={Math.PI} height={0.86} />
+        ))}
+        <Prop url={ASSETS.plant} position={[HALL.x0 + 0.38, 0, HALL.z1 - 0.38]} height={1.25} />
+        <Prop url={ASSETS.plant} position={[(BENCHES[0].maxX + BENCHES[1].minX) / 2, 0, HALL.z1 - 0.3]} height={1.1} />
+        <Prop url={ASSETS.wallClock} position={[(BENCHES[0].maxX + BENCHES[1].minX) / 2, 2.05, HALL.z1 - 0.02]} rotationY={Math.PI} height={0.32} />
+      </Suspense>
       {/* notices on the near wall, facing the benches */}
       {notices.map((t, i) => (
         <mesh key={i} position={[2.6 + i * 3.4, 1.55, HALL.z0 + 0.005]}>
           <planeGeometry args={[0.62, 0.44]} /><meshBasicMaterial map={t} toneMapped={false} />
         </mesh>
       ))}
-      <group position={[(COOLER.minX + COOLER.maxX) / 2, 0, (COOLER.minZ + COOLER.maxZ) / 2]}>
-        <mesh position={[0, 0.5, 0]}><boxGeometry args={[0.3, 1.0, 0.3]} /><meshStandardMaterial color="#e9ecef" /></mesh>
-        <mesh position={[0, 1.2, 0]}><cylinderGeometry args={[0.13, 0.13, 0.4, 20]} /><meshStandardMaterial color="#9fd0f0" transparent opacity={0.7} roughness={0.1} /></mesh>
-      </group>
-      <group position={[HALL.x0 + 0.35, 0, HALL.z1 - 0.35]}>
-        <mesh position={[0, 0.22, 0]}><cylinderGeometry args={[0.18, 0.14, 0.44, 16]} /><meshStandardMaterial color="#8c6a4a" /></mesh>
-        <mesh position={[0, 0.75, 0]}><sphereGeometry args={[0.34, 16, 12]} /><meshStandardMaterial color="#3f7a4d" roughness={1} /></mesh>
-      </group>
+      <WaterCooler x={(COOLER.minX + COOLER.maxX) / 2} z={(COOLER.minZ + COOLER.maxZ) / 2} />
 
       {/* the far wall, with the door into the speaking room near the end */}
       <WallWithDoor door={DOORS[1]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />

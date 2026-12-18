@@ -6,13 +6,15 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Group, Mesh, Vector3 } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ASSETS } from './assets';
+import { useRoom } from '../exam/store';
 import { SeatedAnimation } from './avatarAnimation';
 import type { Station } from './layout';
 
 /** Where the hips go, in the station's own frame. */
 const HIPS = new Vector3(0, 0.6, 0.62);
 
-export function HumanAvatar({ station, avatar, headset = true }: { station: Station; avatar: number; headset?: boolean }) {
+/** `examiner`: no typing, no looking round the room; the head follows the store's examinerManner (talking, listening). */
+export function HumanAvatar({ station, avatar, headset = true, examiner = false }: { station: Station; avatar: number; headset?: boolean; examiner?: boolean }) {
   const model = useGLTF(ASSETS.avatar(avatar));
   const motion = useGLTF(ASSETS.sitting(avatar));
   const audio = useGLTF(ASSETS.headphones);
@@ -33,7 +35,8 @@ export function HumanAvatar({ station, avatar, headset = true }: { station: Stat
       }
     });
     root.add(body);
-    const animation = new SeatedAnimation(body, motion.animations, station.seat);
+    const animation = new SeatedAnimation(body, motion.animations, station.seat,
+      examiner ? { typing: false, clips: (name) => name !== 'look' } : {});
     const where = (name: string) => body.getObjectByName(name)!.getWorldPosition(new Vector3());
 
     // Turn the sitter so the knees point at the desk, then put the hips on the chair.
@@ -52,7 +55,7 @@ export function HumanAvatar({ station, avatar, headset = true }: { station: Stat
       body.getObjectByName('Bip01_Head')!.attach(phones);
     }
     return { root, animation };
-  }, [model, motion, audio, station, headset]);
+  }, [model, motion, audio, station, headset, examiner]);
 
   useEffect(() => {
     person.animation.start();
@@ -72,6 +75,7 @@ export function HumanAvatar({ station, avatar, headset = true }: { station: Stat
     camera.getWorldDirection(look);
     const behind = dist > 2 && to.dot(look) / dist < -0.35;
     const every = dist > 7 ? 1 / 15 : 1 / 30;
+    if (examiner) person.animation.manner = useRoom.getState().examinerManner;
     if (behind || acc.current < every) return;
     person.animation.update(Math.min(acc.current, 0.1));
     acc.current = 0;

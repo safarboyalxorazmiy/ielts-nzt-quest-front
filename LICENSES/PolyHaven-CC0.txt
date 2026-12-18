@@ -1,0 +1,10 @@
+Poly Haven assets (https://polyhaven.com) are released under CC0 1.0 Universal (public domain dedication).
+https://creativecommons.org/publicdomain/zero/1.0/ — no attribution required; credited here anyway.
+
+Used in public/assets/exam-center:
+  props/armchair.glb        modern_arm_chair_01      https://polyhaven.com/a/modern_arm_chair_01
+  props/plant.glb           potted_plant_02          https://polyhaven.com/a/potted_plant_02
+  props/wall-clock.glb      wall_clock               https://polyhaven.com/a/wall_clock
+  props/covered-car.glb     covered_car              https://polyhaven.com/a/covered_car
+  props/street-lamp.glb     street_lamp_01           https://polyhaven.com/a/street_lamp_01
+  environment/winter-town.jpg  blaubeuren_church_square (HDRI, tone-mapped JPG)  https://polyhaven.com/a/blaubeuren_church_square

@@ -51,8 +51,8 @@ export const DOORS: Door[] = ((globalThis as unknown as { __nztDoors?: Door[] })
   { x: 0, z: ROOM.front, width: 1.1, height: 2.2, open: false },   // main room → hall
   { x: 10.5, z: HALL.z1, width: 1.0, height: 2.15, open: false },  // hall → speaking room, at the hall's far end
 ]);
-/** Two benches to wait on, against the hall's far wall. */
-export const BENCHES: Box[] = [3.2, 6.8].map((x) => ({ minX: x, maxX: x + 2.0, minZ: HALL.z1 - 0.48, maxZ: HALL.z1 }));
+/** Two pairs of armchairs to wait in, against the hall's far wall. */
+export const BENCHES: Box[] = [3.2, 6.8].map((x) => ({ minX: x, maxX: x + 1.7, minZ: HALL.z1 - 0.85, maxZ: HALL.z1 }));
 /** The water cooler at the hall's end. */
 export const COOLER: Box = { minX: HALL.x1 - 0.42, maxX: HALL.x1, minZ: HALL.z0 + 0.1, maxZ: HALL.z0 + 0.5 };
 /** The desk between the two chairs, in the middle of the speaking room. Candidate and examiner face each other across it. */

@@ -2,33 +2,88 @@
  *  into the microphone, and the NZT API (the same account and token as nzt48.uk) transcribes the answers and marks them.
  *  Part 1, Part 2 (a cue card with a minute to prepare) and Part 3 are the site's own mock test. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, MAIN_URL, token } from '../api/client';
-import { useSession } from '../auth/session';
-import { LoginScreen } from '../auth/LoginScreen';
+import { api, API_URL, MAIN_URL, token } from '../api/client';
+import { signInWithNzt, useSession } from '../auth/session';
 import { Icon } from '../ui/Icon';
 import { useRoom } from './store';
 
 interface Test { item: number; part1: { topic?: string; questions: string[] }; part2: { cue: string; followup?: string }; part3: { questions: string[] } }
-interface Step { part: 'Part 1' | 'Part 2' | 'Part 3'; question: string; max: number; prep?: number }
+interface Step { part: 'Part 1' | 'Part 2' | 'Part 3'; question: string; max: number; prep?: number; lead?: string }
 interface Feedback { band: { overall: number | null }; sections: { label: string; text: string; items: string[] }[] }
-type Stage = 'intro' | 'loading' | 'ask' | 'prep' | 'record' | 'send' | 'marking' | 'done' | 'locked' | 'error';
+type Stage = 'intro' | 'loading' | 'ask' | 'prep' | 'go' | 'record' | 'closing' | 'marking' | 'done' | 'locked' | 'error';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
-/** The examiner's voice: the browser's own, an English female one if there is one. */
-function say(text: string, onEnd: () => void): () => void {
+const NAMES: Record<number, string> = { 0: 'Sarah', 2: 'Emma', 3: 'Olivia', 4: 'James', 5: 'Daniel', 7: 'Michael' };
+const NOD = ['Thank you.', 'Okay.', 'Right.', 'I see.', 'Thank you.'];
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const manner = (m: 'idle' | 'talk' | 'listen') => { if (useRoom.getState().examinerManner !== m) useRoom.setState({ examinerManner: m }); };
+
+/** Voices load late in some browsers: wait for them once, briefly. */
+let voicesReady: Promise<void> | null = null;
+function loadVoices(): Promise<void> {
   const synth = window.speechSynthesis;
-  if (!synth) { const id = setTimeout(onEnd, 1500); return () => clearTimeout(id); }
+  if (!synth || synth.getVoices().length) return Promise.resolve();
+  voicesReady ??= new Promise((done) => { synth.addEventListener('voiceschanged', () => done(), { once: true }); setTimeout(done, 1200); });
+  return voicesReady;
+}
+
+/** The examiner says these lines, one sentence at a time (Chrome stops a single long utterance after about fifteen
+ *  seconds), in a woman's or a man's English voice to match the examiner at the desk. A sentence that never reports
+ *  its end is given up on after its own length in time, so the test can never hang on the voice. */
+function say(lines: string[], onEnd: () => void): () => void {
+  const text = lines.join(' ').replace(/\n+/g, '. ').replace(/\s+/g, ' ').trim();
+  const woman = useRoom.getState().examiner < 4;
+  let stopped = false, audio: HTMLAudioElement | null = null, browser: (() => void) | null = null;
+  const finish = () => { if (!stopped) { stopped = true; manner('idle'); onEnd(); } };
+  manner('talk');
+  // The server's own examiner voice, a woman's or a man's to match the examiner at the desk (nzt48.uk's API);
+  // the browser's voice only when the server has none.
+  void api<{ audio: string | null }>('/v1/speaking/say', { method: 'POST', body: { text, voice: woman ? 'female' : 'male' }, timeout: 30000 }).then((r) => {
+    if (stopped) return;
+    const fallback = () => { if (!stopped && !browser) browser = sayInBrowser(lines, finish); };
+    if (!r.ok || !r.data.audio) return fallback();
+    audio = new Audio(API_URL + r.data.audio);
+    audio.onended = finish;
+    audio.onerror = fallback;
+    audio.play().catch(fallback);
+  });
+  return () => { stopped = true; audio?.pause(); browser?.(); manner('idle'); };
+}
+
+/** The browser's voice, one sentence at a time (Chrome stops a single long utterance after about fifteen seconds). A
+ *  man examiner never gets a woman's voice: without a man's voice the browser's default is read lower. A sentence that
+ *  never reports its end is given up on after its own length in time, so the test can never hang on the voice. */
+function sayInBrowser(lines: string[], onEnd: () => void): () => void {
+  const synth = window.speechSynthesis;
+  let stopped = false, timer: ReturnType<typeof setTimeout> | undefined;
+  const sentences = lines.join(' ').replace(/\n+/g, '. ').split(/(?<=[.?!])\s+/).map((s) => s.trim()).filter(Boolean);
+  const finish = () => { if (!stopped) { stopped = true; clearTimeout(timer); onEnd(); } };
+  if (!synth || !sentences.length) { timer = setTimeout(finish, 1200); return () => { stopped = true; clearTimeout(timer); }; }
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/\n+/g, '. '));
-  const voices = synth.getVoices().filter((v) => v.lang.startsWith('en'));
-  u.voice = voices.find((v) => /female|samantha|google uk english female|karen|serena|zira/i.test(v.name)) ?? voices[0] ?? null;
-  u.rate = 0.95;
-  let done = false;
-  const finish = () => { if (!done) { done = true; onEnd(); } };
-  u.onend = finish; u.onerror = finish;
-  synth.speak(u);
-  return () => { done = true; synth.cancel(); };
+  void loadVoices().then(() => {
+    const woman = useRoom.getState().examiner < 4;
+    const voices = synth.getVoices().filter((v) => v.lang.startsWith('en'));
+    const want = woman ? /female|samantha|karen|serena|zira|moira|tessa|victoria|kate|susan/i : /daniel|alex|fred|david|george|arthur|oliver|rishi|\bmale\b/i;
+    const female = /female|samantha|karen|serena|zira|moira|tessa|victoria|kate|susan|libby|sonia|emma|amy|aria|jenny/i;
+    const voice = voices.find((v) => want.test(v.name) && (woman || !female.test(v.name)))
+      ?? (woman ? voices[0] : voices.find((v) => !female.test(v.name))) ?? voices[0] ?? null;
+    const lowered = !woman && (!voice || female.test(voice.name));
+    let k = 0;
+    const next = () => {
+      clearTimeout(timer);
+      if (stopped) return;
+      if (k >= sentences.length) return finish();
+      const text = sentences[k++];
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = voice; u.lang = voice?.lang ?? 'en-GB'; u.rate = 0.95; if (lowered) u.pitch = 0.6;
+      u.onend = next; u.onerror = next;
+      timer = setTimeout(next, 1500 + text.split(/\s+/).length * 450);
+      synth.speak(u);
+    };
+    next();
+  });
+  return () => { stopped = true; clearTimeout(timer); synth.cancel(); };
 }
 
 export function SpeakingExam() {
@@ -43,6 +98,7 @@ export function SpeakingExam() {
   const [seconds, setSeconds] = useState(0);
   const [result, setResult] = useState<Feedback | null>(null);
   const [asking, setAsking] = useState(false);
+  const [line, setLine] = useState('');   // what the examiner is saying around the question, shown as a caption
   const [login, setLogin] = useState(false);
   const answers = useRef<{ part: string; question: string; text: string; seconds: number }[]>([]);
   const jobs = useRef<Promise<void>[]>([]);
@@ -58,6 +114,7 @@ export function SpeakingExam() {
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null; recorder.current = null;
     window.speechSynthesis?.cancel();
+    manner('idle');
   }, []);
   useEffect(() => release, [release]);
   useEffect(() => { if (phase !== 'inBooth') { release(); setStage('intro'); setTest(null); setI(0); setResult(null); setLogin(false); } }, [phase, release]);
@@ -73,7 +130,8 @@ export function SpeakingExam() {
   useEffect(() => {
     if (stage !== 'ask' || !step) return;
     setAsking(true);
-    stopSay.current = say(step.question, () => { setAsking(false); if (step.prep) setStage('prep'); });
+    setLine(step.lead ?? '');
+    stopSay.current = say([step.lead ?? '', step.question], () => { setAsking(false); setLine(''); if (step.prep) setStage('prep'); else manner('listen'); });
     return () => stopSay.current();
   }, [stage, step]);
 
@@ -81,7 +139,11 @@ export function SpeakingExam() {
   useEffect(() => {
     if (stage !== 'prep' || !step?.prep) return;
     setSeconds(step.prep);
-    const id = setInterval(() => setSeconds((s) => { if (s <= 1) { clearInterval(id); void record(); return 0; } return s - 1; }), 1000);
+    manner('listen');
+    const id = setInterval(() => setSeconds((s) => {
+      if (s <= 1) { clearInterval(id); startLongTurn(); return 0; }
+      return s - 1;
+    }), 1000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, step]);
@@ -99,7 +161,7 @@ export function SpeakingExam() {
   }, [stage, step]);
 
   async function begin() {
-    if (!token.get() || !signedIn) return setLogin(true);
+    if (!token.get() || !signedIn) { setLogin(true); signInWithNzt(); return; }
     setStage('loading'); setMessage('');
     const r = await api<Test>('/v1/speaking/mock', { method: 'POST', body: {}, timeout: 120000 });
     if (!r.ok) {
@@ -107,15 +169,27 @@ export function SpeakingExam() {
       setMessage(r.message); return setStage('error');
     }
     const t = r.data;
+    // The examiner's own words around the questions, as in the real test.
+    const name = NAMES[useRoom.getState().examiner] ?? 'Sarah', topic = t.part2.cue.split('\n')[0].replace(/^describe\s+/i, '').replace(/[.:]$/, '');
     const list: Step[] = [
-      ...t.part1.questions.map((q): Step => ({ part: 'Part 1', question: q, max: 45 })),
-      { part: 'Part 2', question: t.part2.cue, max: 120, prep: 60 },
-      ...(t.part2.followup ? [{ part: 'Part 2', question: t.part2.followup, max: 30 } as Step] : []),
-      ...t.part3.questions.map((q): Step => ({ part: 'Part 3', question: q, max: 75 })),
+      ...t.part1.questions.map((q, k): Step => ({ part: 'Part 1', question: q, max: 45,
+        lead: k === 0 ? `${greeting()}. My name is ${name}, and I'm your examiner today. This is the Speaking test. In this first part, I'd like to ask you some questions about yourself.${t.part1.topic ? ` Let's talk about ${t.part1.topic}.` : ''}` : NOD[k % NOD.length] })),
+      { part: 'Part 2', question: t.part2.cue, max: 120, prep: 60,
+        lead: "Thank you. Now, in Part 2, I'm going to give you a topic, and I'd like you to talk about it for one to two minutes. Before you talk, you'll have one minute to think about what you're going to say. You can make some notes if you wish. Here is your topic." },
+      ...(t.part2.followup ? [{ part: 'Part 2', question: t.part2.followup, max: 30, lead: 'Thank you.' } as Step] : []),
+      ...t.part3.questions.map((q, k): Step => ({ part: 'Part 3', question: q, max: 75,
+        lead: k === 0 ? `Thank you. We've been talking about ${topic.toLowerCase()}, and I'd now like to discuss with you some more general questions related to this.` : NOD[(k + 2) % NOD.length] })),
     ];
     answers.current = list.map((s) => ({ part: s.part, question: s.question, text: '', seconds: 0 }));
     jobs.current = [];
     setTest(t); setSteps(list); setI(0); setStage('ask');
+  }
+
+  /** End of the minute: the examiner asks the candidate to begin, then the long turn is recorded. */
+  function startLongTurn() {
+    const cue = 'All right. Remember, you have one to two minutes for this. I will tell you when the time is up. Can you start speaking now, please?';
+    setLine(cue); setStage('go');
+    stopSay.current = say([cue], () => { setLine(''); void record(); });
   }
 
   async function record() {
@@ -132,6 +206,7 @@ export function SpeakingExam() {
     recorder.current = rec;
     started.current = performance.now();
     setSeconds(0); setStage('record');
+    manner('listen');
     rec.start();
   }
 
@@ -145,7 +220,10 @@ export function SpeakingExam() {
       const r = await api<{ text: string; seconds: number }>('/v1/speaking/transcribe', { method: 'POST', audio: blob, timeout: 120000 });
       if (r.ok) { answers.current[at].text = r.data.text; answers.current[at].seconds = r.data.seconds; }
     })());
-    if (at < steps.length - 1) { setI(at + 1); setStage('ask'); } else void mark();
+    if (at < steps.length - 1) { setI(at + 1); setStage('ask'); return; }
+    setStage('closing');
+    setLine('Thank you. That is the end of the Speaking test.');
+    stopSay.current = say(['Thank you. That is the end of the Speaking test.'], () => { setLine(''); void mark(); });
   }
 
   async function mark() {
@@ -161,19 +239,20 @@ export function SpeakingExam() {
   }
 
   if (phase !== 'inBooth') return null;
-  const live = stage === 'ask' || stage === 'prep' || stage === 'record';
+  const live = stage === 'ask' || stage === 'prep' || stage === 'go' || stage === 'record';
 
   return (
     <div className="speak-ui">
       <div className="speak-hint"><kbd>Esc</kbd> Get up</div>
-      {login && !signedIn && <div className="speak-login"><LoginScreen onClose={() => setLogin(false)} /></div>}
       <section className="speak-card" aria-live="polite">
         {stage === 'intro' && (
           <>
             <p className="eyebrow">IELTS Speaking · with the examiner</p>
             <h2>Ready when you are</h2>
-            <p>The examiner asks the questions aloud. Answer out loud into your microphone: Part 1, then Part 2 with a minute to prepare, then Part 3. {signedIn ? 'You are signed in with your nzt48.uk account.' : 'You will sign in with your nzt48.uk account first.'}</p>
-            <button className="primary" onClick={() => void begin()}><Icon name="check" /> Begin the speaking test</button>
+            <p>The examiner asks the questions aloud. Answer out loud into your microphone: Part 1, then Part 2 with a minute to prepare, then Part 3. {signedIn ? 'You are signed in with your nzt48.uk account.' : 'One click signs you in with your nzt48.uk account.'}</p>
+            {login && !signedIn
+              ? <><p className="speak-sub">Signing in on nzt48.uk… the small window closes by itself.</p><button className="primary" onClick={signInWithNzt}><Icon name="you" /> Sign in with NZT48</button></>
+              : <button className="primary" onClick={() => void begin()}><Icon name="check" /> {signedIn ? 'Begin the speaking test' : 'Sign in and begin'}</button>}
           </>
         )}
         {stage === 'loading' && <p className="speak-wait">The examiner is getting your paper ready…</p>}
@@ -183,17 +262,20 @@ export function SpeakingExam() {
               <span className="speak-part">{step.part}</span>
               <span className="speak-count">Question {i + 1} of {steps.length}</span>
             </div>
+            {line && <p className="speak-line"><b>{NAMES[useRoom.getState().examiner] ?? 'Examiner'}:</b> {line}</p>}
             <p className="speak-q">{step.question}</p>
-            {stage === 'ask' && <p className="speak-sub">{asking ? 'The examiner is speaking…' : 'Your turn.'}</p>}
+            {stage === 'ask' && <p className="speak-sub">{asking ? 'The examiner is speaking…' : 'Your turn. Press Answer (or Enter) and speak.'}</p>}
+            {stage === 'go' && <p className="speak-sub">Get ready: recording starts when the examiner finishes.</p>}
             {stage === 'prep' && <p className="speak-sub">Preparation time <b>{clock(seconds)}</b> — your answer begins automatically.</p>}
             {stage === 'record' && <p className="speak-sub"><i className="rec-dot" /> Recording <b>{clock(seconds)}</b> of {clock(step.max)}</p>}
             <div className="speak-actions">
               {stage !== 'record' && <button className="primary" onClick={() => void record()}><Icon name="check" /> {stage === 'prep' ? 'Start now' : 'Answer'}</button>}
               {stage === 'record' && <button className="primary stop" onClick={() => void finishAnswer()}><Icon name="arrow" /> {i === steps.length - 1 ? 'Finish' : 'Next question'}</button>}
-              {stage === 'ask' && !asking && <button className="plain" onClick={() => { stopSay.current(); setAsking(true); stopSay.current = say(step.question, () => setAsking(false)); }}>Hear it again</button>}
+              {stage === 'ask' && !asking && <button className="plain" onClick={() => { stopSay.current(); setAsking(true); stopSay.current = say([step.question], () => { setAsking(false); manner('listen'); }); }}>Hear it again</button>}
             </div>
           </>
         )}
+        {stage === 'closing' && <p className="speak-wait"><b>{NAMES[useRoom.getState().examiner] ?? 'Examiner'}:</b> {line}</p>}
         {stage === 'marking' && <p className="speak-wait">Thank you. The examiner is writing up your result…</p>}
         {stage === 'done' && result && (
           <>

@@ -15,6 +15,8 @@ Study the reference site (https://korzinka.visage.my/) and the two supplied phot
 |---|---|---|
 | Desks, partitions, monitors, keyboards, mice, headphones, chairs | **Original models**, written in code and built in Blender: `scripts/build_furniture.py` | Original work for NZT48 |
 | 8 people (`characters/avatar-0…7.glb`) and the seated motion capture (`animations/sit-f.glb`, `sit-m.glb`) | **Microsoft Rocketbox Avatar Library**, https://github.com/microsoft/Microsoft-Rocketbox (`Female_Adult_01/02/08/12`, `Male_Adult_01/08/12/16`, and `*_sit_table_breathe_01`, `*_idle_neutral_01`, `*_idle_look_around`). Converted by `scripts/build_avatars.py`: textures resized to WebP, face bones removed from the animation, one skeleton per sex | MIT, Copyright (c) 2020 Microsoft. Text in `LICENSES/Microsoft-Rocketbox.txt` |
+| Hall armchairs, potted plants, wall clocks, covered cars and street lamps outside (`props/*.glb`) | **Poly Haven**, https://polyhaven.com (modern_arm_chair_01, potted_plant_02, wall_clock, covered_car, street_lamp_01), glTF 1k, textures to WebP with @gltf-transform/cli | CC0 1.0, see `LICENSES/PolyHaven-CC0.txt` |
+| The winter town seen through the big window (`environment/winter-town.jpg`) | **Poly Haven** HDRI "Blaubeuren Church Square", tone-mapped JPG resized to 4096 × 2048, on an inside-out sphere | CC0 1.0 |
 | Floor tiles, wall number plates, monitor screens, sign | Painted on canvas at runtime (`src/three/textures.ts`) | Original |
 | Reflections | three.js built-in `RoomEnvironment` | MIT (three.js) |
 

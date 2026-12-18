@@ -1,16 +1,15 @@
 /** The signed-in page: the room (3D, or a plan of it) and the panels over it. */
 import { useProgress } from '@react-three/drei';
-import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MAIN_URL } from './api/client';
-import { LoginScreen } from './auth/LoginScreen';
-import { useSession } from './auth/session';
+import { signInWithNzt, useSession } from './auth/session';
 import { ExamStartInterface } from './exam/ExamStartInterface';
 import { SpeakingExam } from './exam/SpeakingExam';
 import { useSeatReservation } from './exam/SeatReservation';
 import { useRoom } from './exam/store';
 import { GL_TIERS } from './three/glTiers';
 import { PaymentGate } from './payment/PaymentGate';
-import { input, resetInput } from './three/input';
+import { capturePointer, input, resetInput } from './three/input';
 import { ControlsGuide } from './ui/ControlsGuide';
 import { ExaminationHUD } from './ui/ExaminationHUD';
 import { MobileControls } from './ui/MobileControls';
@@ -21,6 +20,7 @@ import { Icon } from './ui/Icon';
 import { SeatSelector } from './ui/SeatSelector';
 
 const ExamRoom = lazy(() => import('./three/ExamRoom'));
+const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 // Development only: lets a test script read and move the visitor (never in a production build).
 if (import.meta.env.DEV) void Promise.all([import('./three/pose'), import('./three/layout')]).then(([p, l]) => Object.assign(window, { __quest: { pose: p.pose, layout: l, room: useRoom } }));
@@ -84,6 +84,8 @@ export default function ExamCenter() {
   const signedIn = useSession((s) => s.state === 'in');
   const three = canThree && !flat && !broken;
   const modal = help || plan || !!payGate || !!result || loginGate !== null;
+  const modalNow = useRef(modal);
+  modalNow.current = modal;
 
   // Signed in while a station was waiting: do the real server reservation for the held seat.
   useEffect(() => {
@@ -103,6 +105,7 @@ export default function ExamCenter() {
 
   const closeHelp = () => {
     setHelp(false);
+    capturePointer();
     try { localStorage.setItem(SEEN, '1'); } catch { /* private window */ }
   };
   const onReady = useCallback(() => setReady(true), []);
@@ -137,6 +140,14 @@ export default function ExamCenter() {
         return;
       }
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Enter presses the button in front of the visitor: Start on the monitor, or the examiner's next step.
+      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) {
+        const { phase: p } = useRoom.getState();
+        const button = p === 'seated' ? document.querySelector<HTMLElement>('.startbtn') : p === 'inBooth' ? document.querySelector<HTMLElement>('.speak-card .primary') : null;
+        if (button && !(button as HTMLButtonElement).disabled) { e.preventDefault(); button.click(); return; }
+      }
+      // A walking key while the mouse is free captures it, so the next mouse movement turns the view without limit.
+      if (MOVE.has(e.code) && !modalNow.current && useRoom.getState().phase === 'walking') capturePointer();
       if (e.code === 'KeyE' && !e.repeat) input.interact = true;
       input.keys.add(e.code);
       if (e.code.startsWith('Arrow')) e.preventDefault();
@@ -165,7 +176,7 @@ export default function ExamCenter() {
   useEffect(() => { if (entered && ready) sfx.doorOpen(); }, [entered, ready]);
   return (
     <main className={three ? 'center' : 'center flat'}>
-      {!entered && <IntroScreen onEnter={() => setEntered(true)} />}
+      {!entered && <IntroScreen onEnter={() => { setEntered(true); capturePointer(); }} />}
       {three ? (
         <Fallback onError={onLost}>
           <Suspense fallback={null}>
@@ -198,7 +209,16 @@ export default function ExamCenter() {
         </div>
       )}
       {help && three && <ControlsGuide touch={touch} onClose={closeHelp} />}
-      {!three && loginGate !== null && !signedIn && <LoginScreen onClose={() => useRoom.getState().closeLoginGate()} />}
+      {!three && loginGate !== null && !signedIn && (
+        <div className="modal" role="dialog" aria-modal="true" aria-label="Sign in">
+          <section className="card">
+            <h2>Sign in to take this station</h2>
+            <p className="quiet">One click, with your nzt48.uk account.</p>
+            <button className="primary" onClick={signInWithNzt}>Sign in with NZT48</button>
+            <button className="plain" onClick={() => useRoom.getState().closeLoginGate()}>Not now</button>
+          </section>
+        </div>
+      )}
       {payGate && <PaymentGate seat={payGate} />}
       <ResultCard />
     </main>

@@ -1,10 +1,14 @@
 /** The speaking room behind the door in the near wall: a desk with an examiner on one side and the candidate's
  *  chair on the other, a plant, a clock, a poster. The door itself is built with the main room (RoomEnvironment). */
 import { useGLTF } from '@react-three/drei';
-import { useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Suspense, useMemo, useRef } from 'react';
+import { useRoom } from '../exam/store';
+import { pose } from './pose';
 import { CanvasTexture, Object3D, SRGBColorSpace } from 'three';
 import { ASSETS } from './assets';
 import { HumanAvatar } from './HumanAvatar';
+import { Prop } from './Prop';
 import { SPEAK, SPEAK_CANDIDATE, SPEAK_DESK, SPEAK_EXAMINER } from './layout';
 
 const W = SPEAK.x1 - SPEAK.x0, D = SPEAK.z1 - SPEAK.z0, CX = (SPEAK.x0 + SPEAK.x1) / 2, CZ = (SPEAK.z0 + SPEAK.z1) / 2, H = SPEAK.height;
@@ -32,6 +36,14 @@ export function SpeakingRoom() {
     return { desk: find('desk').clone(), chairs: [find('chair').clone(), find('chair').clone()] };
   }, [furniture]);
   const art = useMemo(poster, []);
+  const examiner = useRoom((s) => s.examiner);
+  // A different examiner each visit: a new one is drawn as the visitor leaves the room, so the swap is never seen.
+  const inside = useRef(false);
+  useFrame(() => {
+    const now = pose.x > SPEAK.x0 && pose.x < SPEAK.x1 && pose.z > SPEAK.z0 && pose.z < SPEAK.z1;
+    if (inside.current && !now && useRoom.getState().phase === 'walking') useRoom.getState().newExaminer();
+    inside.current = now;
+  });
   const wall = <meshStandardMaterial color="#ebe6da" roughness={0.95} />;
 
   return (
@@ -68,20 +80,19 @@ export function SpeakingRoom() {
         <mesh position={[0.35, 0.02, 0.05]}><boxGeometry args={[0.12, 0.04, 0.08]} /><meshStandardMaterial color="#222428" /></mesh>
         <mesh position={[0.35, 0.042, 0.05]}><sphereGeometry args={[0.008, 8, 8]} /><meshBasicMaterial color="#ff3b30" toneMapped={false} /></mesh>
       </group>
-      <HumanAvatar station={SPEAK_EXAMINER} avatar={1} headset={false} />
+      <Suspense fallback={null}>
+        <HumanAvatar key={examiner} station={SPEAK_EXAMINER} avatar={examiner} headset={false} examiner />
+      </Suspense>
 
       {/* the room's dressing */}
       <mesh position={[SPEAK.x1 - 0.12, 1.55, SPEAK_DESK.z]} rotation-y={-Math.PI / 2}>
         <planeGeometry args={[0.6, 0.82]} /><meshBasicMaterial map={art} toneMapped={false} />
       </mesh>
-      <group position={[0, 2.2, SPEAK.z1 - 0.12]}>
-        <mesh><cylinderGeometry args={[0.22, 0.22, 0.04, 32]} /><meshStandardMaterial color="#f6f6f2" /></mesh>
-        <mesh rotation-x={Math.PI / 2} position={[0, 0, -0.025]}><ringGeometry args={[0.2, 0.23, 32]} /><meshStandardMaterial color="#2a2d31" /></mesh>
-      </group>
-      <group position={[SPEAK.x0 + 0.45, 0, SPEAK.z1 - 0.5]}>
-        <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.2, 0.15, 0.5, 16]} /><meshStandardMaterial color="#8c6a4a" /></mesh>
-        <mesh position={[0, 0.85, 0]}><sphereGeometry args={[0.38, 16, 12]} /><meshStandardMaterial color="#3f7a4d" roughness={1} /></mesh>
-      </group>
+      <Suspense fallback={null}>
+        <Prop url={ASSETS.wallClock} position={[SPEAK_DESK.x, 2.15, SPEAK.z1 - 0.1]} rotationY={Math.PI} height={0.36} />
+        <Prop url={ASSETS.plant} position={[SPEAK.x0 + 0.45, 0, SPEAK.z1 - 0.5]} height={1.35} />
+        <Prop url={ASSETS.plant} position={[SPEAK.x1 - 0.45, 0, SPEAK.z0 + 0.5]} height={1.1} />
+      </Suspense>
     </group>
   );
 }

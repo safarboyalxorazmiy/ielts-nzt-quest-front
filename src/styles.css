@@ -191,6 +191,7 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .speak-top { display: flex; gap: 12px; align-items: center; }
 .speak-part { padding: 3px 12px; border-radius: 999px; background: #d8232a; font-weight: 700; font-size: .85rem; }
 .speak-count { color: #8aa0c8; font-size: .85rem; }
+.speak-line { color: #ffd9a8; font-size: .95rem; font-style: italic; }
 .speak-q { font-size: 1.35rem; font-weight: 600; white-space: pre-line; }
 .speak-sub { color: #b9c6e0; }
 .speak-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -200,7 +201,6 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .speak-item { color: #c5d1ea; }
 .rec-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; margin-right: 6px; animation: recpulse 1s infinite; }
 @keyframes recpulse { 50% { opacity: .25; } }
-.speak-login { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(8 14 28 / .72); }
 .screenstart { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(120% 120% at 50% 0%, #1a2a4a, #0b1324 70%); color: #eaf0ff; font-family: system-ui, Arial, sans-serif; user-select: none; }
 .screenstart .eyebrow { margin: 0; font-size: 22px; letter-spacing: .18em; text-transform: uppercase; color: #7f92b5; }
 .screenstart h2 { margin: 0; font-size: 54px; line-height: 1.1; text-align: center; }

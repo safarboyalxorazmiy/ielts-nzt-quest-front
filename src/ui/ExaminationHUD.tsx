@@ -1,5 +1,5 @@
 /** Minimal in-game HUD: a slim brand strip top-right, crosshair when walking, hint + toasts. */
-import { useSession } from '../auth/session';
+import { signInWithNzt, useSession } from '../auth/session';
 import { useRoom } from '../exam/store';
 import { label, STATUS } from '../three/textures';
 import { Icon } from './Icon';
@@ -31,7 +31,7 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
             {canThree && <button onClick={onView}><Icon name="stick" /> 3D</button>}
             {user
               ? <button onClick={signOut} title={user.email ?? user.name}><Icon name="back" /> Sign out</button>
-              : <button onClick={() => useRoom.setState({ loginGate: 0 })}><Icon name="you" /> Sign in</button>}
+              : <button onClick={signInWithNzt}><Icon name="you" /> Sign in</button>}
           </nav>
         </header>
         {notice && <p className="toast" role="status">{notice}</p>}

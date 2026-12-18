@@ -1,8 +1,11 @@
-/** The big window in the far wall and the winter street beyond it: snow, spruces, parked cars, flats with lit
- *  windows, falling snow, a Christmas tree inside. Everything is drawn in code (no files to fetch). */
+/** The big window in the far wall and the winter town beyond it (a real panorama, covered cars, street lamps, falling
+ *  snow), and the Christmas tree inside. */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import { BufferAttribute, CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, Points, RepeatWrapping, SRGBColorSpace } from 'three';
+import { useTexture } from '@react-three/drei';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, Points, SRGBColorSpace } from 'three';
+import { ASSETS } from './assets';
+import { Prop } from './Prop';
 import { ROOM, TREE, WINDOW } from './layout';
 
 const B = ROOM.back;
@@ -15,70 +18,6 @@ function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D)
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   return t;
-}
-
-/** Pale winter sky, brighter at the horizon. */
-function useSky() {
-  return useMemo(() => canvasTexture(8, 256, (g) => {
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, '#9fb2c6'); grad.addColorStop(0.55, '#cdd9e4'); grad.addColorStop(1, '#eef2f5');
-    g.fillStyle = grad; g.fillRect(0, 0, 8, 256);
-  }), []);
-}
-
-/** A block of flats: a grid of windows, some lit warm. The wall colour comes from the material. */
-function useFlats() {
-  return useMemo(() => {
-    const r = rng(7);
-    const t = canvasTexture(256, 512, (g) => {
-      g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 512);
-      for (let y = 18; y < 500; y += 40) for (let x = 14; x < 240; x += 36) {
-        const lit = r() < 0.32;
-        g.fillStyle = lit ? '#ffd98a' : '#5d6b7c';
-        g.fillRect(x, y, 22, 24);
-        g.fillStyle = 'rgba(255,255,255,.7)';
-        g.fillRect(x - 2, y + 24, 26, 4);   // snow on the sill
-      }
-    });
-    t.wrapS = t.wrapT = RepeatWrapping;
-    return t;
-  }, []);
-}
-
-const FLATS: { x: number; z: number; w: number; h: number; color: string }[] = [
-  { x: -34, z: B - 32, w: 12, h: 20, color: '#c9b49c' }, { x: -20, z: B - 34, w: 14, h: 28, color: '#b9bfc8' },
-  { x: -5, z: B - 31, w: 11, h: 18, color: '#d2bfa9' }, { x: 9, z: B - 35, w: 15, h: 30, color: '#aab4bf' },
-  { x: 25, z: B - 32, w: 12, h: 22, color: '#cdb8a0' }, { x: 38, z: B - 34, w: 13, h: 26, color: '#b5bcc6' },
-  { x: -13, z: B - 22, w: 9, h: 9, color: '#d6c7b4' }, { x: 3, z: B - 23, w: 11, h: 10, color: '#c3b3a1' },
-  { x: 17, z: B - 22, w: 9, h: 8, color: '#d0c0ac' },
-];
-
-function Car({ x, z, color, flip = 1 }: { x: number; z: number; color: string; flip?: number }) {
-  return (
-    <group position={[x, -0.19, z]} scale={[flip, 1, 1]}>
-      <mesh position={[0, 0.5, 0]}><boxGeometry args={[4.2, 0.7, 1.8]} /><meshStandardMaterial color={color} roughness={0.5} /></mesh>
-      <mesh position={[-0.2, 1.1, 0]}><boxGeometry args={[2.3, 0.6, 1.65]} /><meshStandardMaterial color="#2b3138" roughness={0.3} /></mesh>
-      <mesh position={[-0.2, 1.44, 0]}><boxGeometry args={[2.1, 0.12, 1.55]} /><meshStandardMaterial color="#f3f6f9" roughness={1} /></mesh>
-      <mesh position={[0.4, 0.86, 0]}><boxGeometry args={[1.5, 0.08, 1.7]} /><meshStandardMaterial color="#f3f6f9" roughness={1} /></mesh>
-      {[[-1.4, 0.9], [1.4, 0.9], [-1.4, -0.9], [1.4, -0.9]].map(([wx, wz]) => (
-        <mesh key={`${wx}:${wz}`} position={[wx, 0.3, wz]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.32, 0.32, 0.22, 14]} /><meshStandardMaterial color="#1b1d20" /></mesh>
-      ))}
-    </group>
-  );
-}
-
-function Spruce({ x, z, s }: { x: number; z: number; s: number }) {
-  return (
-    <group position={[x, -0.19, z]} scale={s}>
-      <mesh position={[0, 0.4, 0]}><cylinderGeometry args={[0.12, 0.16, 0.8, 8]} /><meshStandardMaterial color="#4a3a2c" /></mesh>
-      {[[1.1, 1.0, 1.2], [1.8, 0.8, 1.0], [2.4, 0.6, 0.85]].map(([y, r, h], i) => (
-        <group key={i} position={[0, y, 0]}>
-          <mesh><coneGeometry args={[r, h, 10]} /><meshStandardMaterial color="#2f5a43" roughness={1} /></mesh>
-          <mesh position={[0, h * 0.22, 0]}><coneGeometry args={[r * 0.82, h * 0.6, 10]} /><meshStandardMaterial color="#f2f6fa" roughness={1} /></mesh>
-        </group>
-      ))}
-    </group>
-  );
 }
 
 /** Soft white dots falling past the window. */
@@ -138,36 +77,42 @@ function useFlakes() {
   }), []);
 }
 
+/** Outside the window: a real snowy town square at night (a Poly Haven panorama, CC0) all round, with snow on the
+ *  ground in front, two cars under covers, two street lamps, and snow falling. */
 export function WinterView() {
-  const sky = useSky(), flats = useFlats();
-  const trees = useMemo(() => {
-    const r = rng(5);
-    return Array.from({ length: 14 }, (_, i) => ({ x: -30 + i * 4.6 + r() * 2, z: B - 7.5 - r() * 2, s: 0.55 + r() * 0.45 }));
-  }, []);
   return (
     <group>
-      <mesh position={[0, 24, B - 48]}><planeGeometry args={[200, 80]} /><meshBasicMaterial map={sky} toneMapped={false} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.2, B - 50]}><planeGeometry args={[200, 120]} /><meshStandardMaterial color="#e9eef3" roughness={1} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.19, B - 12]}><planeGeometry args={[200, 6]} /><meshStandardMaterial color="#8d9298" roughness={0.95} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.185, B - 12]}><planeGeometry args={[200, 0.12]} /><meshBasicMaterial color="#d9dde1" /></mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[0, 0, B - 12 + s * 3.2]}><boxGeometry args={[200, 0.22, 0.7]} /><meshStandardMaterial color="#f6f9fc" roughness={1} /></mesh>
-      ))}
-      {FLATS.map((f, i) => (
-        <group key={i} position={[f.x, f.h / 2 - 0.2, f.z]}>
-          <mesh><boxGeometry args={[f.w, f.h, 8]} /><meshStandardMaterial map={flats} color={f.color} roughness={1} /></mesh>
-          <mesh position={[0, f.h / 2 + 0.12, 0]}><boxGeometry args={[f.w + 0.3, 0.3, 8.3]} /><meshStandardMaterial color="#f4f7fa" roughness={1} /></mesh>
-        </group>
-      ))}
-      <Car x={-7} z={B - 13.4} color="#d8dde2" />
-      <Car x={2.5} z={B - 10.6} color="#3a4048" flip={-1} />
-      <Car x={11} z={B - 13.4} color="#9c3a3a" />
-      <Car x={-16} z={B - 10.6} color="#5d7b95" flip={-1} />
-      {trees.map((t, i) => <Spruce key={i} {...t} />)}
+      <Suspense fallback={null}><Panorama /></Suspense>
+      <mesh rotation-x={-Math.PI / 2} position={[CX, -0.2, B - 9]}>
+        <planeGeometry args={[30, 18]} /><meshStandardMaterial color="#e4dfe6" roughness={1} />
+      </mesh>
+      <Suspense fallback={null}>
+        <Prop url={ASSETS.coveredCar} position={[CX - 3.2, -0.2, B - 8.5]} rotationY={Math.PI / 2 + 0.08} />
+        <Prop url={ASSETS.coveredCar} position={[CX + 2.6, -0.2, B - 10.5]} rotationY={-Math.PI / 2 - 0.05} />
+        <Prop url={ASSETS.streetLamp} position={[CX - 6.5, -0.2, B - 5.5]} height={4.2} />
+        <Prop url={ASSETS.streetLamp} position={[CX + 5.5, -0.2, B - 6]} height={4.2} />
+      </Suspense>
+      <pointLight position={[CX - 6.5, 3.8, B - 5.3]} color="#ffcf8a" intensity={6} distance={9} decay={2} />
+      <pointLight position={[CX + 5.5, 3.8, B - 5.8]} color="#ffcf8a" intensity={6} distance={9} decay={2} />
       <Snowfall />
     </group>
   );
 }
+
+const CX = (WINDOW.x0 + WINDOW.x1) / 2;
+
+function Panorama() {
+  const map = useTexture(ASSETS.winterTown);
+  useMemo(() => { map.colorSpace = SRGBColorSpace; map.anisotropy = 4; }, [map]);
+  return (
+    <mesh position={[CX, 1.8, B - 4]} rotation-y={PANORAMA_TURN} scale={[-1, 1, 1]}>
+      <sphereGeometry args={[60, 64, 32]} />
+      <meshBasicMaterial map={map} side={BackSide} toneMapped={false} />
+    </mesh>
+  );
+}
+/** Which way the panorama faces: the church, the houses and the lit tree in the window. */
+const PANORAMA_TURN = 0;
 
 export function WindowFrame() {
   const { x0, x1, y0, y1 } = WINDOW;

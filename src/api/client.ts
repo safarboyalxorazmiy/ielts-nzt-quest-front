@@ -3,6 +3,7 @@ export const API_URL = (import.meta.env.VITE_API_URL || 'https://api.nzt48.uk').
 export const MAIN_URL = (import.meta.env.VITE_MAIN_APP_URL || 'https://nzt48.uk').replace(/\/$/, '');
 
 const KEY = 'nzt.quest.token';
+export const TOKEN_KEY = KEY;
 
 export const token = {
   get(): string | null {

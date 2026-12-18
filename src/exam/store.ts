@@ -20,7 +20,9 @@ interface State {
   phase: Phase;
   seat: number | null;          // the station being approached or sat at
   hovered: number | null;
-  spot: Spot;   // what else the crosshair is on: a closed door, or the chair at the examiner's desk
+  spot: Spot;
+  examiner: number;
+  examinerManner: 'idle' | 'talk' | 'listen';   // set by the speaking test: drives the examiner's head             // which avatar sits at the examiner's desk: a new one each time the speaking room is entered   // what else the crosshair is on: a closed door, or the chair at the examiner's desk
   notice: string | null;        // a short line that fades
   error: string | null;         // why the room can't be read
   payGate: number | null;       // the station wanted when the payment gate came up
@@ -40,6 +42,7 @@ interface State {
   closeLoginGate(): void;
   closeResult(): void;
   openDoor(i: number): void;
+  newExaminer(): void;
   enterBooth(): void;
   exitBooth(): void;
   reset(): void;
@@ -72,7 +75,11 @@ const guestRoom = (): Room => withFakeTaken({
   mine: null, sitting: null, locked: false, ready: true, heartbeat: 30,
 });
 
-const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, spot: null, notice: null, error: null, payGate: null, loginGate: null, examUrl: null, result: null };
+/** Avatars 0–3 are women, 4–7 men; 1 and 6 are the invigilators, so the examiner is never their twin. */
+const EXAMINERS = [0, 2, 3, 4, 5, 7];
+const drawExaminer = (not?: number) => { const pool = EXAMINERS.filter((a) => a !== not); return pool[Math.floor(Math.random() * pool.length)]; };
+
+const empty = { room: null, phase: 'walking' as Phase, seat: null, hovered: null, spot: null as Spot, examiner: drawExaminer(), examinerManner: 'idle' as const, notice: null, error: null, payGate: null, loginGate: null, examUrl: null, result: null };
 
 export const useRoom = create<State>((set, get) => {
   let reading: Promise<void> | null = null;
@@ -236,6 +243,7 @@ export const useRoom = create<State>((set, get) => {
       set({ notice: text });
       if (text) noticeTimer = setTimeout(() => set({ notice: null }), 4500);
     },
+    newExaminer() { set({ examiner: drawExaminer(get().examiner) }); },
     openDoor(i) { const d = DOORS[i]; if (d && !d.open) { d.open = true; sfx.doorOpen(); } },
     enterBooth() { if (get().phase !== 'walking') return; sfx.chairPull(); set({ phase: 'inBooth', spot: null, hovered: null }); },
     exitBooth() {

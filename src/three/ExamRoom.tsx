@@ -23,7 +23,8 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
   const hovered = useRoom((s) => s.hovered);
   const phase = useRoom((s) => s.phase);
   const seat = useRoom((s) => s.seat);
-  const top = useMemo(() => Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2), [touch]);
+  // Retina screens draw at 1.5x at most: four times the pixels of 1x made turning choppy on a MacBook.
+  const top = useMemo(() => Math.min(window.devicePixelRatio || 1, 1.5), []);
   const [dpr, setDpr] = useState(top);
   const sitting = phase === 'seated' || phase === 'starting' || phase === 'inExam';
   const activeSeat = sitting && seat ? STATIONS[seat - 1] : null;

@@ -10,8 +10,13 @@ import { pose } from './pose';
 import { sfx } from './sound';
 
 const SPEED = 3.0;
-const MOUSE = 0.0023;
+const MOUSE = 0.0038;   // radians per pixel: a quick turn on a Mac trackpad or mouse
 const TOUCH = 0.0052;
+/** The free (not captured) cursor turns the view a little faster, since it runs out of screen. */
+const FREE = 1.8;
+/** Holding the free cursor in the outer part of the view turns it steadily, up to this many radians a second. */
+const EDGE = 0.78, EDGE_TURN = 2.2;
+const edge = { x: 0, inside: false };
 
 export function PlayerController({ paused, touch }: { paused: boolean; touch: boolean }) {
   const gl = useThree((s) => s.gl);
@@ -42,9 +47,13 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       }
       if (e.pointerType === 'mouse') {
         // Not captured yet: moving the mouse still turns the view, so nothing has to be clicked first.
+        // Where the free cursor is across the room view: near the left or right edge the view keeps turning (see below).
+        const box = el.getBoundingClientRect();
+        edge.x = ((e.clientX - box.left) / box.width) * 2 - 1;
+        edge.inside = true;
         // A big jump is the pointer coming back into the window, not a turn of the head.
         if (Math.abs(e.movementX) > 120 || Math.abs(e.movementY) > 120) return;
-        if (useRoom.getState().phase === 'walking') { input.look.dx += e.movementX; input.look.dy += e.movementY; }
+        if (useRoom.getState().phase === 'walking') { input.look.dx += e.movementX * FREE; input.look.dy += e.movementY * FREE; }
         return;
       }
       if (!down || e.pointerId !== down.id) return;
@@ -61,11 +70,16 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       down = null;
       if (tap) input.click = true;   // click / tap selects what the crosshair is on
     };
+    const onLeave = () => { edge.inside = false; };
+    el.addEventListener('pointerleave', onLeave);
+    window.addEventListener('blur', onLeave);
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onUp);
     return () => {
+      el.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('blur', onLeave);
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
@@ -91,6 +105,10 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     }
 
     pose.yaw -= input.look.dx * sensitivity;
+    if (!touch && !locked && edge.inside && Math.abs(edge.x) > EDGE) {
+      const depth = Math.min(1, (Math.abs(edge.x) - EDGE) / (1 - EDGE));
+      pose.yaw -= Math.sign(edge.x) * depth * depth * EDGE_TURN * dt;
+    }
     pose.pitch = Math.max(-1.1, Math.min(0.9, pose.pitch - input.look.dy * sensitivity));
     input.look.dx = input.look.dy = 0;
 

@@ -17,6 +17,9 @@ function describe(path) {
   let m;
   if ((m = path.match(/^characters\/avatar-(\d)\.glb$/))) return { ...rocketbox(`Avatars/Adults/${AVATARS[+m[1]]}, converted by scripts/build_avatars.py`), note: 'Stylised stock avatar, not a likeness of any real person' };
   if ((m = path.match(/^animations\/sit-([mf])\.glb$/))) return { ...rocketbox(`Animations, ${m[1]}_sit_table_breathe_01, _idle_neutral_01, _idle_look_around, converted by scripts/build_avatars.py`), note: 'Seated motion capture, skeleton only' };
+  if (/^audio\/kz-/.test(path)) return { source: 'Korzinka 3D open-source demo, https://korzinka.visage.my', license: 'Open-source demo by the same team, reused with permission', author: 'Korzinka 3D demo' };
+  const ph = { 'props/armchair.glb': 'modern_arm_chair_01', 'props/plant.glb': 'potted_plant_02', 'props/wall-clock.glb': 'wall_clock', 'props/covered-car.glb': 'covered_car', 'props/street-lamp.glb': 'street_lamp_01', 'environment/winter-town.jpg': 'blaubeuren_church_square' }[path];
+  if (ph) return { source: `https://polyhaven.com/a/${ph}`, license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: path.endsWith('.jpg') ? 'Tone-mapped panorama, resized to 4096 x 2048' : 'glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)' };
   if (/^audio\//.test(path)) return path === 'audio/KENNEY_CC0_LICENSE.txt'
     ? { source: 'https://kenney.nl/assets/interface-sounds', license: 'CC0 1.0 (public domain, see this file)', author: 'Kenney' }
     : { source: 'Kenney.nl Interface / Impact Sounds packs', license: 'CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)', author: 'Kenney', note: 'Re-used directly without modification; CC0 permits commercial use with no attribution.' };
