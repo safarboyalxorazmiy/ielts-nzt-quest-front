@@ -6,6 +6,7 @@ import { PCFShadowMap } from 'three';
 import type { Seat } from '../api/types';
 import { useRoom } from '../exam/store';
 import { CameraController } from './CameraController';
+import { DrinkCup } from './DrinkCup';
 import { ExaminationStations } from './ExaminationStations';
 import { HumanAvatar } from './HumanAvatar';
 import { MonitorPanel } from './MonitorPanel';
@@ -49,6 +50,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       <color attach="background" args={['#dcd9d1']} />
       <CameraController />
       <PlayerController paused={paused} touch={touch} />
+      <DrinkCup />
       <RoomEnvironment />
       <Suspense fallback={null}>
         <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />

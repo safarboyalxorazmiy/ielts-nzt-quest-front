@@ -5,9 +5,10 @@ import { Vector3 } from 'three';
 import { useRoom } from '../exam/store';
 import { input } from './input';
 import type { Spot } from '../exam/store';
-import { DOORS, nearStation, pickStation, SPEAK_CHAIR, walk } from './layout';
+import { COOLER, DOORS, nearStation, pickStation, SPEAK_CHAIR, walk } from './layout';
 import { pose } from './pose';
 import { sfx } from './sound';
+import { useWater } from './water';
 
 const SPEED = 3.0;
 const MOUSE = 0.0038;   // radians per pixel: a quick turn on a Mac trackpad or mouse
@@ -148,9 +149,15 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       DOORS.forEach((d, i) => { const at = facing(d.x, d.z); if (!spot && !d.open && at.d < 3.0 && at.dot > 0.8) spot = i ? 'door1' : 'door0'; });
       const chair = facing(SPEAK_CHAIR[0], SPEAK_CHAIR[2]);
       if (!spot && DOORS[1].open && chair.d < 1.9 && chair.dot > 0.5) spot = 'chair';
+      const cooler = facing((COOLER.minX + COOLER.maxX) / 2, (COOLER.minZ + COOLER.maxZ) / 2);
+      if (!spot && DOORS[0].open && cooler.d < 1.5 && cooler.dot > 0.55) spot = 'cooler';
     }
     if (spot !== useRoom.getState().spot) useRoom.setState({ spot });
-    const act = (s: NonNullable<Spot>) => { sfx.click(); if (s === 'chair') useRoom.getState().enterBooth(); else useRoom.getState().openDoor(s === 'door0' ? 0 : 1); };
+    const act = (s: NonNullable<Spot>) => {
+      if (s === 'cooler') { useWater.getState().drink(); return; }
+      sfx.click();
+      if (s === 'chair') useRoom.getState().enterBooth(); else useRoom.getState().openDoor(s === 'door0' ? 0 : 1);
+    };
     if (over !== hovered) { useRoom.setState({ hovered: over }); const s = over && useRoom.getState().room?.seats[over - 1]; if (s && (s.state === 'available' || s.state === 'mine')) sfx.hover(); }
 
     if (input.click) {

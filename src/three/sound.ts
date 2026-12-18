@@ -149,6 +149,30 @@ export const sfx = {
   chairPush(): void { play('kz-back1.mp3', { gain: 0.8, rate: 0.85 }); },
   doorOpen(): void { play('kz-door0.mp3', { gain: 0.6 }); },
   doorClose(): void { play('kz-door1.mp3', { gain: 0.6 }); },
+  /** Water running into a paper cup at the cooler: a short burst of filtered noise. */
+  pour(): void {
+    const c = ac(); if (!c || !master || setting.muted) return;
+    const t = c.currentTime, len = 0.6;
+    const buf = c.createBuffer(1, Math.floor(c.sampleRate * len), c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.9;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + len);
+  },
+  /** Three soft swallows. */
+  sip(): void {
+    const c = ac(); if (!c || !master || setting.muted) return;
+    const t0 = c.currentTime;
+    [0, 0.38, 0.76].forEach((d) => {
+      const t = t0 + d, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(85, t + 0.13);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+      o.connect(g); g.connect(master!); o.start(t); o.stop(t + 0.19);
+    });
+  },
   keyTick(): void { play('key_tick.ogg', { gain: 0.35, rate: 0.95 + Math.random() * 0.2, throttleMs: 35 }); },
 };
 

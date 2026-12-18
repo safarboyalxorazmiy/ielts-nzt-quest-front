@@ -6,6 +6,7 @@ import { RoomEnvironment as Studio } from 'three/examples/jsm/environments/RoomE
 import { BOOTH, DOORS, GLASS, ROOM, WINDOW } from './layout';
 import { WallWithDoor } from './Doors';
 import { Hall } from './Hall';
+import { Restroom } from './Restroom';
 import { SpeakingRoom } from './SpeakingRoom';
 import { ChristmasTree, WindowFrame, WinterView } from './Winter';
 import { boothSign, floorTiles, sign } from './textures';
@@ -143,6 +144,7 @@ export function RoomEnvironment() {
       {/* the near wall, with the door to the hall and the speaking room beyond */}
       <WallWithDoor door={DOORS[0]} x0={-ROOM.halfWidth} x1={ROOM.halfWidth} height={H} />
       <Hall />
+      <Restroom />
       <Suspense fallback={null}><SpeakingRoom /></Suspense>
 
       <Curtain x={-3.4} z={ROOM.front - 0.08} width={1.6} />

@@ -217,3 +217,13 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .standhint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: #fff; color: #1b1d22; font-weight: 700; font-style: italic; box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; }
 .standhint button { pointer-events: auto; border: 0; background: transparent; font: inherit; color: inherit; }
 .standhint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .9rem system-ui; font-style: normal; }
+/* the water bar, top left, and the cool glow after a drink */
+.water { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; background: rgb(14 22 36 / .7); z-index: 15; pointer-events: none; }
+.water svg { width: 10px; height: 20px; fill: none; stroke: #8fc8ef; stroke-width: 1.6; }
+.water span { position: relative; width: 92px; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .18); overflow: hidden; }
+.water i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #3a78d8, #8fc8ef); transition: width .6s ease; }
+.water.low i { background: #e0a23a; }
+.water.low svg { stroke: #e0a23a; }
+.refresh { position: absolute; inset: 0; pointer-events: none; z-index: 14; box-shadow: inset 0 0 140px 30px rgb(143 200 239 / .55); animation: refresh 1.6s ease-out forwards; }
+@keyframes refresh { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .refresh { animation-duration: .01s; } }
