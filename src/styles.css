@@ -207,6 +207,13 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .screenstart .startbtn { padding: 20px 56px; border: 0; border-radius: 14px; background: #d8232a; color: #fff; font-size: 34px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
 .screenstart .startbtn:hover { background: #ef3a41; }
 .screenstart .screennote { margin: 0; max-width: 80%; font-size: 22px; line-height: 1.4; text-align: center; color: #9fb0cf; }
+.screenstart .sections { list-style: none; margin: 0; padding: 0; width: 72%; display: flex; flex-direction: column; gap: 14px; }
+.screenstart .sectionrow { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; border: 3px solid #2c3d61; border-radius: 14px; background: #111c33; color: #eaf0ff; font-size: 32px; font-weight: 700; cursor: pointer; box-shadow: none; }
+.screenstart .sectionrow em { font-style: normal; font-size: 24px; font-weight: 600; color: #9fb0cf; }
+.screenstart .sectionrow.done em { color: #7fd99a; }
+.screenstart .sectionrow.on, .screenstart .sectionrow.on:hover { border-color: #ef3a41; background: #d8232a; color: #fff; }
+.screenstart .sectionrow.on em { color: #fff; }
+.screenstart .sectionrow:disabled { opacity: .6; cursor: default; }
 .standhint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: #fff; color: #1b1d22; font-weight: 700; font-style: italic; box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; }
 .standhint button { pointer-events: auto; border: 0; background: transparent; font: inherit; color: inherit; }
 .standhint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .9rem system-ui; font-style: normal; }

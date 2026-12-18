@@ -3,6 +3,7 @@ import { useProgress } from '@react-three/drei';
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MAIN_URL } from './api/client';
 import { signInWithNzt, useSession } from './auth/session';
+import { useGameReturn } from './exam/sections';
 import { ExamStartInterface } from './exam/ExamStartInterface';
 import { SpeakingExam } from './exam/SpeakingExam';
 import { useSeatReservation } from './exam/SeatReservation';
@@ -66,6 +67,7 @@ const stored = () => { try { return localStorage.getItem(SEEN); } catch { return
 
 export default function ExamCenter() {
   useSeatReservation();
+  useGameReturn();
   const [touch] = useState(() => matchMedia('(pointer: coarse)').matches);
   const [tier, setTier] = useState(webgl);
   const canThree = tier >= 0;
