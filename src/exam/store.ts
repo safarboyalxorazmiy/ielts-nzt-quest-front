@@ -10,8 +10,8 @@ import type { FullMock, Reservation, Room, Sitting } from '../api/types';
 /** walking → (reserving) → approaching → seated → starting → inExam → (result) → walking */
 export type Phase = 'walking' | 'reserving' | 'approaching' | 'seated' | 'leaving' | 'starting' | 'inExam' | 'inBooth';
 
-/** door0: exam room → hall; door1: hall → speaking room. */
-export type Spot = 'door0' | 'door1' | 'chair' | null;
+/** door0: exam room → hall; door1: hall → speaking room; cooler: the water cooler at the hall's end. */
+export type Spot = 'door0' | 'door1' | 'chair' | 'cooler' | null;
 
 /** What the speaking room's wall screen shows once the test is marked (/v1/speaking/mock/feedback). */
 export interface SpeakReview { band: number | null; sections: { label: string; text: string; items: string[] }[]; attempt: number | null }

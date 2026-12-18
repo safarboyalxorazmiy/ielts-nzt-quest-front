@@ -2,6 +2,7 @@
 import { signInWithNzt, useSession } from '../auth/session';
 import { useRoom } from '../exam/store';
 import { label, STATUS } from '../three/textures';
+import { WaterBar } from './WaterBar';
 import { Icon } from './Icon';
 
 interface Props { touch: boolean; three: boolean; canThree: boolean; onSeats(): void; onHelp(): void; onView(): void }
@@ -51,10 +52,11 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       )}
       {phase === 'walking' && !at && spot && (
         <p className="hint">
-          <b>{spot === 'door0' ? 'Hall' : spot === 'door1' ? 'Speaking room' : 'Speaking test'}</b> {spot === 'chair' ? 'Take the seat' : 'Open the door'}
+          <b>{spot === 'door0' ? 'Hall' : spot === 'door1' ? 'Speaking room' : spot === 'cooler' ? 'Water cooler' : 'Speaking test'}</b> {spot === 'chair' ? 'Take the seat' : spot === 'cooler' ? 'Have a drink' : 'Open the door'}
           {!touch && <span> · click or press E</span>}
         </p>
       )}
+      {phase !== 'inExam' && <WaterBar />}
       {notice && <p className="toast" role="status">{notice}</p>}
       {error && <p className="toast error" role="alert">{error}</p>}
     </>

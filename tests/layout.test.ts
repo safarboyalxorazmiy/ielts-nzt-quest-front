@@ -81,3 +81,38 @@ describe('pointing', () => {
     expect(nearStation(0, 5.8)).toBeNull();
   });
 });
+
+describe('the restrooms and the water cooler', async () => {
+  const { DOORS, HALL, REST, STALLS, STALL_BLOCK } = await import('../src/three/layout');
+  const { afterCup, drained, EMPTY_AFTER, CUP } = await import('../src/three/water');
+
+  it('can be walked into from the hall through the door in its far wall, but not into a cubicle', () => {
+    const was = DOORS[0].open;
+    DOORS[0].open = true;
+    const d = DOORS[2];
+    const inHall = { x: d.x, z: HALL.z1 - 0.6 };
+    const through = run(inHall, 0, 1.5, 2);
+    expect(through.z).toBeGreaterThan(REST.z0 + 0.5);
+    const atStall = run(through, 0, 2, 3);
+    expect(atStall.z).toBeLessThanOrEqual(STALL_BLOCK.minZ - PLAYER_RADIUS + 1e-6);
+    const beside = run({ x: d.x + 1.2, z: HALL.z1 - 0.6 }, 0, 2, 2);   // the wall either side of the door
+    expect(beside.z).toBeLessThan(HALL.z1);
+    DOORS[0].open = was;
+  });
+
+  it('keeps the five cubicles side by side inside the room', () => {
+    expect(STALLS).toHaveLength(5);
+    for (const s of STALLS) {
+      expect(s.x - s.width / 2).toBeGreaterThanOrEqual(REST.x0 - 1e-9);
+      expect(s.x + s.width / 2).toBeLessThanOrEqual(REST.x1);
+    }
+  });
+
+  it('fills the water bar by a cup, runs it down over time and swaps an empty bottle', () => {
+    expect(afterCup(0.2, 0.5).level).toBeCloseTo(0.2 + CUP);
+    expect(afterCup(0.9, 0.5).level).toBe(1);
+    expect(afterCup(0.5, 0.05).bottle).toBe(1);
+    expect(drained(1, EMPTY_AFTER / 2)).toBeCloseTo(0.5);
+    expect(drained(0.1, EMPTY_AFTER)).toBe(0);
+  });
+});

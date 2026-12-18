@@ -1,11 +1,14 @@
 /** The hall behind the exam room's near wall. Through the door it runs sideways, 13 m to the right, to the speaking
  *  room's door near its far end: two benches to wait on, a runner, notices, a water cooler, a plant and soft lights. */
-import { Suspense, useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Suspense, useMemo, useRef } from 'react';
+import type { Group, Mesh } from 'three';
 import { CanvasTexture, LatheGeometry, SRGBColorSpace, Vector2 } from 'three';
 import { ASSETS } from './assets';
 import { Prop } from './Prop';
 import { WallWithDoor } from './Doors';
 import { BENCHES, COOLER, DOORS, HALL, ROOM, SPEAK } from './layout';
+import { useWater } from './water';
 
 const W = HALL.x1 - HALL.x0, D = HALL.z1 - HALL.z0, CX = (HALL.x0 + HALL.x1) / 2, CZ = (HALL.z0 + HALL.z1) / 2, H = HALL.height;
 
@@ -47,7 +50,35 @@ function WaterCooler({ x, z }: { x: number; z: number }) {
       <mesh geometry={bottle} position={[0, 1.02, 0]}>
         <meshPhysicalMaterial color="#8fc8ef" transparent opacity={0.55} roughness={0.08} transmission={0.4} thickness={0.02} depthWrite={false} />
       </mesh>
-      <mesh position={[0, 1.2, 0]}><cylinderGeometry args={[0.125, 0.125, 0.3, 32]} /><meshStandardMaterial color="#5aa7e0" transparent opacity={0.35} roughness={0.2} depthWrite={false} /></mesh>
+      <BottleWater />
+    </group>
+  );
+}
+
+/** The water left in the cooler's upturned bottle (it sits at the neck end, on the cabinet), with bubbles rising
+ *  through it while a cup is being filled. */
+function BottleWater() {
+  const water = useRef<Mesh>(null);
+  const bubbles = useRef<Group>(null);
+  useFrame((_, delta) => {
+    const { bottle, sipping } = useWater.getState();
+    const h = 0.02 + 0.27 * bottle;
+    if (water.current) { water.current.scale.y = h; water.current.position.y = 1.14 + h / 2; }
+    const b = bubbles.current; if (!b) return;
+    b.visible = sipping !== null && performance.now() - sipping < 900;
+    b.children.forEach((m, i) => {
+      m.position.y += delta * (0.25 + i * 0.07);
+      if (m.position.y > h + 0.02 || !b.visible) m.position.y = (i * 0.37) % 0.1;
+    });
+  });
+  return (
+    <group>
+      <mesh ref={water} position={[0, 1.2, 0]}><cylinderGeometry args={[0.125, 0.125, 1, 32]} /><meshStandardMaterial color="#5aa7e0" transparent opacity={0.4} roughness={0.2} depthWrite={false} /></mesh>
+      <group ref={bubbles} position={[0, 1.14, 0]} visible={false}>
+        {[[-0.05, 0.02], [0.03, -0.04], [0.06, 0.03], [-0.02, 0.06], [0.0, -0.01]].map(([x, z], i) => (
+          <mesh key={i} position={[x, 0, z]}><sphereGeometry args={[0.012 + (i % 2) * 0.006, 8, 6]} /><meshStandardMaterial color="#e8f6ff" transparent opacity={0.7} depthWrite={false} /></mesh>
+        ))}
+      </group>
     </group>
   );
 }
@@ -99,7 +130,7 @@ export function Hall() {
       <WaterCooler x={(COOLER.minX + COOLER.maxX) / 2} z={(COOLER.minZ + COOLER.maxZ) / 2} />
 
       {/* the far wall, with the door into the speaking room near the end */}
-      <WallWithDoor door={DOORS[1]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
+      <WallWithDoor door={DOORS[1]} also={[DOORS[2]]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
     </group>
   );
 }

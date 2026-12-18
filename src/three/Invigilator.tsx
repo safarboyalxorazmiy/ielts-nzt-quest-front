@@ -2,7 +2,7 @@
  *  avatar (MIT) with no walking clip of its own, so the pose is set by hand: arms down, a gentle leg swing. */
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Bone, Euler, Group, Mesh, Object3D, Quaternion, Vector3 } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ASSETS } from './assets';
@@ -10,6 +10,8 @@ import { ASSETS } from './assets';
 type Stop = { x: number; z: number; look?: number; wait?: number };   // look: yaw to face while stopped
 
 const SPEED = 0.8;
+/** Where every walking person is right now, so doors can open for them. */
+export const walkers = new Set<{ x: number; z: number }>();
 /** The hanging-arm pose, in radians, tuned by eye: the model's rest pose has its arms half raised. */
 const ARM = { down: 0.75, swing: 0, twist: 0, foreY: 0, fore: -0.12, handX: 0, handY: 0, handZ: 0, curl: 0.4 };
 const turn = new Quaternion(), euler = new Euler();
@@ -29,6 +31,8 @@ export function Invigilator({ avatar, route, start = 0 }: { avatar: number; rout
   const model = useGLTF(ASSETS.avatar(avatar));
   const root = useRef<Group>(null);
   const state = useRef({ i: start % route.length, x: route[start % route.length].x, z: route[start % route.length].z, yaw: Math.PI, wait: 1 + start, step: 0, amp: 0 });
+
+  useEffect(() => { const me = state.current; walkers.add(me); return () => { walkers.delete(me); }; }, []);
 
   const person = useMemo(() => {
     const body = clone(model.scene);

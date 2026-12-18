@@ -11,6 +11,7 @@ export function MobileControls() {
   const id = useRef<number | null>(null);
   const hovered = useRoom((s) => s.hovered);
   const phase = useRoom((s) => s.phase);
+  const spot = useRoom((s) => s.spot);
 
   const move = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerId !== id.current) return;
@@ -45,6 +46,9 @@ export function MobileControls() {
       )}
       {phase === 'walking' && hovered && (
         <button className="action" onClick={() => { input.interact = true; }}>Take {label(hovered)}</button>
+      )}
+      {phase === 'walking' && !hovered && spot === 'cooler' && (
+        <button className="action" onClick={() => { input.interact = true; }}>Have a drink</button>
       )}
     </>
   );

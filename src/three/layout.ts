@@ -50,7 +50,16 @@ export const SPEAK = { x0: 7.8, x1: 13.2, z0: HALL.z1 + WALL, z1: HALL.z1 + WALL
 export const DOORS: Door[] = ((globalThis as unknown as { __nztDoors?: Door[] }).__nztDoors ??= [
   { x: 0, z: ROOM.front, width: 1.1, height: 2.2, open: false },   // main room → hall
   { x: 10.5, z: HALL.z1, width: 1.0, height: 2.15, open: false },  // hall → speaking room, at the hall's far end
+  { x: 1.6, z: HALL.z1, width: 1.0, height: 2.15, open: true },    // hall → restrooms: never locked, it swings open for whoever comes near
 ]);
+/** The restrooms, through the second door in the hall's far wall (left of the armchairs, the speaking room is to the right):
+ *  a row of five cubicles along the back wall, and three washbasins under a mirror on the right-hand wall. */
+export const REST = { x0: HALL.x0, x1: 6.2, z0: HALL.z1 + WALL, z1: HALL.z1 + WALL + 4.2, height: 2.8 };
+const STALL_W = 1.0, STALL_D = 1.45;
+export const STALLS = Array.from({ length: 5 }, (_, i) => ({ x: REST.x0 + STALL_W / 2 + i * STALL_W, front: REST.z1 - STALL_D, width: STALL_W }));
+export const STALL_BLOCK: Box = { minX: REST.x0, maxX: STALLS[4].x + STALL_W / 2, minZ: REST.z1 - STALL_D, maxZ: REST.z1 };
+export const BASINS = [9.9, 10.6, 11.3].map((z) => ({ x: REST.x1 - 0.28, z }));
+export const COUNTER: Box = { minX: REST.x1 - 0.56, maxX: REST.x1, minZ: 9.5, maxZ: 11.7 };
 /** Two pairs of armchairs to wait in, against the hall's far wall. */
 export const BENCHES: Box[] = [3.2, 6.8].map((x) => ({ minX: x, maxX: x + 1.7, minZ: HALL.z1 - 0.85, maxZ: HALL.z1 }));
 /** The water cooler at the hall's end. */
@@ -80,6 +89,8 @@ export const OBSTACLES: Box[] = [
   { minX: SPEAK_DESK.x - 0.4, maxX: SPEAK_DESK.x + 0.4, minZ: SPEAK_DESK.z - 1.0, maxZ: SPEAK_DESK.z - 0.42 },
   ...BENCHES,
   COOLER,
+  STALL_BLOCK,
+  COUNTER,
   { minX: TREE.x - TREE.radius, maxX: TREE.x + TREE.radius, minZ: TREE.z - TREE.radius, maxZ: TREE.z + TREE.radius },
   ...STATIONS.map(footprint),
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),
@@ -88,12 +99,13 @@ export const OBSTACLES: Box[] = [
 /** Inside the main room, the hall or the speaking room, or passing through an open door between them. */
 const inside = (x: number, z: number) => {
   const r = PLAYER_RADIUS;
-  const [toHall, toRoom] = DOORS;
+  const [toHall, toRoom, toRest] = DOORS;
   const doorway = (d: Door) => d.open && Math.abs(x - d.x) <= d.width / 2 - r && z > d.z - r - 0.05 && z < d.z + WALL + r + 0.05;
   const main = Math.abs(x) <= ROOM.halfWidth - r && z <= ROOM.front - r && z >= ROOM.back + r + 0.2;
   const hall = toHall.open && x >= HALL.x0 + r && x <= HALL.x1 - r && z >= HALL.z0 + r && z <= HALL.z1 - r;
   const room = toRoom.open && x >= SPEAK.x0 + r && x <= SPEAK.x1 - r && z >= SPEAK.z0 + r && z <= SPEAK.z1 - r;
-  return main || hall || room || doorway(toHall) || doorway(toRoom);
+  const rest = toRest.open && toHall.open && x >= REST.x0 + r && x <= REST.x1 - r && z >= REST.z0 + r && z <= REST.z1 - r;
+  return main || hall || room || rest || doorway(toHall) || doorway(toRoom) || (toHall.open && doorway(toRest));
 };
 
 const blocked = (x: number, z: number) =>
