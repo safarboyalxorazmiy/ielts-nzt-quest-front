@@ -6,11 +6,14 @@ import { REST, STALLS } from './layout';
 import { pose } from './pose';
 import { sfx } from './sound';
 
+/** Whether the restrooms can be seen at all just now (from the lobby inwards), kept by Restroom: nothing in them is drawn otherwise. */
+export const rest = { shown: true };
+
 export type ToiletPhase = 'idle' | 'entering' | 'sitting' | 'leaving';
 /** Seconds: walk to the doorway, turn round inside, sit down; and on the way out, stand up, walk out. */
 export const IN = [0.8, 0.9, 0.8] as const, OUT = [0.7, 1.0] as const, WASH = 2.6;
-/** The cubicle nearest each restroom's door is the visitor's (the other candidates on a break use the other two). */
-export const VISITOR_STALLS = [0, 3];
+/** The two cubicles nearest each restroom's door are the visitor's (the other candidates on a break use the other two). */
+export const VISITOR_STALLS = [0, 1, 4, 5];
 const inTotal = IN[0] + IN[1] + IN[2], outTotal = OUT[0] + OUT[1];
 
 interface Toilet {
@@ -20,6 +23,7 @@ interface Toilet {
   basin: number | null;
   washAt: number;
   needWash: boolean;
+  visits: number;         // how many times the visitor has been: each visit has its own word on the door
   aim: { stall: number | null; basin: number | null };   // what the visitor stands at, set by the walking code
   use(stall: number): void;
   stand(): void;
@@ -41,14 +45,14 @@ export function keys(i: number) {
   const s = STALLS[i];
   return {
     doorway: { x: s.x, y: 1.62, z: s.front + 0.15, yaw: Math.PI, pitch: -0.12 },
-    inside: { x: s.x, y: 1.62, z: REST.z1 - 0.8, yaw: 0, pitch: -0.05 },
-    seated: { x: s.x, y: 1.14, z: REST.z1 - 0.5, yaw: 0, pitch: -0.04 },
-    out: { x: s.x, y: 1.65, z: s.front - 0.55, yaw: 0, pitch: -0.05 },
+    inside: { x: s.x, y: 1.62, z: REST.z1 - 1.05, yaw: 0, pitch: -0.05 },
+    seated: { x: s.x, y: 1.14, z: REST.z1 - 0.72, yaw: 0, pitch: -0.04 },
+    out: { x: s.x, y: 1.65, z: s.front - 0.6, yaw: 0, pitch: -0.05 },
   };
 }
 
 export const useToilet = create<Toilet>((set, get) => ({
-  phase: 'idle', stall: null, t: 0, basin: null, washAt: 0, needWash: false, aim: { stall: null, basin: null },
+  phase: 'idle', stall: null, t: 0, basin: null, washAt: 0, needWash: false, visits: 0, aim: { stall: null, basin: null },
   use(stall) {
     if (get().phase !== 'idle' || washing(get())) return;
     set({ phase: 'entering', stall, t: performance.now() });
@@ -67,7 +71,7 @@ export const useToilet = create<Toilet>((set, get) => ({
     setTimeout(() => {
       const k = keys(stall).out;
       Object.assign(pose, { x: k.x, z: k.z, yaw: k.yaw, pitch: k.pitch, speed: 0 });
-      set({ phase: 'idle', needWash: true });
+      set({ phase: 'idle', needWash: true, visits: get().visits + 1 });
     }, outTotal * 1000);
   },
   wash(basin) {

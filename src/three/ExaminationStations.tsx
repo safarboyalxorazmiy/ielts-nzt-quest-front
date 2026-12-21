@@ -3,7 +3,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { DoubleSide, InstancedMesh, Matrix4, Mesh, Object3D } from 'three';
+import { InstancedMesh, Matrix4, Mesh, Object3D } from 'three';
 import type { Seat, SeatState } from '../api/types';
 import { ASSETS } from './assets';
 import { BOOTH, STATIONS, type Station } from './layout';
@@ -71,10 +71,13 @@ function Markings({ station, state, hot, face }: { station: Station; state: Seat
       </mesh>
       {/* a number tab standing on the divider, readable from the door */}
       <group position={[station.side * 0.641, 1.32, 0.24]} rotation-y={-station.side * (Math.PI / 2)}>
-        <mesh>
-          <planeGeometry args={[0.2, 0.16]} />
-          <meshBasicMaterial map={tabNumber(station.seat)} toneMapped={false} side={DoubleSide} />
-        </mesh>
+        {/* printed on both sides: one sheet seen from behind would read backwards */}
+        {[0, Math.PI].map((turn) => (
+          <mesh key={turn} rotation-y={turn}>
+            <planeGeometry args={[0.2, 0.16]} />
+            <meshBasicMaterial map={tabNumber(station.seat)} toneMapped={false} />
+          </mesh>
+        ))}
       </group>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0.66]}>
         <ringGeometry args={[hot ? 0.36 : 0.39, 0.45, 48]} />

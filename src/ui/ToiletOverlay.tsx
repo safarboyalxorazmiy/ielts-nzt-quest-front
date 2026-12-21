@@ -8,7 +8,7 @@ export function ToiletOverlay({ touch }: { touch: boolean }) {
   const needWash = useToilet((s) => s.needWash);
   const said = useRef(false);
   useEffect(() => {
-    if (needWash && !said.current) useRoom.getState().say('Wash your hands at a basin on the right.');
+    if (needWash && !said.current) useRoom.getState().say('Now wash your hands at one of the basins.');
     if (!needWash && said.current) useRoom.getState().say('Hands washed. Back to the exam!');
     said.current = needWash;
   }, [needWash]);

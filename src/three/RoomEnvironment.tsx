@@ -24,7 +24,7 @@ function Reflections() {
     const pmrem = new PMREMGenerator(gl);
     const target = pmrem.fromScene(new Studio(), 0.04);
     scene.environment = target.texture;
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = 0.34;
     return () => {
       scene.environment = null;
       target.dispose();
@@ -73,7 +73,7 @@ function Curtain({ x, z, width }: { x: number; z: number; width: number }) {
   );
 }
 
-export function RoomEnvironment() {
+export function RoomEnvironment({ touch }: { touch: boolean }) {
   const tiles = useMemo(() => {
     const t = floorTiles();
     t.repeat.set(W / 1.2, D / 1.2);
@@ -84,10 +84,10 @@ export function RoomEnvironment() {
   return (
     <group>
       <Reflections />
-      <hemisphereLight args={['#eaf2ff', '#8a8a90', 0.55]} />
+      <hemisphereLight args={['#eaf2ff', '#77767a', 0.4]} />
       <directionalLight
         position={[1.2, 7, 2]}
-        intensity={1.25}
+        intensity={1.45}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -100,7 +100,7 @@ export function RoomEnvironment() {
 
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, MID]} receiveShadow>
         <planeGeometry args={[W, D]} />
-        <meshStandardMaterial map={tiles} roughness={0.22} metalness={0.05} />
+        <meshStandardMaterial map={tiles} color="#c4c3c0" roughness={0.22} metalness={0.05} />
       </mesh>
       <mesh rotation-x={Math.PI / 2} position={[0, H, MID]}>
         <planeGeometry args={[W, D]} />
@@ -145,7 +145,7 @@ export function RoomEnvironment() {
       {/* the near wall, with the door to the hall and the speaking room beyond */}
       <WallWithDoor door={DOORS[0]} x0={-ROOM.halfWidth} x1={ROOM.halfWidth} height={H} />
       <Hall />
-      <Restroom />
+      <Restroom touch={touch} />
       <Suspense fallback={null}><SpeakingRoom /></Suspense>
 
       <Curtain x={-3.4} z={ROOM.front - 0.08} width={1.6} />

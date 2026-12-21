@@ -8,7 +8,6 @@ import type { Spot } from '../exam/store';
 import { BASINS, COOLER, DOORS, nearStation, pickStation, REST, SPEAK_CHAIR, STALLS, walk } from './layout';
 import { useToilet, VISITOR_STALLS, washing } from './toilet';
 import { walkers } from './Invigilator';
-import { handCue } from './Hands';
 import { pose } from './pose';
 import { sfx } from './sound';
 import { useWater } from './water';
@@ -166,12 +165,18 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (!spot && DOORS[0].open && cooler.d < 1.5 && cooler.dot > 0.55) spot = 'cooler';
       const aim: { stall: number | null; basin: number | null } = { stall: null, basin: null };
       if (!spot && pose.z > REST.z0) {
+        // Of the cubicles and basins within reach, the one looked at most directly; not one somebody else is using.
+        let best = 0.6;
         for (const i of VISITOR_STALLS) {
           const st = STALLS[i], at = facing(st.x, st.front);
           const taken = [...walkers].some((w) => Math.abs(w.x - st.x) < st.width / 2 && w.z > st.front - 0.3);
-          if (!spot && !taken && at.d < 1.4 && at.dot > 0.6) { spot = 'stall'; aim.stall = i; }
+          if (!taken && at.d < 1.4 && at.dot > best) { best = at.dot; spot = 'stall'; aim.stall = i; }
         }
-        BASINS.forEach((b, i) => { const at = facing(b.x, b.z); if (!spot && at.d < 1.2 && at.dot > 0.6) { spot = 'basin'; aim.basin = i; } });
+        BASINS.forEach((b, i) => {
+          const at = facing(b.x, b.z);
+          const taken = [...walkers].some((w) => Math.abs(w.z - b.z) < 0.4 && Math.abs(w.x - b.x) < 0.9);
+          if (!taken && at.d < 1.2 && at.dot > best) { best = at.dot; spot = 'basin'; aim.basin = i; aim.stall = null; }
+        });
       }
       loo.aim = aim;
     }
@@ -181,7 +186,6 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (s === 'stall') { if (loo.aim.stall !== null) loo.use(loo.aim.stall); return; }
       if (s === 'basin') { if (loo.aim.basin !== null) loo.wash(loo.aim.basin); return; }
       sfx.click();
-      if (s === 'door0' || s === 'door1') handCue.push = performance.now();
       if (s === 'chair') useRoom.getState().enterBooth(); else useRoom.getState().openDoor(s === 'door0' ? 0 : 1);
     };
     if (over !== hovered) { useRoom.setState({ hovered: over }); const s = over && useRoom.getState().room?.seats[over - 1]; if (s && (s.state === 'available' || s.state === 'mine')) sfx.hover(); }

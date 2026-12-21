@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { signInWindow, useSession } from './auth/session';
 import ExamCenter from './ExamCenter';
 import { useRoom } from './exam/store';
+import { IntroScreen } from './ui/IntroScreen';
 import './styles.css';
 
 function App() {
@@ -17,7 +18,7 @@ function Room() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (state === 'out') useRoom.getState().reset(); }, [state]);
   // No login wall: the room opens for everyone, and signing in is asked for when a station is chosen.
-  if (state === 'checking') return <main className="gate"><p className="quiet">Loading…</p></main>;
+  if (state === 'checking') return <main className="center"><IntroScreen done={false} onEnter={() => undefined} /></main>;
   return <ExamCenter />;
 }
 

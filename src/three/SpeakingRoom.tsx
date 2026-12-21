@@ -7,6 +7,8 @@ import { useRoom, type SpeakReview } from '../exam/store';
 import { pose } from './pose';
 import { CanvasTexture, Object3D, SRGBColorSpace } from 'three';
 import { ASSETS } from './assets';
+import { M } from './finishes';
+import { Box, Corners, FLAT, Sheet, Skirting } from './shapes';
 import { HumanAvatar } from './HumanAvatar';
 import { Prop } from './Prop';
 import { SPEAK, SPEAK_CANDIDATE, SPEAK_DESK, SPEAK_EXAMINER } from './layout';
@@ -95,10 +97,16 @@ export function SpeakingRoom() {
 
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[CX, 0.002, CZ]} receiveShadow>
-        <planeGeometry args={[W, D]} />
-        <meshStandardMaterial color="#b89d78" roughness={0.55} />
-      </mesh>
+      <Box at={[CX, -0.048, CZ]} size={[W, 0.1, D]} mat={M.oak} u={1.2} />
+      <Corners x0={SPEAK.x0 + 0.1} x1={SPEAK.x1 - 0.1} z0={SPEAK.z0} z1={SPEAK.z1 - 0.1} />
+      {[SPEAK.x0 + 0.11, SPEAK.x1 - 0.11].map((x) => <Skirting key={x} at={[x, CZ]} len={D} alongX={false} />)}
+      {/* a rug under the desk, and soft shade under the desk and chairs */}
+      <Box at={[SPEAK_DESK.x, 0.008, SPEAK_DESK.z]} size={[2.9, 0.012, 3.1]} mat={M.fabric} />
+      <Sheet at={[SPEAK_DESK.x, 0.017, SPEAK_DESK.z]} size={[2.3, 2.8]} mat={M.contact} turn={FLAT} />
+      {/* the wall behind the examiner: walnut battens with light grazing down them */}
+      <Box at={[CX, H / 2, SPEAK.z1 - 0.115]} size={[W - 0.2, H, 0.03]} mat={M.slats} u={0.6} />
+      <Box at={[CX, H - 0.012, SPEAK.z1 - 0.2]} size={[W - 0.3, 0.02, 0.05]} mat={M.warm} />
+      <Sheet at={[CX, H - 0.6, SPEAK.z1 - 0.134]} size={[W - 0.2, 1.2]} mat={M.glow} turn={[Math.PI, 0, 0]} />
       <mesh rotation-x={Math.PI / 2} position={[CX, H, CZ]}>
         <planeGeometry args={[W, D]} />
         <meshStandardMaterial color="#efece6" roughness={0.95} emissive="#6c6c6a" />
@@ -132,7 +140,7 @@ export function SpeakingRoom() {
       </Suspense>
 
       {/* the wall screen behind the examiner, where the review goes up (above the examiner's head from the candidate's chair) */}
-      <group position={[SPEAK_DESK.x, 1.78, SPEAK.z1 - 0.13]} rotation-y={Math.PI}>
+      <group position={[SPEAK_DESK.x, 1.78, SPEAK.z1 - 0.2]} rotation-y={Math.PI}>
         <mesh position={[0, 0, -0.03]}><boxGeometry args={[1.68, 0.98, 0.05]} /><meshStandardMaterial color="#15171b" roughness={0.4} /></mesh>
         <mesh><planeGeometry args={[1.6, 0.9]} /><meshBasicMaterial map={tv} toneMapped={false} /></mesh>
       </group>
@@ -142,7 +150,7 @@ export function SpeakingRoom() {
         <planeGeometry args={[0.6, 0.82]} /><meshBasicMaterial map={art} toneMapped={false} />
       </mesh>
       <Suspense fallback={null}>
-        <Prop url={ASSETS.wallClock} position={[SPEAK_DESK.x + 1.55, 2.15, SPEAK.z1 - 0.1]} rotationY={Math.PI} height={0.36} />
+        <Prop url={ASSETS.wallClock} position={[SPEAK_DESK.x + 1.55, 2.15, SPEAK.z1 - 0.15]} rotationY={Math.PI} height={0.36} />
         <Prop url={ASSETS.plant} position={[SPEAK.x0 + 0.45, 0, SPEAK.z1 - 0.5]} height={1.35} />
         <Prop url={ASSETS.plant} position={[SPEAK.x1 - 0.45, 0, SPEAK.z0 + 0.5]} height={1.1} />
       </Suspense>

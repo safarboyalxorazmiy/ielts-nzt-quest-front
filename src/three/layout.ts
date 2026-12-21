@@ -50,26 +50,46 @@ export const SPEAK = { x0: 7.8, x1: 13.2, z0: HALL.z1 + WALL, z1: HALL.z1 + WALL
 export const DOORS: Door[] = ((globalThis as unknown as { __nztDoors?: Door[] }).__nztDoors ??= [
   { x: 0, z: ROOM.front, width: 1.1, height: 2.2, open: false },   // main room → hall
   { x: 10.5, z: HALL.z1, width: 1.0, height: 2.15, open: false },  // hall → speaking room, at the hall's far end
-  { x: 1.6, z: HALL.z1, width: 1.0, height: 2.15, open: true },    // hall → men's restroom: never locked, it swings open for whoever comes near
-  { x: 5.4, z: HALL.z1, width: 1.0, height: 2.15, open: true },    // hall → women's restroom
+  { x: 1.6, z: HALL.z1, width: 1.2, height: 2.25, open: true },    // hall → restroom lobby: the only restroom door in the hall. Never locked: it swings open for whoever comes near
+  { x: 0.35, z: HALL.z1 + WALL + 2.8, width: 1.0, height: 2.25, open: true },   // lobby → men's
+  { x: 2.85, z: HALL.z1 + WALL + 2.8, width: 1.0, height: 2.25, open: true },   // lobby → women's
 ]);
-/** Two restrooms, men's and women's, side by side through two doors in the hall's far wall (left of the armchairs and
- *  between them; the speaking room is further right). Each has three cubicles along its back wall, every cubicle with
- *  its own door, and three washbasins under a mirror on its left-hand wall. */
-export const REST = { z0: HALL.z1 + WALL, z1: HALL.z1 + WALL + 4.2, height: 2.8 };
-export interface Restroom { name: 'Men' | 'Women'; x0: number; x1: number; door: number }
+/** The restrooms: one door in the hall's far wall opens into a lobby, and inside it two doors lead on to the men's (left)
+ *  and the women's (right). The two rooms mirror each other: `side` is the wall (-1 left, 1 right) the washbasins are on, the
+ *  one furthest from the room's door. Each has four full-height cubicles along its back wall. */
+export const LOBBY = { x0: -0.9, x1: 4.1, z0: HALL.z1 + WALL, z1: DOORS[3].z, height: 2.8, door: 2 };
+export const REST = { z0: LOBBY.z1 + WALL, z1: LOBBY.z1 + WALL + 6, height: 3 };
+export interface Restroom { name: 'Men' | 'Women'; x0: number; x1: number; door: number; side: -1 | 1 }
 export const RESTROOMS: Restroom[] = [
-  { name: 'Men', x0: HALL.x0, x1: 2.5, door: 2 },
-  { name: 'Women', x0: 2.8, x1: 6.3, door: 3 },
+  { name: 'Men', x0: -4.3, x1: 1.45, door: 3, side: -1 },
+  { name: 'Women', x0: 1.75, x1: 7.5, door: 4, side: 1 },
 ];
-const STALL_W = 1.0, STALL_D = 1.45;
-export const STALLS = RESTROOMS.flatMap((r, room) => Array.from({ length: 3 }, (_, i) => ({ room, x: r.x1 - STALL_W / 2 - i * STALL_W, front: REST.z1 - STALL_D, width: STALL_W })));
-export const STALL_BLOCKS: Box[] = RESTROOMS.map((r) => ({ minX: r.x1 - 3 * STALL_W, maxX: r.x1, minZ: REST.z1 - STALL_D, maxZ: REST.z1 }));
-/** Two urinals with a divider between them on the men's right-hand wall, between the door and the cubicles. */
-export const URINALS = [10.25, 10.95].map((z) => ({ x: 2.5, z }));
-export const URINAL_BLOCK: Box = { minX: 2.18, maxX: 2.5, minZ: 9.9, maxZ: 11.3 };
-export const COUNTERS: Box[] = RESTROOMS.map((r) => ({ minX: r.x0, maxX: r.x0 + 0.56, minZ: 9.6, maxZ: 11.75 }));
-export const BASINS = RESTROOMS.flatMap((r, room) => [10.0, 10.65, 11.3].map((z) => ({ room, x: r.x0 + 0.28, z })));
+export const STALLS_EACH = 4;
+const STALL_W = (RESTROOMS[0].x1 - RESTROOMS[0].x0) / STALLS_EACH, STALL_D = 1.8;
+/** Counted from the room's door outwards: 0–3 are the men's, 4–7 the women's. */
+export const STALLS = RESTROOMS.flatMap((r, room) => Array.from({ length: STALLS_EACH }, (_, i) => ({
+  room, x: (r.side === -1 ? r.x1 : r.x0) + r.side * STALL_W * (i + 0.5), front: REST.z1 - STALL_D, width: STALL_W,
+})));
+export const STALL_BLOCKS: Box[] = RESTROOMS.map((r) => ({ minX: r.x0, maxX: r.x1, minZ: REST.z1 - STALL_D, maxZ: REST.z1 }));
+/** A box standing `depth` out from a room's wall: the basins' wall, or (`far` false) the wall by the door. */
+const against = (r: Restroom, basinWall: boolean, depth: number, minZ: number, maxZ: number): Box => {
+  const left = basinWall === (r.side === -1);
+  return { minX: left ? r.x0 : r.x1 - depth, maxX: left ? r.x0 + depth : r.x1, minZ, maxZ };
+};
+export const COUNTER_DEPTH = 0.6;
+export const COUNTERS: Box[] = RESTROOMS.map((r) => against(r, true, COUNTER_DEPTH, REST.z0 + 0.55, REST.z0 + 3.75));
+export const BASINS = RESTROOMS.flatMap((r, room) => [0, 1, 2, 3].map((i) => ({
+  room, side: r.side, x: r.side === -1 ? r.x0 + 0.3 : r.x1 - 0.3, z: COUNTERS[room].minZ + 0.4 + i * 0.8,
+})));
+/** On the wall by the door: three urinals with dividers in the men's, a long upholstered bench in the women's. */
+export const URINALS = [1.75, 2.6, 3.45].map((z) => ({ x: RESTROOMS[0].x1, z: REST.z0 + z }));
+export const URINAL_BLOCK: Box = against(RESTROOMS[0], false, 0.45, REST.z0 + 1.3, REST.z0 + 3.9);
+export const POWDER_BENCH: Box = against(RESTROOMS[1], false, 0.5, REST.z0 + 1.6, REST.z0 + 3.6);
+/** The lobby's bench on its left-hand wall and the planter opposite. */
+export const LOBBY_BENCH: Box = { minX: LOBBY.x0, maxX: LOBBY.x0 + 0.5, minZ: LOBBY.z0 + 0.5, maxZ: LOBBY.z0 + 2.2 };
+export const LOBBY_PLANTER: Box = { minX: LOBBY.x1 - 0.42, maxX: LOBBY.x1, minZ: LOBBY.z0 + 0.6, maxZ: LOBBY.z0 + 2.1 };
+/** Tower units (towels, bin) and a plant on each room's near wall, away from the door. */
+export const TOWERS: Box[] = RESTROOMS.map((r) => { const x = (r.x0 + r.x1) / 2 + r.side * 0.75; return { minX: x - 0.62, maxX: x + 0.62, minZ: REST.z0, maxZ: REST.z0 + 0.26 }; });
 /** Two pairs of armchairs to wait in, against the hall's far wall. */
 export const BENCHES: Box[] = [3.2, 6.8].map((x) => ({ minX: x, maxX: x + 1.7, minZ: HALL.z1 - 0.85, maxZ: HALL.z1 }));
 /** The water cooler at the hall's end. */
@@ -102,12 +122,16 @@ export const OBSTACLES: Box[] = [
   ...STALL_BLOCKS,
   ...COUNTERS,
   URINAL_BLOCK,
+  POWDER_BENCH,
+  LOBBY_BENCH,
+  LOBBY_PLANTER,
+  ...TOWERS,
   { minX: TREE.x - TREE.radius, maxX: TREE.x + TREE.radius, minZ: TREE.z - TREE.radius, maxZ: TREE.z + TREE.radius },
   ...STATIONS.map(footprint),
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),
 ];
 
-/** Inside the main room, the hall or the speaking room, or passing through an open door between them. */
+/** Inside the main room, the hall, the restrooms or the speaking room, or passing through an open door between them. */
 const inside = (x: number, z: number) => {
   const r = PLAYER_RADIUS;
   const [toHall, toRoom] = DOORS;
@@ -115,7 +139,9 @@ const inside = (x: number, z: number) => {
   const main = Math.abs(x) <= ROOM.halfWidth - r && z <= ROOM.front - r && z >= ROOM.back + r + 0.2;
   const hall = toHall.open && x >= HALL.x0 + r && x <= HALL.x1 - r && z >= HALL.z0 + r && z <= HALL.z1 - r;
   const room = toRoom.open && x >= SPEAK.x0 + r && x <= SPEAK.x1 - r && z >= SPEAK.z0 + r && z <= SPEAK.z1 - r;
-  const rest = toHall.open && RESTROOMS.some((m) => (x >= m.x0 + r && x <= m.x1 - r && z >= REST.z0 + r && z <= REST.z1 - r) || doorway(DOORS[m.door]));
+  const lobby = x >= LOBBY.x0 + r && x <= LOBBY.x1 - r && z >= LOBBY.z0 + r && z <= LOBBY.z1 - r;
+  const rest = toHall.open && (lobby || doorway(DOORS[LOBBY.door])
+    || RESTROOMS.some((m) => (x >= m.x0 + r && x <= m.x1 - r && z >= REST.z0 + r && z <= REST.z1 - r) || doorway(DOORS[m.door])));
   return main || hall || room || rest || doorway(toHall) || doorway(toRoom);
 };
 

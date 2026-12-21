@@ -8,6 +8,8 @@ import { ASSETS } from './assets';
 import { Prop } from './Prop';
 import { WallWithDoor } from './Doors';
 import { BENCHES, COOLER, DOORS, HALL, ROOM, SPEAK } from './layout';
+import { M } from './finishes';
+import { Box, Corners, Sheet, Skirting } from './shapes';
 import { useWater } from './water';
 
 const W = HALL.x1 - HALL.x0, D = HALL.z1 - HALL.z0, CX = (HALL.x0 + HALL.x1) / 2, CZ = (HALL.z0 + HALL.z1) / 2, H = HALL.height;
@@ -92,10 +94,21 @@ export function Hall() {
   const wall = <meshStandardMaterial color="#e6e1d6" roughness={0.95} />;
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[CX, 0.001, CZ]} receiveShadow>
-        <planeGeometry args={[W, D]} /><meshStandardMaterial color="#cfc8bb" roughness={0.6} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[CX + 0.4, 0.004, CZ - 0.2]}>
+      <Box at={[CX, -0.046, CZ]} size={[W, 0.1, D]} mat={M.oak} u={1.2} />
+      <Corners x0={HALL.x0} x1={HALL.x1} z0={HALL.z0} z1={HALL.z1} />
+      {/* skirting, broken at the doors */}
+      {[[HALL.x0, DOORS[0].x - 0.6], [DOORS[0].x + 0.6, HALL.x1]].map(([a, b]) => <Skirting key={a} at={[(a + b) / 2, HALL.z0 + 0.01]} len={b - a} alongX />)}
+      {[[HALL.x0, DOORS[2].x - 0.62], [DOORS[2].x + 0.62, DOORS[1].x - 0.56], [DOORS[1].x + 0.56, HALL.x1]].map(([a, b]) => <Skirting key={a} at={[(a + b) / 2, HALL.z1 - 0.01]} len={b - a} alongX />)}
+      {/* walnut battens behind the armchairs, lit from above */}
+      {BENCHES.map((b) => { const x = (b.minX + b.maxX) / 2, w = b.maxX - b.minX + 0.5; return (
+        <group key={b.minX} position={[x, 0, HALL.z1]}>
+          <Box at={[0, 1.2, -0.02]} size={[w, 2.2, 0.04]} mat={M.slats} u={0.6} />
+          <Box at={[0, 2.32, -0.03]} size={[w, 0.03, 0.06]} mat={M.black} />
+          <Box at={[0, 2.3, -0.052]} size={[w - 0.06, 0.012, 0.012]} mat={M.warm} />
+          <Sheet at={[0, 1.8, -0.044]} size={[w, 1]} mat={M.glow} turn={[Math.PI, 0, 0]} />
+        </group>
+      ); })}
+      <mesh rotation-x={-Math.PI / 2} position={[CX + 0.4, 0.014, CZ - 0.2]}>
         <planeGeometry args={[W - 2.2, 0.9]} /><meshStandardMaterial color="#7a2f34" roughness={1} />
       </mesh>
       <mesh rotation-x={Math.PI / 2} position={[CX, H, CZ]}>
@@ -130,7 +143,7 @@ export function Hall() {
       <WaterCooler x={(COOLER.minX + COOLER.maxX) / 2} z={(COOLER.minZ + COOLER.maxZ) / 2} />
 
       {/* the far wall, with the door into the speaking room near the end */}
-      <WallWithDoor door={DOORS[1]} also={[DOORS[2], DOORS[3]]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
+      <WallWithDoor door={DOORS[1]} also={[DOORS[2]]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
     </group>
   );
 }

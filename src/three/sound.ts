@@ -25,6 +25,16 @@ export function onSound(fn: (s: Setting) => void): () => void {
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let echo: GainNode | null = null;
+
+/** The ring of a hard-walled room: a second of noise dying away. */
+function tiledRoom(c: AudioContext): AudioBuffer {
+  const b = c.createBuffer(2, Math.floor(c.sampleRate * 1.1), c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; }
+  return b;
+}
+/** How much every sound rings: 0 in the carpeted rooms, about 0.35 between stone walls. */
+export function setEcho(amount: number): void { if (echo && ctx) echo.gain.setTargetAtTime(amount, ctx.currentTime, 0.15); }
 const buffers = new Map<string, AudioBuffer>();
 const inflight = new Map<string, Promise<AudioBuffer | null>>();
 const lastPlayed = new Map<string, number>();
@@ -38,6 +48,9 @@ function ac(): AudioContext | null {
     master = ctx.createGain();
     master.gain.value = setting.muted ? 0 : setting.volume;
     master.connect(ctx.destination);
+    echo = ctx.createGain(); echo.gain.value = 0;
+    const hard = ctx.createConvolver(); hard.buffer = tiledRoom(ctx);
+    master.connect(echo); echo.connect(hard); hard.connect(ctx.destination);
   }
   return ctx;
 }

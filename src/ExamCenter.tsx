@@ -1,5 +1,4 @@
 /** The signed-in page: the room (3D, or a plan of it) and the panels over it. */
-import { useProgress } from '@react-three/drei';
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MAIN_URL } from './api/client';
 import { signInWithNzt, useSession } from './auth/session';
@@ -47,21 +46,6 @@ class Fallback extends Component<{ onError(): void; children: ReactNode }, { fai
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch() { this.props.onError(); }
   render() { return this.state.failed ? null : this.props.children; }
-}
-
-function Loading() {
-  const progress = useProgress((s) => s.progress);
-  return (
-    <div className="loading" role="status">
-      <p>Opening the examination room</p>
-      <progress max={100} value={progress} />
-      <ul className="howto">
-        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &mdash; move around</li>
-        <li><b>Mouse</b> &mdash; look (click to capture, <kbd>Esc</kbd> to release)</li>
-        <li>Put the <b>crosshair</b> on a free station, then click or <kbd>E</kbd> to sit</li>
-      </ul>
-    </div>
-  );
 }
 
 const stored = () => { try { return localStorage.getItem(SEEN); } catch { return null; } };
@@ -180,13 +164,13 @@ export default function ExamCenter() {
   useEffect(() => { if (entered && ready) sfx.doorOpen(); }, [entered, ready]);
   return (
     <main className={three ? 'center' : 'center flat'}>
-      {!entered && <IntroScreen onEnter={() => { setEntered(true); capturePointer(); }} />}
+      {!entered && <IntroScreen done={!three || ready} onEnter={() => { setEntered(true); capturePointer(); }} />}
       {three ? (
         <Fallback onError={onLost}>
           <Suspense fallback={null}>
             <ExamRoom key={retries} tier={tier} paused={modal} touch={touch} onReady={onReady} onLost={onLost} />
           </Suspense>
-          {!ready && entered && <Loading />}
+          {!ready && entered && <IntroScreen auto done={false} onEnter={() => undefined} />}
           {touch && !modal && <MobileControls />}
         </Fallback>
       ) : (
@@ -198,10 +182,10 @@ export default function ExamCenter() {
       {fade && <div className="fade-overlay" aria-hidden />}
       {three && <SpeakingExam />}
       {three && (phase === 'seated' || phase === 'inExam') && <div className="standhint">{touch ? <button onClick={() => void useRoom.getState().stand()}><Icon name="up" /> Stand up</button> : <><kbd>Esc</kbd> Stand up</>}</div>}
-            <ExaminationHUD
+      {entered && <ExaminationHUD
         touch={touch} three={three} canThree={canThree && !broken}
         onSeats={() => setPlan(true)} onHelp={() => setHelp(true)} onView={() => { setReady(false); setFlat((f) => !f); }}
-      />
+      />}
       {!three && <ExamStartInterface />}
       {plan && (
         <div className="modal" role="dialog" aria-modal="true" aria-label="Seat plan">

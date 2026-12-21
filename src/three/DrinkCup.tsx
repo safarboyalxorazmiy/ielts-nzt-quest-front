@@ -1,4 +1,4 @@
-/** The paper cup in the visitor's hand while they drink at the cooler: it comes up into view, tips towards them as the
+/** The paper cup while the visitor drinks at the cooler: it comes up into view, tips towards them as the
  *  head tilts back a little, and goes down again. Drawn after the camera is placed, so it moves with the view. */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
@@ -9,8 +9,8 @@ import { SIP_SECONDS, useWater } from './water';
 const smooth = (t: number) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
 /** Where the cup is in the view, `t` from 0 to 1 through the drink: its place in front of the eye, its turn, and how
- *  far it is tipped. The visitor's right hand holds it there (see Hands). */
-export function cupLocal(t: number) {
+ *  far it is tipped. */
+function cupLocal(t: number) {
   const up = Math.min(smooth(t / 0.22), smooth((1 - t) / 0.18));
   const tip = Math.min(smooth((t - 0.25) / 0.18), smooth((0.82 - t) / 0.14));
   return {
@@ -39,10 +39,13 @@ export function DrinkCup() {
     c.rotation.set(...rot);
     if (water.current) water.current.visible = t < 0.62;
   }, 0);
-  // Drawn with the hands, after everything else and over a cleared depth buffer (see Hands), so the fingers wrap round it.
-  useLayoutEffect(() => { holder.current?.traverse((o) => { if ((o as Mesh).isMesh) { const m = o as Mesh; m.renderOrder = 1001; (m.material as Material).transparent = true; } }); }, []);
+  // Drawn after everything else and over a cleared depth buffer, so a wall the visitor stands close to never cuts through it.
+  useLayoutEffect(() => { holder.current?.traverse((o) => { if ((o as Mesh).isMesh) { const m = o as Mesh; m.renderOrder = m.userData.clear ? 1000 : 1001; (m.material as Material).transparent = true; } }); }, []);
   return (
     <group ref={holder} visible={false}>
+      <mesh position={[0, 0, -0.2]} frustumCulled={false} userData={{ clear: true }} onBeforeRender={(gl) => gl.clearDepth()}>
+        <planeGeometry args={[0.001, 0.001]} /><meshBasicMaterial opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
       <group ref={cup}>
         <mesh><cylinderGeometry args={[0.032, 0.024, 0.08, 24, 1, true]} /><meshStandardMaterial color="#f4f2ec" roughness={0.8} side={DoubleSide} /></mesh>
         <mesh position={[0, 0.012, 0]}><cylinderGeometry args={[0.0305, 0.0275, 0.018, 24, 1, true]} /><meshStandardMaterial color="#c4141d" roughness={0.7} /></mesh>

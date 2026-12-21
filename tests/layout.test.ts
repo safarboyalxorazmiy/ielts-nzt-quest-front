@@ -83,40 +83,60 @@ describe('pointing', () => {
 });
 
 describe('the restrooms and the water cooler', async () => {
-  const { DOORS, HALL, REST, RESTROOMS, STALLS, STALL_BLOCKS } = await import('../src/three/layout');
+  const { BASINS, COUNTERS, DOORS, HALL, LOBBY, REST, RESTROOMS, SPEAK, STALLS, STALL_BLOCKS } = await import('../src/three/layout');
   const { afterCup, drained, EMPTY_AFTER, CUP } = await import('../src/three/water');
   const { keys, VISITOR_STALLS } = await import('../src/three/toilet');
 
-  it('has a men\'s and a women\'s restroom, each walked into from the hall through its own door, but not into a cubicle', () => {
-    const was = DOORS[0].open;
-    DOORS[0].open = true;
+  const opened = (check: () => void) => { const was = DOORS[0].open; DOORS[0].open = true; try { check(); } finally { DOORS[0].open = was; } };
+
+  it('has one restroom door in the hall, opening into a lobby', () => opened(() => {
+    const rooms = RESTROOMS.map((r) => r.door);
+    expect(DOORS.map((d, i) => ({ d, i })).filter(({ d, i }) => d.z === HALL.z1 && i !== 1).map(({ i }) => i)).toEqual([LOBBY.door]);
+    for (const i of rooms) expect(DOORS[i].z).toBe(LOBBY.z1);
+    const p = run({ x: DOORS[LOBBY.door].x, z: HALL.z1 - 0.6 }, 0, 1.5, 3);
+    expect(p.z).toBeGreaterThan(LOBBY.z0 + 1);
+    expect(p.z).toBeLessThan(LOBBY.z1);       // the wall between the two doors stops anyone going straight on
+    expect(run({ x: 5.4, z: HALL.z1 - 0.6 }, 0, 2, 2).z).toBeLessThan(HALL.z1);   // where the women's door used to be
+  }));
+
+  it('leads from the lobby through a men\'s and a women\'s door, up to the cubicles but not into them', () => opened(() => {
     expect(RESTROOMS.map((r) => r.name)).toEqual(['Men', 'Women']);
     RESTROOMS.forEach((r, i) => {
       const d = DOORS[r.door];
-      const through = run({ x: d.x, z: HALL.z1 - 0.6 }, 0, 1.5, 2);
+      const through = run({ x: d.x, z: LOBBY.z1 - 0.6 }, 0, 1.5, 1.5);
       expect(through.z).toBeGreaterThan(REST.z0 + 0.5);
       expect(through.x).toBeGreaterThan(r.x0);
       expect(through.x).toBeLessThan(r.x1);
-      const atStall = run(through, 0, 2, 3);
-      expect(atStall.z).toBeLessThanOrEqual(STALL_BLOCKS[i].minZ - PLAYER_RADIUS + 1e-6);
+      expect(run(through, 0, 2, 4).z).toBeCloseTo(STALL_BLOCKS[i].minZ - PLAYER_RADIUS, 1);
+      // and no way from one into the other
+      expect(run({ x: d.x, z: REST.z0 + 3 }, r.side * -3, 0, 4).x).toBeGreaterThan(r.x0);
+      expect(run({ x: d.x, z: REST.z0 + 3 }, r.side * -3, 0, 4).x).toBeLessThan(r.x1);
     });
-    const beside = run({ x: 3.6, z: HALL.z1 - 0.95 }, 0, 2, 2);   // the wall between the doors (in front of the armchairs is blocked anyway)
-    expect(beside.z).toBeLessThan(HALL.z1);
-    DOORS[0].open = was;
+  }));
+
+  it('keeps the rooms clear of each other and of the speaking room', () => {
+    expect(RESTROOMS[0].x1).toBeLessThan(RESTROOMS[1].x0);
+    expect(RESTROOMS[1].x1).toBeLessThan(SPEAK.x0);
+    for (const r of RESTROOMS) expect((r.x1 - r.x0) * (REST.z1 - REST.z0)).toBeGreaterThan(30);   // square metres: 14.7 before
   });
 
-  it('gives each restroom three cubicles inside its walls, and the visitor one near each door', () => {
+  it('gives each restroom four cubicles and four basins inside its walls, and the visitor the two cubicles nearest the door', () => {
     RESTROOMS.forEach((r, i) => {
       const mine = STALLS.filter((s) => s.room === i);
-      expect(mine).toHaveLength(3);
+      expect(mine).toHaveLength(4);
       for (const s of mine) { expect(s.x - s.width / 2).toBeGreaterThanOrEqual(r.x0 - 1e-9); expect(s.x + s.width / 2).toBeLessThanOrEqual(r.x1 + 1e-9); }
+      const basins = BASINS.filter((b) => b.room === i);
+      expect(basins).toHaveLength(4);
+      for (const b of basins) expect(inside([b.x, 0, b.z], COUNTERS[i])).toBe(true);
+      const byDoor = mine.map((s) => STALLS.indexOf(s)).sort((a, b) => Math.abs(STALLS[a].x - DOORS[r.door].x) - Math.abs(STALLS[b].x - DOORS[r.door].x));
+      expect(VISITOR_STALLS.filter((v) => STALLS[v].room === i).sort()).toEqual(byDoor.slice(0, 2).sort());
     });
-    expect(VISITOR_STALLS.map((i) => STALLS[i].room)).toEqual([0, 1]);
     for (const i of VISITOR_STALLS) {
       const k = keys(i);
       expect(k.seated.z).toBeGreaterThan(STALLS[i].front);
+      expect(k.seated.z).toBeLessThan(REST.z1);
       expect(k.seated.y).toBeLessThan(k.inside.y);
-      expect(k.out.z).toBeLessThan(STALLS[i].front);
+      expect(OBSTACLES.some((o) => inside([k.out.x, 0, k.out.z], o))).toBe(false);
     }
   });
 

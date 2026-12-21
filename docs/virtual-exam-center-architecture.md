@@ -66,3 +66,11 @@ No WebGL2, or the WebGL context is lost, or an error is thrown while drawing: th
 * Polling gives a station-state delay of up to 4 s. A "taken" station is always caught by the server at reserve time.
 * A phone that puts the tab to sleep stops heartbeating; its station is released 15 minutes later (the test itself stays open).
 * The frame rate (60 FPS target) has been checked only in a software renderer in CI-like conditions; see `VIRTUAL_EXAM_CENTER_PROGRESS.md`.
+
+## Restrooms
+
+The hall has one restroom door. It opens into a lobby (`LOBBY` in `layout.ts`), where two doors lead to the men's and the women's (`RESTROOMS`), which mirror each other. `Restroom.tsx` draws them from the shared materials in `finishes.ts` and the shapes in `shapes.tsx`.
+
+* Nothing past the hall is drawn while its door is shut (`rest.shown`), and only the restroom the visitor is in once they are inside.
+* `Mirror.tsx` renders the scene a second time, only for the room the visitor stands in. The visitor's body is on `MIRROR_LAYER` (mirrors only); in their own view they have no arms or hands.
+* The number of lamps never changes: adding or hiding one makes three.js rebuild every material.
