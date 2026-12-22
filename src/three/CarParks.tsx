@@ -4,10 +4,10 @@ import { BoxGeometry, type BufferGeometry, type Material, MeshStandardMaterial, 
 import { street, under } from './cityLook';
 import { M } from './finishes';
 import { Many } from './Garden';
-import { FRONT_DOOR, GROUND } from './layout';
+import { GROUND } from './layout';
 import { BAY, BAYS, type Lot, LOTS, SIGNS } from './parking';
 import { asphalt } from './photo';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 import { Box, type P3, Sheet } from './shapes';
 import { parkingSign } from './shopSigns';
 import { Zone } from './stage';
@@ -34,5 +34,5 @@ function Yard({ lot, n, ground, paint }: { lot: Lot; n: number; ground: BufferGe
 }
 export function CarParks({ paint, lay }: { paint: Material; lay(lot: Lot, y: number): BufferGeometry }) {
   const grounds = useMemo(() => LOTS.map((l) => lay(l, Y)), [lay]);
-  return <>{LOTS.map((l, n) => <Zone key={l.of.name} seen={() => pose.level === 0 && Math.hypot(pose.x - FRONT_DOOR.x - l.of.dx, pose.z - FRONT_DOOR.z - l.of.dz) < 260}><Yard lot={l} n={n} ground={grounds[n]} paint={paint} /></Zone>)}</>;
+  return <>{LOTS.map((l, n) => <Zone key={l.of?.name ?? 'main'} seen={() => pose.level === 0 && Math.hypot(abroad.x - l.way.x0, abroad.z - l.z0) < 260}><Yard lot={l} n={n} ground={grounds[n]} paint={paint} /></Zone>)}</>;
 }

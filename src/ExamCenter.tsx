@@ -4,6 +4,8 @@ import { MAIN_URL } from './api/client';
 import { signInWithNzt, useSession } from './auth/session';
 import { useCertificate } from './exam/certificate';
 import { CertificateCard } from './ui/CertificateCard';
+import { BigMap } from './ui/BigMap';
+import { ServiceCard } from './ui/ServiceCard';
 import { KioskCard } from './ui/KioskCard';
 import { useGameReturn } from './exam/sections';
 import { ExamStartInterface } from './exam/ExamStartInterface';
@@ -13,6 +15,8 @@ import { useRoom } from './exam/store';
 import { GL_TIERS } from './three/glTiers';
 import { PaymentGate } from './payment/PaymentGate';
 import { capturePointer, input, resetInput } from './three/input';
+import { toggleMap, useMap } from './three/journey';
+import { useDesk } from './three/services';
 import { useShop } from './three/shop';
 import { useToilet } from './three/toilet';
 import { ControlsGuide } from './ui/ControlsGuide';
@@ -80,10 +84,13 @@ export default function ExamCenter() {
   useEffect(() => { if (user) void useCertificate.getState().load(user); else useCertificate.getState().clear(); }, [user]);
   useEffect(() => { if (certificate) useRoom.getState().say(null); }, [certificate]);
   const kiosk = useShop((s) => s.kiosk !== null);
+  const map = useMap((s) => s.open), desk = useDesk((s) => s.kind !== null);
   const three = canThree && !flat && !broken;
-  const modal = help || plan || !!payGate || !!result || certificate || kiosk || loginGate !== null;
+  const modal = help || plan || !!payGate || !!result || certificate || kiosk || map || desk || loginGate !== null;
   const modalNow = useRef(modal);
   modalNow.current = modal;
+  const threeNow = useRef(three);
+  threeNow.current = three && entered;
 
   // Signed in while a station was waiting: do the real server reservation for the held seat.
   useEffect(() => {
@@ -133,6 +140,7 @@ export default function ExamCenter() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.code === 'Escape' && !e.repeat) {
+        if (useMap.getState().open) { toggleMap(false); return; }
         if (useToilet.getState().phase === 'sitting') { useToilet.getState().stand(); return; }
         const { phase: p, stand, exitBooth } = useRoom.getState();
         if (p === 'seated' || p === 'inExam') void stand();   // the only way out of a seat
@@ -148,6 +156,7 @@ export default function ExamCenter() {
       }
       // A walking key while the mouse is free captures it, so the next mouse movement turns the view without limit.
       if (MOVE.has(e.code) && !modalNow.current && useRoom.getState().phase === 'walking') capturePointer();
+      if (e.code === 'KeyM' && !e.repeat && threeNow.current && useRoom.getState().phase === 'walking' && (useMap.getState().open || !modalNow.current)) { toggleMap(); return; }
       if (e.code === 'KeyE' && !e.repeat) input.interact = true;
       if (e.code === 'KeyC' && !e.repeat && !modalNow.current) input.light = true;
       input.keys.add(e.code);
@@ -224,6 +233,8 @@ export default function ExamCenter() {
       <ResultCard />
       <CertificateCard />
       <KioskCard />
+      <ServiceCard />
+      <BigMap />
     </main>
   );
 }

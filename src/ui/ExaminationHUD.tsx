@@ -10,6 +10,8 @@ import { input } from '../three/input';
 import { pose } from '../three/pose';
 import { NEXT_PIECE, useSnow } from '../three/snow';
 import { cigarettes as countOf, MENU, som, useShop } from '../three/shop';
+import { BOATS, boatAt } from '../three/helm';
+import { PLACES, placeAt, WINDOWS } from '../three/places';
 import { carAt, NAMES } from '../three/wheel';
 import { SNACKS, useSnacks } from '../three/snacks';
 import { EnergyBar } from './EnergyBar';
@@ -24,8 +26,15 @@ const SPOT = {
   cooler: ['Water cooler', 'Have a drink'], stall: ['Toilet', 'Go in and sit down'], basin: ['Washbasin', 'Wash your hands'],
   certificate: ['Your certificate', 'Look at it'], snacks: ['Snack machine', 'Have something'], coffee: ['Coffee machine', 'Make a coffee'],
   snow: ['Snow', 'Throw a snowball'], snowman: ['Snowman', ''],
-  cat: ['Cat', 'Stroke it'], fireworks: ['Fireworks', 'Light the fuse'], ashtray: ['Ashtray', 'Light a cigarette'], kiosk: ['Kiosk', 'Buy cigarettes'], order: ['', ''], lift: ['Lift', ''], bus: ['Bus 67', 'Get on'], car: ['', 'Drive it'],
+  cat: ['Cat', 'Stroke it'], fireworks: ['Fireworks', 'Light the fuse'], ashtray: ['Ashtray', 'Light a cigarette'], kiosk: ['Kiosk', 'Buy cigarettes'], order: ['', ''], lift: ['Lift', ''], bus: ['Bus 67', 'Get on'], car: ['', 'Drive it'], service: ['', ''], boat: ['', 'Take it out'],
 } as const;
+
+/** The way the visitor looks, and the counter or the window they are at: whose it is, and what is to be done there. */
+const facing = () => ({ x: -Math.sin(pose.yaw), z: -Math.cos(pose.yaw) });
+function desk(): [string, string] {
+  const w = WINDOWS.find((q) => Math.hypot(q.x - pose.x, q.z - pose.z) < 3), p = w ?? PLACES[placeAt(pose.x, pose.z)]; if (!p) return ['', ''];
+  const i = (['coffee', 'burger', 'chicken'] as string[]).indexOf(p.kind); return [p.name, i >= 0 ? `Buy ${MENU[i].what}, ${som(MENU[i].price)}` : p.kind === 'bank' ? 'Take a leaflet' : p.kind === 'gym' ? 'Train' : p.kind === 'hotel' ? 'Take a room' : 'See what they have'];
+}
 
 interface Props { touch: boolean; three: boolean; canThree: boolean; onSeats(): void; onHelp(): void; onView(): void }
 
@@ -81,14 +90,14 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       )}
       {phase === 'walking' && !at && spot && !(spot === 'snow' && thrown >= 3) && (   /* once they know how, the view is left clear */
         <p className={spot === 'lift' ? 'hint low' : 'hint'}>
-          <b>{spot === 'order' ? shop?.name : spot === 'car' ? NAMES[SUPERCARS[carAt(pose, { x: -Math.sin(pose.yaw), z: -Math.cos(pose.yaw) }) ?? 0].name] : SPOT[spot][0]}</b> {spot === 'order' ? shop && `Buy ${MENU[SHOPS.indexOf(shop)].what}, ${som(MENU[SHOPS.indexOf(shop)].price)}` : spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : SPOT[spot][1]}
+          <b>{spot === 'order' ? shop?.name : spot === 'service' ? desk()[0] : spot === 'boat' ? BOATS[boatAt(pose, facing()) ?? 0].name : spot === 'car' ? NAMES[SUPERCARS[carAt(pose, { x: -Math.sin(pose.yaw), z: -Math.cos(pose.yaw) }) ?? 0].name] : SPOT[spot][0]}</b> {spot === 'order' ? shop && `Buy ${MENU[SHOPS.indexOf(shop)].what}, ${som(MENU[SHOPS.indexOf(shop)].price)}` : spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : spot === 'service' ? desk()[1] : SPOT[spot][1]}
           {spot !== 'lift' && <span> · {touch ? 'tap' : 'click or press E'}</span>}
         </p>
       )}
       {phase !== 'inExam' && <><WaterBar /><EnergyBar />{cigarettes > 0 && phase === 'walking' && <button className="packet" onClick={() => { input.light = true; }} aria-label={`Light a cigarette: ${cigarettes} left`}><i aria-hidden /> {cigarettes} {!touch && <kbd>C</kbd>}</button>}</>}
       <ToiletOverlay touch={touch} />
       <RideOverlay touch={touch} />
-      {phase === 'walking' && <CityMap />}
+      {phase === 'walking' && <CityMap touch={touch} />}
       {notice && <p className="toast" role="status">{notice}</p>}
       {error && <p className="toast error" role="alert">{error}</p>}
     </>

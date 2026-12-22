@@ -8,19 +8,18 @@ import { ASSETS } from './assets';
 import { type Coat, putOn } from './coats';
 import { gather, type Party, parties, stroll } from './crowd';
 import { crowd as outNow, isGuest, whereabouts as places } from './guest';
-import { onDoorstep } from './doorways';
 import { under } from './cityLook';
 import { findFace, live } from './faces';
 import { M } from './finishes';
 import { buildPerson, type Person, posePerson, swing } from './Invigilator';
-import { CITY, COUNTER_Z, GROUND, HALL, inStreet, KIOSK, onRoad, outdoors, roadAt, SHOP_DOORS, shopAt, SUPERCARS, inCar } from './layout';
-import { pose } from './pose';
+import { CITY, COUNTER_Z, GROUND, HALL, inStreet, KIOSK, onRoad, roadAt, SHOP_DOORS, shopAt, SUPERCARS, inCar } from './layout';
+import { abroad, indoor, inTheOpen, pose } from './pose';
 import { riding } from './ride';
 import { driving } from './wheel';
 import { FLAT, Sheet } from './shapes';
 
 /** The street can only be seen from the exam room, the lobby, the garden, the roof and itself: elsewhere it stands still, undrawn. */
-export const cityShown = () => pose.level === 1 || pose.z < HALL.z0 || outdoors(pose.x, pose.z) || onDoorstep(pose.x, pose.z);
+export const cityShown = () => pose.level === 1 || indoor.z < HALL.z0 || inTheOpen();
 /** Everybody on the crossing, or waiting at the kerb for it. */
 export const onTheRoad = () => parties.filter((p) => (onRoad(p.z) && !p.home) || p.route[p.i].kerb).flatMap(places);
 
@@ -144,7 +143,7 @@ function usePerson(url: string, { scarf, coat, carry, seed = 0 }: Look) {
 /** Which way to turn to look the visitor in the eye, for somebody at (x, z) facing `yaw`; null if they are too far off, or behind. */
 function towards(x: number, z: number, yaw: number, far: number) {
   if (pose.level !== 0) return null;
-  const dx = pose.x - x, dz = pose.z - z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - yaw, turn = Math.atan2(Math.sin(a), Math.cos(a));
+  const dx = abroad.x - x, dz = abroad.z - z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - yaw, turn = Math.atan2(Math.sin(a), Math.cos(a));
   return d < far && d > 0.3 && Math.abs(turn) < 1.35 ? { yaw: turn, pitch: 0 } : null;
 }
 
@@ -152,7 +151,7 @@ function Walker({ party, nth, look, tall }: { party: Party; nth: number; look: L
   const root = useRef<Group>(null), { person, gait, face, held } = usePerson(ASSETS.walker(party.who[nth]), look), late = useRef(0);
   useFrame(({ clock }, delta) => {
     const g = root.current; if (!g) return;
-    const { x, z, yaw } = places(party)[nth], own = isGuest(party, nth), { step, amp } = own ?? party, away = Math.hypot(pose.x - x, pose.z - z), t = clock.elapsedTime;
+    const { x, z, yaw } = places(party)[nth], own = isGuest(party, nth), { step, amp } = own ?? party, away = Math.hypot(abroad.x - x, abroad.z - z), t = clock.elapsedTime;
     const shown = cityShown() && away < 75 && own?.phase !== 'in'; g.visible = shown;
     if (!shown) return;
     const low = roadAt(x, z) ? CITY.road : GROUND;
@@ -179,12 +178,12 @@ function Walker({ party, nth, look, tall }: { party: Party; nth: number; look: L
 const breathe = (person: Person, t: number) => { const b = person.bones.Spine1; if (b) swing(b, b.quaternion.clone(), AX.x, -0.012 * Math.sin(t * 1.6), person.body); };
 
 /** Somebody who stays where they are: they shift their weight, and turn to whoever comes up to them. */
-function Standing({ url, at, yaw, look, talks = false }: { url: string; at: [number, number]; yaw: number; look: Look; talks?: boolean }) {
+function Standing({ url, at, yaw, look, talks = false, y = GROUND, inside = false }: { y?: number; inside?: boolean; url: string; at: [number, number]; yaw: number; look: Look; talks?: boolean }) {
   const root = useRef<Group>(null), { person, gait, face, held } = usePerson(url, look), turn = useRef(yaw);
   useFrame(({ clock }, delta) => {
     const g = root.current; if (!g) return;
-    const dx = pose.x - at[0], dz = pose.z - at[1], d = Math.hypot(dx, dz);
-    g.visible = pose.level === 0 && d < 34 && (inStreet(pose.x, pose.z) || shopAt(pose.x, pose.z) >= 0 || pose.z < -14);
+    const dx = abroad.x - at[0], dz = abroad.z - at[1], d = Math.hypot(dx, dz);
+    g.visible = pose.level === 0 && d < 34 && (inside || inStreet(abroad.x, abroad.z) || shopAt(abroad.x, abroad.z) >= 0 || abroad.z < -14);
     if (!g.visible) return;
     const want = d < 3.2 ? yaw + Math.max(-0.5, Math.min(0.5, Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw)))) : yaw;
     turn.current += (want - turn.current) * Math.min(1, delta * 3);
@@ -194,7 +193,7 @@ function Standing({ url, at, yaw, look, talks = false }: { url: string; at: [num
     play(person, gait, 0, 0, undefined, held); g.updateMatrixWorld(true); breathe(person, t);
     live(face, person.body, t, Math.min(delta, 0.05), towards(at[0], at[1], turn.current, 4) ?? (look.carry === 'phone' ? { yaw: -0.12, pitch: 0.3 } : null), talks && d < 2.6 ? Math.max(0, Math.sin(t * 0.8)) : 0);
   });
-  return <group ref={root} position={[at[0], GROUND, at[1]]}><primitive object={person.body} /><Sheet at={[0, 0.014, 0]} size={[0.8, 0.8]} mat={M.contact} turn={FLAT} /></group>;
+  return <group ref={root} position={[at[0], y, at[1]]}><primitive object={person.body} /><Sheet at={[0, 0.014, 0]} size={[0.8, 0.8]} mat={M.contact} turn={FLAT} /></group>;
 }
 
 const SCARVES: (number | null)[] = [0, 2, 5, 3, 1, 3, 4, null];
@@ -209,14 +208,16 @@ const CARRY: Partial<Record<string, Carry>> = { '1:0': 'bag', '4:0': 'phone', '5
 /** Not everybody is the same height. */
 const TALL = [0.985, 1.02, 0.97, 1.01, 1.03, 0.99, 1.0, 1.035];
 
+/** Somebody behind a counter, who looks up at whoever comes to it. */
+export const Attendant = ({ who, at, yaw, y }: { who: number; at: [number, number]; yaw: number; y?: number }) => <Suspense fallback={null}><Standing url={ASSETS.avatar(who % 8)} at={at} yaw={yaw} y={y} inside look={{ scarf: null, seed: 80 + who }} talks /></Suspense>;
 interface Someone { key: string; el: () => ReactNode }
 export function Citizens({ touch }: { touch: boolean }) {
   const crowd = useMemo(() => (touch ? parties.slice(0, 5) : parties), [touch]);
   outNow.out = crowd.length;
   useFrame((_, delta) => {
     if (!cityShown()) return;
-    if (pose.level === 0) gather(pose);
-    const you = pose.level === 0 && !riding() && !driving() ? pose : null;
+    if (pose.level === 0) gather(abroad);
+    const you = pose.level === 0 && !riding() && !driving() ? abroad : null;
     crowd.forEach((p) => {
       // a supercar left across their way: they wait in front of it, as they do for the visitor
       const step = { x: p.x + Math.sin(p.yaw) * 0.7, z: p.z + Math.cos(p.yaw) * 0.7 };

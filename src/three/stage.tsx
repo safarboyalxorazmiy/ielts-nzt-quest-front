@@ -4,8 +4,9 @@ import { useProgress } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { type ReactNode, Suspense, useEffect, useRef } from 'react';
 import type { Group } from 'three';
-import { DOORS, HALL, outdoors, SPEAK } from './layout';
-import { pose } from './pose';
+import { DOORS, HALL, SPEAK } from './layout';
+import { placeAt } from './places';
+import { abroad, indoor, inTheOpen, pose, site } from './pose';
 import { STAGE, useStage } from './stages';
 
 export { STAGE };
@@ -39,13 +40,16 @@ export function Zone({ seen, children }: { seen(): boolean; children: ReactNode 
   useFrame(() => { if (ref.current) ref.current.visible = seen(); }, -4);
   return <group ref={ref}>{children}</group>;
 }
-const inExam = () => pose.level === 0 && Math.abs(pose.x) < 4.5 && pose.z > -11.2 && pose.z < 6.55, inHall = () => pose.level === 0 && pose.z >= 6.4 && pose.z < HALL.z1 + 0.3;
+const inExam = () => pose.level === 0 && Math.abs(indoor.x) < 4.5 && indoor.z > -11.2 && indoor.z < 6.55, inHall = () => pose.level === 0 && indoor.z >= 6.4 && indoor.z < HALL.z1 + 0.3;
 /** Near enough to the building with the rooms in it to see into it; the rest of the city is large. */
-const near = () => Math.abs(pose.x) < 170 && pose.z > -190 && pose.z < 150;
+const near = () => Math.abs(indoor.x) < (site() === null ? 170 : 90) && indoor.z > (site() === null ? -190 : -90) && indoor.z < 150;
+/** From in front, the hall is seen through the lobby's glass, or the café's: further off, only from nearly straight ahead. */
+const through = () => { const { x, z } = indoor, far = 6.4 - z; return z > -15 || (z > -60 && (Math.abs(x - 9) < 5 + far * 0.35 || Math.abs(x + 6.4) < 2 + far * 0.35)); };
 export const SEEN = {
-  exam: () => near() && (inExam() || (inHall() && DOORS[0].open) || (pose.level === 0 && pose.z < -10.5 && pose.z > -44)),
-  hall: () => near() && pose.level === 0 && (pose.z > 6.2 || (inExam() && DOORS[0].open) || (!inExam() && pose.z > -15)),
-  upstairs: () => near() && (pose.level === 1 || (!inExam() && pose.z < HALL.z1 + 0.3)),
-  speaking: () => near() && pose.level === 0 && pose.x > 5 && (pose.z > SPEAK.z0 - 0.4 || (inHall() && DOORS[1].open)),
-  outside: () => pose.level === 1 || outdoors(pose.x, pose.z) || pose.z < HALL.z1 + 0.2 || (pose.x < HALL.x0 && pose.z < HALL.z1 + 3),
+  exam: () => near() && (inExam() || (inHall() && DOORS[0].open) || (pose.level === 0 && indoor.z < -10.5 && indoor.z > -44)),
+  hall: () => near() && pose.level === 0 && (indoor.z > 6.2 || (inExam() && DOORS[0].open) || (!inExam() && through())),
+  /** The garden's own building: its lobby, stairs and roof. */
+  upstairs: () => near() && site() === null && (pose.level === 1 || (!inExam() && pose.z < HALL.z1 + 0.3)),
+  speaking: () => near() && pose.level === 0 && indoor.x > 5 && (indoor.z > SPEAK.z0 - 0.4 || (inHall() && DOORS[1].open)),
+  outside: () => pose.level === 1 || inTheOpen() || placeAt(abroad.x, abroad.z) >= 0 || indoor.z < HALL.z1 + 0.2 || (indoor.x < HALL.x0 && indoor.z < HALL.z1 + 3),
 };

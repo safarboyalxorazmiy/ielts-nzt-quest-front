@@ -20,6 +20,8 @@ export function drank(now = performance.now()): number {
   if (n >= TOO_MANY) { cups = []; until = now + RUSH; beat(); }
   return n;
 }
+/** Rest, or the right tea, ends it at once. */
+export const calm = () => { cups = []; until = 0; };
 let beating = false;
 function beat() {
   if (beating) return;

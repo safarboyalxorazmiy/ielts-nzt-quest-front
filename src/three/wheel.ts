@@ -5,7 +5,9 @@ import { useRoom } from '../exam/store';
 import { carried } from './carried';
 import { parties } from './crowd';
 import { guestNow, isGuest, letOut, whereabouts as places } from './guest';
-import { type Box, BUILDINGS, CAR_HALF, CITY, EYE, GARDEN, GROUND, inCar, OBSTACLES, roadAt, SHELTER, standable, type Supercar, SUPERCARS, TRAFFIC, WORLD } from './layout';
+import './parking';
+import { type Box, BUILDINGS, CAR_HALF, deep, EYE, GARDEN, inCar, landY, OBSTACLES, PIERS, SHELTER, standable, type Supercar, SUPERCARS, TRAFFIC, WILD } from './layout';
+import { burn, TANK, tank } from './fuel';
 import { pose } from './pose';
 import { setEngine, sfx } from './sound';
 
@@ -35,13 +37,15 @@ export function touches(c: { x: number; z: number; yaw: number }, b: Box): boole
 }
 /** Walls and things a person steps over or round but a car does not. */
 const ONLY_CARS: Box[] = [{ minX: GARDEN.x0, maxX: GARDEN.x1, minZ: GARDEN.z0 - 0.05, maxZ: GARDEN.z1 }, { minX: SHELTER.minX + 0.9, maxX: SHELTER.maxX - 1.8, minZ: SHELTER.minZ, maxZ: SHELTER.maxZ }];
+/** A pier is for walking on. */
+const onWater = (x: number, z: number) => PIERS.some((p) => x > p.minX - 0.3 && x < p.maxX && z > p.minZ && z < p.maxZ);
 export function free(c: Supercar): boolean {
-  if (Math.abs(c.x) > WORLD - 5 || Math.abs(c.z) > WORLD - 5) return false;
+  if (outline(c).some((p) => deep(p.x, p.z) || onWater(p.x, p.z) || WILD.some((w) => w(p.x, p.z, 0)))) return false;
   if ([BUILDINGS, OBSTACLES, TRAFFIC, ONLY_CARS].some((list) => list.some((b) => touches(c, b)))) return false;
   if (SUPERCARS.some((o) => o.name !== c.name && (outline(o).some((p) => inCar(c, p.x, p.z)) || outline(c).some((p) => inCar(o, p.x, p.z))))) return false;
   return !parties.some((p) => Math.abs(p.x - c.x) < 6 && Math.abs(p.z - c.z) < 6 && places(p).some((q, n) => !isGuest(p, n) && inCar(c, q.x, q.z, 0.3)));
 }
-const level = (x: number, z: number) => (roadAt(x, z) ? CITY.road : GROUND);
+const level = landY;
 
 /** The car whose side the visitor stands at, looking towards it. */
 export function carAt(p: { x: number; z: number }, look: { x: number; z: number }): number | null {
@@ -97,6 +101,8 @@ export function drivePlayer(dt: number, gas: number, wheel: number, looked: bool
   }
   const was = { x: c.x, z: c.z, yaw: c.yaw };
   if (phase === 'driving') {
+    burn(car, c.x, c.z, c.v, dt);
+    if (tank[car] === 0 && gas > 0 && c.v > TANK.crawl) gas = 0;
     if (gas > 0.05) c.v += (c.v < 0 ? BRAKE : PULL * (1 - Math.max(0, c.v) / TOP_SPEED)) * gas * dt;
     else if (gas < -0.05) c.v = c.v > 0 ? Math.max(0, c.v + BRAKE * gas * dt) : Math.max(-REVERSE, c.v + 4 * gas * dt);
     else c.v = Math.sign(c.v) * Math.max(0, Math.abs(c.v) - (ROLL + Math.abs(c.v) * 0.05) * dt);

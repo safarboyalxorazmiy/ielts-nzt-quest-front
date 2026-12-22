@@ -3,16 +3,16 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo } from 'react';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, type Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Euler, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, type Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
 import { ASSETS } from './assets';
 import { reflecting } from './cityAir';
 import { under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
 import { cityShown, onTheRoad } from './Citizens';
-import { CITY, GROUND, roadAt, SUPERCARS } from './layout';
+import { CITY, GROUND, rise, roadAt, SUPERCARS } from './layout';
 import { PARKED } from './parking';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 import { sfx } from './sound';
 import { riding } from './ride';
 import { about, drive, everyCar, MODELS, placeOf } from './roadRules';
@@ -66,6 +66,9 @@ function plateMat() {
   return m;
 }
 
+/** How far its nose is down, on the bridge. */
+export const slope = (x: number, z: number, yaw: number) => { const s = Math.sin(yaw); return rise(x, z) ? Math.atan(rise(x - s, z) - rise(x + s, z)) / 2 : 0; };
+const tilt = new Euler();
 /** From here on a car is drawn with less detail; and beyond `GONE` not at all. */
 const NEAR = 32, GONE = 260;
 export function Traffic() {
@@ -92,9 +95,9 @@ export function Traffic() {
   // before the visitor and the camera move, so that a passenger is carried to where the bus is drawn in this same frame
   useFrame((_, delta) => {
     if (!cityShown()) return;
-    const out = !riding() && pose.level === 0 && roadAt(pose.x, pose.z);
-    const cross = drive(Math.min(delta, 0.05), [...onTheRoad(), ...(out ? [pose] : []), ...SUPERCARS.flatMap(outline).filter((p) => roadAt(p.x, p.z))], riding() ? undefined : pose);
-    if (cross && out) { const p = placeOf(cross); if (Math.hypot(p.x - pose.x, p.z - pose.z) < 9) sfx.horn(); }
+    const out = !riding() && pose.level === 0 && roadAt(abroad.x, abroad.z);
+    const cross = drive(Math.min(delta, 0.05), [...onTheRoad(), ...(out ? [abroad] : []), ...SUPERCARS.flatMap(outline).filter((p) => roadAt(p.x, p.z))], riding() ? undefined : abroad);
+    if (cross && out) { const p = placeOf(cross); if (Math.hypot(p.x - abroad.x, p.z - abroad.z) < 9) sfx.horn(); }
   }, -3);
   useFrame(() => {
     if (!cityShown()) return;
@@ -105,7 +108,7 @@ export function Traffic() {
     camera.getWorldDirection(look);
     const draw = (c: { model: number }, x: number, z: number, yaw: number, y: number, away: number, spin: number, brakes: boolean) => {
       const { extras, sets } = parts.makes[c.model], [body, wheels] = sets[away < NEAR ? 0 : 1], paint = parts.paints.get(c)!;
-      car.makeRotationY(yaw).setPosition(x, y, z);
+      car.makeRotationFromEuler(tilt.set(slope(x, z, yaw), yaw, 0, 'YXZ')).setPosition(x, y, z);
       (body.geometry.getAttribute('aPaint') as InstancedBufferAttribute).setXYZW(body.count, paint.r, paint.g, paint.b, brakes ? 1 : 0);
       put(body, car);
       spin /= extras.radius;
@@ -118,10 +121,10 @@ export function Traffic() {
     for (const c of about) {
       const { x, z, yaw } = placeOf(c), dx = x - camera.position.x, dz = z - camera.position.z, away = Math.hypot(dx, dz);
       if (away > GONE || (away > 14 && dx * look.x + dz * look.z < -4)) continue;
-      car.makeRotationY(yaw).setPosition(x, CITY.road, z);
+      const y = CITY.road + rise(x, z); car.makeRotationFromEuler(tilt.set(slope(x, z, yaw), yaw, 0, 'YXZ')).setPosition(x, y, z);
       if (dark.value > 0.1) put(parts.beams, part.makeTranslation(0, 0.02, c.long / 2 + 3.6).premultiply(car));
       if (c.kind === 2) continue;   // a bus has its own body (Buses.tsx)
-      draw(c, x, z, yaw, CITY.road, away, c.x * (Math.abs(yaw) === Math.PI / 2 ? Math.sign(yaw) : yaw ? -1 : 1), c.brakes);
+      draw(c, x, z, yaw, y, away, c.x * (Math.abs(yaw) === Math.PI / 2 ? Math.sign(yaw) : yaw ? -1 : 1), c.brakes);
     }
     parts.each.forEach((m) => { m.instanceMatrix.needsUpdate = true; const p = m.geometry.getAttribute('aPaint'); if (p) p.needsUpdate = true; });
   });

@@ -3,7 +3,7 @@
 import { useRoom } from '../exam/store';
 import { type Party, parties, places } from './crowd';
 import { CAR_HALF, inCar, standable, type Supercar } from './layout';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 import { sfx } from './sound';
 import { create } from 'zustand';
 
@@ -67,9 +67,9 @@ export function mind(dt: number, c: Supercar | null, free: boolean) {
     }
     if (g.phase === 'in') { if (c) { const p = put(c, -0.37, 0); g.x = p.x; g.z = p.z; g.yaw = c.yaw; } else letOut(null); return; }
     walkOn(g, dt);
-    if (g.t > 4 && (Math.hypot(g.x - pose.x, g.z - pose.z) > 76 || g.t > 90)) guest = null;   // out of sight, they are back on their own walk
+    if (g.t > 4 && (Math.hypot(g.x - abroad.x, g.z - abroad.z) > 76 || g.t > 90)) guest = null;   // out of sight, they are back on their own walk
   }
-  const who = c && free && Math.abs(c.v) < LOOK.slow ? lookedAt(pose, pose.yaw) : null;
+  const who = c && free && Math.abs(c.v) < LOOK.slow ? lookedAt(pose, abroad.yaw) : null;
   if (!who || who.party !== at?.party || who.n !== at.n) looked = 0; else looked += dt;
   at = who;
   show(who && looked > 0.12 ? 'seen' : null);

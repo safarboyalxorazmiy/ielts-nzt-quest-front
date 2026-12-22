@@ -6,11 +6,11 @@ import { type BufferAttribute, CanvasTexture, Color, ConeGeometry, CylinderGeome
 import { sky, useDay } from './day';
 import { wallPieces } from './Doors';
 import { M } from './finishes';
-import { CAFE, CAFE_SHELL, CAFE_WINDOW, CITY, CITY_FIRS, ENTRY_SHELL, EXAM_SHELL, EXIT, FENCES, FIRS, FRONT_DOOR, GARDEN, GROUND, HALL, inGarden, REAR_SHELL, outdoors, onTerrace, REST, SNOWMAN, SPEAK, TERRACE_DOOR, UP, WINDOW } from './layout';
+import { rise, type Box as Area, BUILDINGS, CAFE, CAFE_SHELL, CAFE_WINDOW, CITY, CITY_FIRS, ENTRY_SHELL, EXAM_SHELL, EXIT, FENCES, FIRS, FRONT_DOOR, GARDEN, GROUND, HALL, inGarden, REAR_SHELL, onTerrace, REST, SNOWMAN, SPEAK, TERRACE_DOOR, UP, WINDOW } from './layout';
 import { flash } from './Fireworks';
 import { Firs, firTint } from './Firs';
 import { BRICK, brick, glitter, planks, snowy } from './photo';
-import { pose } from './pose';
+import { abroad, indoor, inTheOpen, pose, site } from './pose';
 import { Box, FLAT, Sheet } from './shapes';
 import { balls, fly, SNOWMAN_BALLS, useSnow } from './snow';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -151,11 +151,11 @@ function Shell() {
 }
 
 /** Two glass leaves that slide apart for whoever comes near, hung on a wall's inner face (`inside`): along x, or along z when `turned`. */
-/** `by`: how far the door has been moved from where `door` says, with the building it is in. */
-export function SlidingDoor({ door, inside, turned = false, y = 0, by }: { by?: { dx: number; dz: number }; door: { x: number; z: number; width: number; height: number }; inside: number; turned?: boolean; y?: number }) {
+/** `at`: the other exam center it is in, if it is in one; `who`: where the visitor is, for a door that stands in some other building. */
+export function SlidingDoor({ door, inside, turned = false, y = 0, at = null, who }: { at?: number | null; who?: () => { x: number; z: number } | null; door: { x: number; z: number; width: number; height: number }; inside: number; turned?: boolean; y?: number }) {
   const left = useRef<Group>(null), right = useRef<Group>(null), k = useRef(0), was = useRef(false);
   useFrame((_, delta) => {
-    const open = pose.level === (y ? 1 : 0) && Math.hypot(pose.x - (by?.dx ?? 0) - (turned ? inside : door.x), pose.z - (by?.dz ?? 0) - (turned ? door.z : inside)) < 1.9;
+    const p = who ? who() : site() === at ? indoor : null, open = !!p && pose.level === (y ? 1 : 0) && Math.hypot(p.x - (turned ? inside : door.x), p.z - (turned ? door.z : inside)) < 1.9;
     if (open !== was.current) { was.current = open; if (open) sfx.doorOpen(); else sfx.doorClose(); }
     k.current += ((open ? 1 : 0) - k.current) * Math.min(1, delta * 5);
     const d = (door.width / 2 - 0.04) * k.current;
@@ -178,8 +178,12 @@ export function SlidingDoor({ door, inside, turned = false, y = 0, by }: { by?: 
   );
 }
 
+/** The roofs near the visitor, looked for again as they go. */
+let lift = 0;   // the snow comes up with whoever goes over a bridge
+let roofs: Area[] = [], from = { x: 1e9, z: 1e9 };
 /** What the snow lands on: the ground, or the roofs. */
-const lands = (x: number, z: number) =>
+const lands = (x: number, z: number) => (Math.abs(x) > 40 || Math.abs(z) > 48 ? (roofs.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) ? 7 : GROUND + rise(x, z) - lift) : byTheGarden(x, z));
+const byTheGarden = (x: number, z: number) =>
   z < CITY.shops ? 6 : x < EXAM_SHELL.minX && z < GARDEN.z1 ? GROUND : z < EXAM_SHELL.minZ ? GROUND : z > GARDEN.z1 ? (x > -9 && x < 14 ? UP : GROUND) : x < EXAM_SHELL.maxX ? UP : z > ENTRY_SHELL.minZ && x < ENTRY_SHELL.maxX ? ENTRY_SHELL.height : GROUND;
 
 /** Snow falling all round the visitor, wherever they go: a flake left behind comes in again on the other side, and one that reaches
@@ -195,12 +199,14 @@ function GardenSnow() {
   useFrame(({ clock }, delta) => {
     const pts = ref.current; if (!pts) return;
     const t = clock.elapsedTime, dt = Math.min(delta, 0.05), near = (v: number, c: number) => v - 2 * R * Math.round((v - c) / (2 * R));
+    if (Math.hypot(abroad.x - from.x, abroad.z - from.z) > 4) { from = { x: abroad.x, z: abroad.z }; roofs = BUILDINGS.filter((b) => b.minX < from.x + 24 && b.maxX > from.x - 24 && b.minZ < from.z + 24 && b.maxZ > from.z - 24); }
+    pts.position.y = lift = rise(abroad.x, abroad.z);
     for (let i = 0; i < N; i++) {
       const j = i * 3;
       positions[j + 1] -= speed[i] * dt;
-      positions[j] = near(positions[j] + (Math.sin(t * 0.7 + phase[i]) * 0.3 + 0.12) * dt, pose.x);
-      positions[j + 2] = near(positions[j + 2], pose.z);
-      if (Math.hypot(positions[j] - pose.x, positions[j + 2] - pose.z) < 0.9) positions[j] += 1.8;   // none right in front of the eye
+      positions[j] = near(positions[j] + (Math.sin(t * 0.7 + phase[i]) * 0.3 + 0.12) * dt, abroad.x);
+      positions[j + 2] = near(positions[j + 2], abroad.z);
+      if (Math.hypot(positions[j] - abroad.x, positions[j + 2] - abroad.z) < 0.9) positions[j] += 1.8;   // none right in front of the eye
       if (positions[j + 1] < lands(positions[j] + 0.1, positions[j + 2] + 0.1)) positions[j + 1] = TOP - speed[i];
     }
     (pts.geometry.attributes.position as BufferAttribute).needsUpdate = true;
@@ -247,7 +253,7 @@ function Traces() {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = at.current;
-    const roof = pose.level === 1 && onTerrace(pose.x, pose.z), air = roof || (pose.level === 0 && outdoors(pose.x, pose.z)), out = roof || (pose.level === 0 && inGarden(pose.x, pose.z));
+    const roof = pose.level === 1 && onTerrace(pose.x, pose.z), air = roof || inTheOpen(), out = roof || (pose.level === 0 && pose.branch === null && inGarden(pose.x, pose.z));
     snowGround.emissive.copy(flash); snowMat.emissive.copy(flash);
     if (air !== s.air) { s.air = air; setOutdoors(air); }
     if (out !== s.out) { s.out = out; s.x = pose.x; s.z = pose.z; }

@@ -36,6 +36,7 @@ interface Water extends Saved {
   sipping: number | null;     // performance.now() when the current drink started
   refreshed: number;          // bumped after each drink, for the short refreshed glow
   tick(): void;
+  add(amount: number): void;
   drink(): boolean;
 }
 
@@ -50,6 +51,8 @@ export const useWater = create<Water>((set, get) => ({
     set({ level: next, at: now });
     save({ level: next, bottle });
   },
+  /** Drunk from a bottle of one's own, or sweated out. */
+  add(amount) { const level = clamp(get().level + amount); set({ level, at: Date.now(), refreshed: get().refreshed + (amount > 0 ? 1 : 0) }); save({ level, bottle: get().bottle }); },
   drink() {
     if (get().sipping !== null) return false;
     get().tick();

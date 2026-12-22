@@ -9,7 +9,7 @@ import { Many } from './Garden';
 import { HumanAvatar } from './HumanAvatar';
 import { CITY, COUNTER_Z, GROUND, SHOP_TABLES, SHOP_WALL, SHOPS, type Station } from './layout';
 import { meals } from './meals';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 import { Box, type P3 } from './shapes';
 import { foodPoster } from './shopSigns';
 
@@ -30,7 +30,7 @@ const frond = new SphereGeometry(1, 10, 8).scale(0.05, 0.3, 0.012).translate(0, 
 
 export function ShopThings() {
   const [near, setNear] = useState(false);
-  useFrame(() => { const now = pose.level === 0 && pose.z < CITY.kerb + 4; if (now !== near && (now || pose.z > CITY.kerb + 9)) setNear(now); });
+  useFrame(() => { const now = pose.level === 0 && abroad.z < CITY.kerb + 4; if (now !== near && (now || abroad.z > CITY.kerb + 9)) setNear(now); });
   const food = useMemo(() => meals(), []);
   const at = useMemo(() => {
     const put = (shops: number[], list: { shop: number; table: number; dx: number; dz: number; r?: number }[], y = 0) => list.filter((q) => shops.includes(q.shop)).map((q) => { const t = table(q.shop, q.table); return { p: [t.x + q.dx, T + y, t.z + q.dz] as P3, r: [0, q.r ?? 0, 0] as P3 }; });

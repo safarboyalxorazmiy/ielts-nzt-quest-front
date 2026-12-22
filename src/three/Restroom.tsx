@@ -11,10 +11,10 @@ import { ASSETS } from './assets';
 import { DoorLeaf, wallPieces } from './Doors';
 import { M, slab } from './finishes';
 import { Invigilator, walkers } from './Invigilator';
-import { BASINS, COUNTER_DEPTH, COUNTERS, DOORS, HALL, LOBBY, LOBBY_BENCH, LOBBY_PLANTER, POWDER_BENCH, REST, RESTROOMS, STALLS, TOWERS, URINALS, type Restroom as RoomDef, outdoors } from './layout';
+import { BASINS, COUNTER_DEPTH, COUNTERS, DOORS, HALL, LOBBY, LOBBY_BENCH, LOBBY_PLANTER, POWDER_BENCH, REST, RESTROOMS, STALLS, TOWERS, URINALS, type Restroom as RoomDef } from './layout';
 import { Box, Corners, FLAT, Sheet, type P3 } from './shapes';
 import { Mirror, Reflection } from './Mirror';
-import { pose } from './pose';
+import { inTheOpen, pose } from './pose';
 import { Prop } from './Prop';
 import { setEcho } from './sound';
 import { rest, useToilet, visitorDoor, washing } from './toilet';
@@ -427,7 +427,7 @@ export function Restroom({ touch }: { touch: boolean }) {
   }, []);
   useEffect(() => () => setEcho(0), []);
   useFrame(() => {
-    const now = performance.now(), inside = pose.z > HALL.z1 && !outdoors(pose.x, pose.z);
+    const now = performance.now(), inside = pose.z > HALL.z1 && !inTheOpen();
     if (inside || near(ENTRY.x, ENTRY.z + 0.15, 1.3)) seen.current = Math.max(seen.current, now + 1600);   // until the door has swung shut
     rest.shown = now < seen.current;
     if (lobby.current) lobby.current.visible = rest.shown;

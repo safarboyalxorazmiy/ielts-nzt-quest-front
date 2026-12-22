@@ -8,13 +8,17 @@ import { sky, useDay } from './day';
 import { M } from './finishes';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Branches } from './Branches';
+import { Businesses } from './Businesses';
+import { Beyond } from './Beyond';
+import { Destination } from './Destination';
 import { Grid } from './Grid';
+import { Harbour } from './Harbour';
 import { plots } from './roadPlan';
 import { Many, snowfield, snowGround, snowMat } from './Garden';
 import { CITY, CITY_LAMPS, CROSSING, GARDEN, GATE, GROUND, LANES } from './layout';
 import { asphalt, paving } from './photo';
 import { night, wintry } from './roadLook';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 import { After, STAGE, Zone } from './stage';
 import { type P3 } from './shapes';
 import { useCityReflections } from './cityAir';
@@ -24,6 +28,7 @@ import { Pigeons } from './Pigeons';
 import { ShopThings } from './ShopThings';
 import { StreetThings } from './StreetThings';
 import { StreetTrees } from './StreetTrees';
+import { LOTS } from './parking';
 import { Supercars } from './Supercars';
 import { FLATS, Towers } from './Towers';
 import { Traffic } from './Traffic';
@@ -50,7 +55,7 @@ const wave = (x: number, seed: number) => 0.5 + 0.22 * Math.sin(x * 0.9 + seed) 
 const ridges = ([[CITY.kerb + 0.32, 0.36, 0.3, CROSSING.width / 2 + 0.4], [CITY.farKerb - 0.32, 0.36, 0.3, CROSSING.width / 2 + 0.4], [GARDEN.z0 - 0.32, 0.4, 0.26, GATE.width / 2 + 0.3]] as const).map(([z, wide, high, gap], n) => {
   const X = 125, step = 0.16, across = 9, count = Math.round((2 * X) / step), at: number[] = [], index: number[] = [];
   for (let i = 0; i <= count; i++) {
-    const x = -X + i * step, open = Math.min(1, Math.max(0, (Math.abs(x - CROSSING.x) - gap) / 0.9), n === 0 ? Math.max(0, (Math.abs(x - 24.5) - 2.3) / 0.9) : 1), k = Math.sqrt(open) * Math.max(0.12, wave(x, n * 4 + 1) * 1.35 - 0.12), h = high * k, w = wide * (0.55 + 0.6 * k), mid = z + (wave(x * 0.7, n * 5 + 9) - 0.5) * 0.18;
+    const x = -X + i * step, open = Math.min(1, Math.max(0, (Math.abs(x - CROSSING.x) - gap) / 0.9), n === 0 ? Math.max(0, (Math.abs(x - 24.5) - 2.3) / 0.9) : 1, n === 1 ? 1 : Math.max(0, Math.max(LOTS[0].way.x0 - x, x - LOTS[0].way.x1) / 0.9)), k = Math.sqrt(open) * Math.max(0.12, wave(x, n * 4 + 1) * 1.35 - 0.12), h = high * k, w = wide * (0.55 + 0.6 * k), mid = z + (wave(x * 0.7, n * 5 + 9) - 0.5) * 0.18;
     for (let j = 0; j < across; j++) { const u = (j / (across - 1)) * 2 - 1, lump = 1 + 0.13 * Math.sin(x * 7.3 + j * 2.1) + 0.1 * Math.sin(x * 15.1 - j * 3.3); at.push(x + 0.05 * Math.sin(j * 4 + x * 9), GROUND - 0.03 + h * Math.max(0, 1 - Math.abs(u) ** 2.3) * lump, mid + u * w); }
     if (i < count) for (let j = 0; j < across - 1; j++) { const q = i * across + j; index.push(q, q + 1, q + across, q + 1, q + across + 1, q + across); }
   }
@@ -102,6 +107,10 @@ export function City({ touch }: { touch: boolean }) {
       <mesh geometry={beyond} material={snowGround} userData={GROUNDED} />
       <Grid touch={touch} paint={paintMat} />
       <Branches />
+      <Businesses />
+      <Beyond paint={paintMat} touch={touch} />
+      <Harbour />
+      <Destination />
       <Many geometry={patch} material={paintMat} at={lines} />
       {ridges.map((g, i) => <mesh key={i} geometry={g} material={snowMat} />)}
       <Units />
@@ -111,7 +120,7 @@ export function City({ touch }: { touch: boolean }) {
       <Many geometry={pool} material={light} at={at.pools} /><Many geometry={spill} material={wash} at={at.spills} />
       <Many geometry={berry} material={bulbs} at={strings} />
       <Shops />
-      <After n={STAGE.details}><StreetThings /><Pigeons />{!touch && <Zone seen={() => pose.level === 0 && pose.z < CITY.kerb + 6}><ShopThings /></Zone>}</After>
+      <After n={STAGE.details}><StreetThings /><Pigeons />{!touch && <Zone seen={() => pose.level === 0 && abroad.z < CITY.kerb + 6}><ShopThings /></Zone>}</After>
       <After n={STAGE.crowd}><Buses /></After>
       <After n={STAGE.details}><Supercars /></After>
       <Towers />

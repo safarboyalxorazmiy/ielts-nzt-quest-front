@@ -19,6 +19,7 @@ import { STATIONS } from './layout';
 import { PlayerController } from './PlayerController';
 import { RoomEnvironment } from './RoomEnvironment';
 import { GL_TIERS } from './glTiers';
+import { Site } from './Site';
 import { After, SEEN, STAGE, Stages, Zone } from './stage';
 
 const EMPTY: Seat[] = STATIONS.map((s) => ({ seat: s.seat, state: 'available' }));
@@ -59,6 +60,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       <SnackInHand />
       <After n={STAGE.details}><Cigarette /></After>
       <RoomEnvironment touch={touch} />
+      <Site>
       <Suspense fallback={null}>
         <Zone seen={SEEN.exam}><ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} /></Zone>
         <Ready done={onReady} />
@@ -89,6 +91,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
           <Zone seen={SEEN.exam}><HumanAvatar station={STATIONS[i]} avatar={(s.avatar ?? s.seat) % OTHERS} /></Zone>
         </After>
       ))}
+      </Site>
     </Canvas>
   );
 }

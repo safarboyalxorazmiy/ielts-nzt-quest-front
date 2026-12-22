@@ -49,6 +49,7 @@ interface Snacks {
   eaten: number;
   tick(): void;
   feed(amount: number): void;
+  spend(amount: number): void;
   take(): boolean;
   serve(meal: number): void;
 }
@@ -65,6 +66,7 @@ export const useSnacks = create<Snacks>((set, get) => ({
     set({ level, eaten: get().eaten + 1 });
     save(level);
   },
+  spend(amount) { const level = clamp(get().level - amount); set({ level }); save(level); },
   serve(meal) {
     const wait = 350;
     set({ having: { snack: SNACKS.length + meal, at: performance.now() + wait - DROP_SECONDS * 1000 } });

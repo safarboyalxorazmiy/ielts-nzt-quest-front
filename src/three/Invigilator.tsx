@@ -9,7 +9,7 @@ import { ASSETS } from './assets';
 import { HALL, SPEAK } from './layout';
 import { M } from './finishes';
 import { FLAT, Sheet } from './shapes';
-import { pose } from './pose';
+import { indoor } from './pose';
 import { rest, useToilet } from './toilet';
 
 type Stop = { x: number; z: number; look?: number; wait?: number };   // look: yaw to face while stopped
@@ -91,7 +91,7 @@ export function Invigilator({ avatar, route, start = 0 }: { avatar: number; rout
     } else {
       const dx = to.x - s.x, dz = to.z - s.z, d = Math.hypot(dx, dz);
       // Someone in the way: wait for them to move rather than walk through them.
-      const vx = pose.x - s.x, vz = pose.z - s.z, gap = Math.hypot(vx, vz);
+      const vx = indoor.x - s.x, vz = indoor.z - s.z, gap = Math.hypot(vx, vz);
       const blocked = gap < 0.8 && (vx * dx + vz * dz) / ((gap || 1) * (d || 1)) > 0.35 && useToilet.getState().phase === 'idle';
       if (d < 0.08) s.wait = to.wait ?? 0.1;
       else if (!blocked) {

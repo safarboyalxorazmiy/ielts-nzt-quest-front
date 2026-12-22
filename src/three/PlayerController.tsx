@@ -6,11 +6,15 @@ import { useCertificate } from '../exam/certificate';
 import { useRoom } from '../exam/store';
 import { input } from './input';
 import type { Spot } from '../exam/store';
-import { ASHTRAY, BASINS, cabAt, CERTIFICATE, COFFEE_BAR, COOLER, DOORS, FIREWORKS, floorAt, LIFTS, nearStation, onRoad, onTerrace, outdoors, inStreet, KIOSK, COUNTER_Z, shopAt, SHOP_DOORS, pickStation, inGarden, REST, ROOM, SHAFT, SNOWMAN, SPEAK_CHAIR, STALLS, UP, VENDING, walk } from './layout';
+import { GROUND, landY, roadAt, ASHTRAY, BASINS, cabAt, CERTIFICATE, COFFEE_BAR, COOLER, DOORS, FIREWORKS, floorAt, LIFTS, nearStation, onRoad, onTerrace, outdoors, inStreet, KIOSK, COUNTER_Z, SAND, shopAt, SHOP_DOORS, pickStation, inGarden, REST, ROOM, SHAFT, SNOWMAN, SPEAK_CHAIR, STALLS, UP, VENDING, walk } from './layout';
 import { inPlot } from './roadPlan';
 import { useToilet, VISITOR_STALLS, washing } from './toilet';
 import { walkers } from './Invigilator';
 import { pose } from './pose';
+import { inward } from './Site';
+import { PLACES, placeAt, tillOf, WINDOWS } from './places';
+import { fitness, useDesk } from './services';
+import { ashore, boatAt, castOff, leaveBoat, sailing, steer } from './helm';
 import { sfx } from './sound';
 import { cat } from './catState';
 import { rush, useCoffee } from './coffee';
@@ -50,6 +54,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
   const camera = useThree((s) => s.camera);
   const velocity = useRef({ x: 0, z: 0 });
   const dir = useRef(new Vector3());
+  const seen = useRef(new Vector3());
   const since = useRef(0);
   const step = useRef(0.3);
 
@@ -125,9 +130,9 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const locked = document.pointerLockElement === gl.domElement;
 
     const loo = useToilet.getState();
-    if (phase !== 'walking' && phase !== 'reserving') { dropRide(); leaveCar(); }
+    if (phase !== 'walking' && phase !== 'reserving') { dropRide(); leaveCar(); leaveBoat(); }
     mind(dt, driven(), phase === 'walking' && !paused);
-    if (riding() || driving()) {
+    if (riding() || driving() || sailing()) {
       // On the bus or at the wheel: they are carried along, whatever else is open on the screen, and can look about and smoke.
       const free = phase === 'walking' && !paused, k = input.keys, looked = free && (input.look.dx !== 0 || input.look.dy !== 0);
       if (free) {
@@ -137,12 +142,13 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       }
       const f = !free ? 0 : (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - input.stick.y;
       const s = !free ? 0 : (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.stick.x;
-      if (free && input.interact) { if (driving()) getOut(); else ring(); }
+      if (free && input.interact) { if (driving()) getOut(); else if (sailing()) ashore(); else ring(); }
       else if (free && input.click && !touch && !locked) gl.domElement.requestPointerLock?.();
       if (free && input.light) smokeOne(clock.elapsedTime, true);
       input.click = input.interact = input.light = false;
       input.look.dx = input.look.dy = 0;
       if (driving()) { velocity.current.x = velocity.current.z = 0; drivePlayer(dt, f, s, looked); }
+      else if (sailing()) { velocity.current.x = velocity.current.z = 0; steer(dt, f, s); }
       else {
         const sin = Math.sin(pose.yaw), cos = Math.cos(pose.yaw), slow = (SPEED * 0.5) / Math.max(1, Math.hypot(f, s)), ease = Math.min(1, dt * 10);
         velocity.current.x += ((-sin * f + cos * s) * slow - velocity.current.x) * ease;
@@ -187,22 +193,26 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const side = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.stick.x;
     const length = Math.max(1, Math.hypot(forward, side));
     const speed = k.has('ShiftLeft') || k.has('ShiftRight') ? SPEED * 1.5 : SPEED;
-    const hurry = 1 + rush();   // too much coffee
+    const hurry = 1 + rush() + fitness();   // too much coffee; an hour in the gym
     const sin = Math.sin(pose.yaw), cos = Math.cos(pose.yaw);
     const wantX = ((-sin * forward + cos * side) / length) * speed * hurry;
     const wantZ = ((-cos * forward - sin * side) / length) * speed * hurry;
     const ease = Math.min(1, dt * 10);
     velocity.current.x += (wantX - velocity.current.x) * ease;
     velocity.current.z += (wantZ - velocity.current.z) * ease;
-    const next = walk(pose, velocity.current.x * dt, velocity.current.z * dt, pose.level);
+    const next = walk(pose, velocity.current.x * dt, velocity.current.z * dt, pose.level, pose.branch);
     pose.x = next.x;
     pose.z = next.z;
-    throughDoor();
+    const faced = pose.yaw; throughDoor();
+    if (pose.yaw !== faced) {   // into rooms that are turned another way: their step goes on as it was
+      const a = pose.yaw - faced, { x, z } = velocity.current; velocity.current.x = x * Math.cos(a) + z * Math.sin(a); velocity.current.z = z * Math.cos(a) - x * Math.sin(a);
+    }
+    const away = pose.branch !== null;   // in another center, where there are no stairs, lifts or garden
     // Up the stairs or in a lift the floor itself rises; past half way they are on the other floor.
-    const floor = floorAt(pose.x, pose.z, pose.level), cabin = cabAt(pose.x, pose.z);
+    const floor = away ? 0 : floorAt(pose.x, pose.z, pose.level), cabin = away ? -1 : cabAt(pose.x, pose.z);
     pose.y = cabin >= 0 ? floor : pose.y + (floor - pose.y) * Math.min(1, dt * 14);
     if (cabin >= 0 || (floor > 0.01 && floor < UP - 0.01)) pose.level = floor > UP / 2 ? 1 : 0;
-    const outside = pose.level ? onTerrace(pose.x, pose.z) : outdoors(pose.x, pose.z);
+    const outside = pose.level ? onTerrace(pose.x, pose.z) : !away && outdoors(pose.x, pose.z);
     const snowy = outside && (pose.level > 0 || inGarden(pose.x, pose.z) || inPlot(pose.x, pose.z));
     const spd = Math.hypot(velocity.current.x, velocity.current.z);
     pose.speed = spd / SPEED;   // 0 standing, 1 walking, 1.5 running: drives the head bob
@@ -216,23 +226,31 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     since.current = 0;
     const centre = true;   // aim from the screen centre (crosshair), game-style
     dir.current.set(centre ? 0 : input.pointer.x, centre ? 0 : input.pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
+    const eye = inward(seen.current.copy(camera.position)); inward(dir.current, true);   // as the rooms have them, inside another center
     // stations are only for whoever is in their room: they are not to be picked through its walls
     const here = !pose.level && pose.z < ROOM.front && Math.abs(pose.x) < ROOM.halfWidth && pose.z > ROOM.back;
-    const hit = !here ? null : pickStation(camera.position.toArray(), dir.current.toArray() as [number, number, number], touch ? 7 : 6);
+    const hit = !here ? null : pickStation(eye.toArray(), dir.current.toArray() as [number, number, number], touch ? 7 : 6);
     const near = here ? nearStation(pose.x, pose.z) : null;
     const over = hit?.seat ?? (touch ? near : null);
 
     // The door to the speaking room and the chair at the examiner's desk: looked at from close by.
     let spot: Spot = null;
-    aimed.button = cabin >= 0 ? buttonAt(cabin, camera.position, dir.current) : null;
+    aimed.button = cabin >= 0 ? buttonAt(cabin, eye, dir.current) : null;
     const ahead = (o: { x: number; z: number }, reach: number, dot: number) => {
       const dx = o.x - pose.x, dz = o.z - pose.z, d = Math.hypot(dx, dz) || 1, f = dir.current;
       return d < reach && (dx * f.x + dz * f.z) / (d * (Math.hypot(f.x, f.z) || 1)) > dot;
     };
-    const shop = pose.level ? -1 : shopAt(pose.x, pose.z);
+    const shop = pose.level || away ? -1 : shopAt(pose.x, pose.z), place = pose.level || away ? -1 : placeAt(pose.x, pose.z);
+    const hatch = away || pose.level ? undefined : WINDOWS.find((w) => ahead(w, 1.9, 0.6));
     if (shop >= 0) {
       if (ahead({ x: SHOP_DOORS[shop].x, z: COUNTER_Z - 0.6 }, 2.1, 0.6)) spot = 'order';
-    } else if (!pose.level && inStreet(pose.x, pose.z)) {
+    } else if (place >= 0) {
+      if (ahead(tillOf(PLACES[place]), 2.5, 0.55)) spot = 'service';
+    } else if (hatch) {
+      spot = 'service';
+    } else if (outside && !pose.level && (boatAt(pose, dir.current) ?? -1) >= 0) {
+      spot = 'boat';
+    } else if (outside && !pose.level && inStreet(pose.x, pose.z)) {
       if (!onRoad(pose.z) && ahead({ x: KIOSK.maxX - 0.2, z: (KIOSK.minZ + KIOSK.maxZ) / 2 }, 2.3, 0.7) && pose.x > KIOSK.maxX) spot = 'kiosk';
       else if (busAt(pose, dir.current.z)) spot = 'bus';
       else if (carAt(pose, dir.current) !== null) spot = 'car';
@@ -242,8 +260,8 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       const box = FIREWORKS.findIndex((b, i) => i === pose.level && ahead(b, 1.7, 0.8));
       spot = box >= 0 && !showing() ? 'fireworks' : !pose.level && ahead(cat, 1.7, 0.75) ? 'cat'
         : !pose.level && smoke.at === null && ahead(ASHTRAY, 1.5, 0.8) ? 'ashtray'
-        : !pose.level && ahead(SNOWMAN, 1.9, 0.8) && useSnow.getState().stage < SNOWMAN_STAGES ? 'snowman' : 'snow';
-    } else if (cabin >= 0 || LIFTS.some((l) => ahead({ x: SHAFT.minX, z: l.z }, 1.9, 0.8))) {
+        : !pose.level && ahead(SNOWMAN, 1.9, 0.8) && useSnow.getState().stage < SNOWMAN_STAGES ? 'snowman' : !pose.level && (pose.x > SAND || Math.abs(landY(pose.x, pose.z) - GROUND) > 0.01) && !roadAt(pose.x, pose.z) ? null : 'snow';
+    } else if (cabin >= 0 || (!away && LIFTS.some((l) => ahead({ x: SHAFT.minX, z: l.z }, 1.9, 0.8)))) {
       spot = 'lift';
     } else if (!hit && !pose.level) {
       const f = dir.current, flat = Math.hypot(f.x, f.z) || 1;
@@ -252,17 +270,17 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       const chair = facing(SPEAK_CHAIR[0], SPEAK_CHAIR[2]);
       if (!spot && DOORS[1].open && chair.d < 1.9 && chair.dot > 0.5) spot = 'chair';
       const cooler = facing((COOLER.minX + COOLER.maxX) / 2, (COOLER.minZ + COOLER.maxZ) / 2);
-      if (!spot && DOORS[0].open && cooler.d < 1.5 && cooler.dot > 0.55) spot = 'cooler';
+      if (!spot && (DOORS[0].open || pose.z > ROOM.front) && cooler.d < 1.5 && cooler.dot > 0.55) spot = 'cooler';
       const machine = facing(VENDING.maxX, (VENDING.minZ + VENDING.maxZ) / 2);
-      if (!spot && DOORS[0].open && machine.d < 1.5 && machine.dot > 0.7) {
+      if (!spot && (DOORS[0].open || pose.z > ROOM.front) && machine.d < 1.5 && machine.dot > 0.7) {
         spot = 'snacks';
-        const aim = snackAt(camera.position, f);
+        const aim = snackAt(eye, f);
         if (aim !== useSnacks.getState().aim) useSnacks.setState({ aim });
       }
       const bar = facing((COFFEE_BAR.minX + COFFEE_BAR.maxX) / 2, COFFEE_BAR.minZ + 0.2);
-      if (!spot && DOORS[0].open && bar.d < 1.6 && bar.dot > 0.75) spot = 'coffee';
+      if (!spot && (DOORS[0].open || pose.z > ROOM.front) && bar.d < 1.6 && bar.dot > 0.75) spot = 'coffee';
       const frame = facing(CERTIFICATE.x, CERTIFICATE.z);
-      if (!spot && DOORS[0].open && pose.z > CERTIFICATE.z && frame.d < 2 && frame.dot > 0.8) spot = 'certificate';
+      if (!spot && (DOORS[0].open || pose.z > ROOM.front) && pose.z > CERTIFICATE.z && frame.d < 2 && frame.dot > 0.8) spot = 'certificate';
       const aim: { stall: number | null; basin: number | null } = { stall: null, basin: null };
       if (!spot && pose.z > REST.z0) {
         // Of the cubicles and basins within reach, the one looked at most directly; not one somebody else is using.
@@ -298,6 +316,13 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
         return;
       }
       if (s === 'car') { const car = carAt(pose, dir.current); if (car !== null) getIn(car); return; }
+      if (s === 'boat') { const boat = boatAt(pose, dir.current); if (boat !== null) castOff(boat); return; }
+      if (s === 'service') {
+        const p = place >= 0 ? PLACES[place] : hatch; if (!p) return;
+        const sells = (['coffee', 'burger', 'chicken'] as string[]).indexOf(p.kind);
+        if (sells >= 0) useShop.getState().order(sells); else useDesk.getState().open(p.kind, p.name);
+        return;
+      }
       if (s === 'order') { useShop.getState().order(shop); return; }
       if (s === 'cat') { cat.stroked = clock.elapsedTime; sfx.purr(); useRoom.getState().say('Purrr…'); return; }
       if (s === 'snow') { useSnow.getState().throwBall(camera.position.toArray(), dir.current.toArray() as [number, number, number]); return; }

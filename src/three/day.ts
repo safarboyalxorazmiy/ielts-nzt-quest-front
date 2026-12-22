@@ -7,9 +7,12 @@ const asked = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSe
 export const hourOf = (d: Date) => Math.round((d.getHours() + d.getMinutes() / 60) * 10) / 10 % 24;
 const now = () => (asked !== null && Number.isFinite(Number(asked)) ? Number(asked) % 24 : hourOf(new Date()));
 
-export const useDay = create<{ h: number; update(): void }>((set, get) => ({
+export const useDay = create<{ h: number; slept: number; update(): void; wake(h: number): void }>((set, get) => ({
+  slept: 0,   // hours ahead of the clock, after sleeping at a hotel
   h: now(),
-  update() { const h = now(); if (h !== get().h) set({ h }); },
+  /** It is `h` o’clock when they wake. */
+  wake(h) { set({ slept: (((h - now()) % 24) + 24) % 24, h }); },
+  update() { const h = Math.round(((now() + get().slept) % 24) * 10) / 10; if (h !== get().h) set({ h }); },
 }));
 
 /** The look of the sky by the hour, blended from each to the next. `dark`: 0 by day to 1 at night. `sun` black: it is down. */

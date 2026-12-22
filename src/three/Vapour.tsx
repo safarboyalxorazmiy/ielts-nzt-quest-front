@@ -6,7 +6,7 @@ import { puffMap } from './Cigarette';
 import { athome, parties } from './crowd';
 import { sky, useDay } from './day';
 import { CITY, GROUND, inStreet, MANHOLES } from './layout';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 import { about, placeOf } from './roadRules';
 import { isGuest, whereabouts as places } from './guest';
 
@@ -23,9 +23,9 @@ export function Vapour({ people }: { people: number }) {
       const q = puffs[s.current.next]; s.current.next = (s.current.next + 1) % N;
       q.sprite.position.set(x, y, z); q.v.set(vx, vy, vz); q.age = 0; q.life = life; q.from = from; q.to = to; q.thick = thick; q.sprite.visible = true; q.sprite.material.rotation = Math.random() * 6.28;
     };
-    if (pose.level === 0 && (inStreet(pose.x, pose.z) || !athome(pose))) {
+    if (pose.level === 0 && (inStreet(abroad.x, abroad.z) || !athome(abroad))) {
       parties.slice(0, people).flatMap((p) => places(p).map((q, n) => ({ ...q, tall: p.who[n] > 3 ? 1.62 : 1.5, riding: isGuest(p, n)?.phase === 'in' }))).forEach((q, i) => {
-        if (Math.hypot(q.x - pose.x, q.z - pose.z) > NEAR || q.riding) return;
+        if (Math.hypot(q.x - abroad.x, q.z - abroad.z) > NEAR || q.riding) return;
         const cycle = (t + i * 1.37) % 3.4;
         if (cycle > 0.7 || t < (s.current.due[i] ?? 0)) return;
         s.current.due[i] = t + 0.13;
@@ -33,14 +33,14 @@ export function Vapour({ people }: { people: number }) {
         emit(q.x + fx * 0.17, GROUND + q.tall, q.z + fz * 0.17, fx * 0.42 + (Math.random() - 0.5) * 0.08, 0.02, fz * 0.42 + (Math.random() - 0.5) * 0.08, 1.1, 0.04, 0.3, 0.3);
       });
       MANHOLES.slice(0, 3).forEach((m, i) => {   // the city's heating mains, steaming through the covers
-        if (Math.hypot(m.x - pose.x, m.z - pose.z) > 30 || t < (s.current.steam[i] ?? 0)) return;
+        if (Math.hypot(m.x - abroad.x, m.z - abroad.z) > 30 || t < (s.current.steam[i] ?? 0)) return;
         s.current.steam[i] = t + 0.3 + Math.random() * 0.2;
         emit(m.x + (Math.random() - 0.5) * 0.4, m.y + 0.1, m.z + (Math.random() - 0.5) * 0.4, 0.1, 0.75, 0, 3.4, 0.25, 1.7, 0.2);
       });
       about.forEach((c, i) => {
         if (c.v > 1.5 || t < (s.current.smoke[i] ?? 0)) return;
         const { x, z, yaw } = placeOf(c), fx = Math.sin(yaw), fz = Math.cos(yaw), back = c.long / 2 + 0.05;
-        if (Math.hypot(x - pose.x, z - pose.z) > 18) return;
+        if (Math.hypot(x - abroad.x, z - abroad.z) > 18) return;
         s.current.smoke[i] = t + 0.2 + Math.random() * 0.12;
         emit(x - fx * back - fz * 0.5, CITY.road + 0.27, z - fz * back + fx * 0.5, -fx * 0.5, 0.05, -fz * 0.5 + 0.1, 1.9, 0.07, 0.7, 0.24);
       });

@@ -2,6 +2,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import { type PerspectiveCamera, Vector3 } from 'three';
+import { lower, raise } from './Site';
 import { useRoom } from '../exam/store';
 import { rush } from './coffee';
 import { input } from './input';
@@ -42,7 +43,8 @@ export function CameraController() {
     const c = camera as PerspectiveCamera;
     if (Math.abs(c.fov - FOV - more) > 0.01) { c.fov = FOV + more; c.updateProjectionMatrix(); }
   };
-  useFrame(({ clock }, delta) => {
+  useFrame((s, delta) => { lower(camera); frame(s, delta); raise(camera); }, -1);
+  const frame = ({ clock }: { clock: { elapsedTime: number } }, delta: number) => {
     if (useRoom.getState().phase !== 'walking') zoom(0);
     const { phase, seat, arrived, left } = useRoom.getState();
     const station = seat ? STATIONS[seat - 1] : null;
@@ -152,7 +154,7 @@ export function CameraController() {
     const d = v(seatedLook(station)).sub(camera.position).normalize();
     looking.current.copy(lookFrom(camera.position, Math.atan2(-d.x, -d.z) + glance.current.yaw, Math.asin(d.y) + glance.current.pitch));
     camera.lookAt(looking.current);
-  }, -1);
+  };
 
   return null;
 }

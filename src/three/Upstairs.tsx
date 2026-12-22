@@ -219,7 +219,7 @@ function Lift({ i }: { i: number }) {
         <group position={[P.x, P.y, P.off - 0.007]}>
           <Box at={[0, 0, 0]} size={[0.24, 0.62, 0.016]} mat={brushed} />
           <Board at={[0, 0.205, 0.0095]} size={[0.17, 0.11]} rows={text} turn={0} px={160} />
-          {LIFT_BUTTONS.map((b) => <Button key={b.id} at={[b.x, b.y, 0.008]} id={b.id} on={() => lit(b.id)} near={() => aimed.button === b.id && cabAt(pose.x, pose.z) === i} />)}
+          {LIFT_BUTTONS.map((b) => <Button key={b.id} at={[b.x, b.y, 0.008]} id={b.id} on={() => lit(b.id)} near={() => aimed.button === b.id && pose.branch === null && cabAt(pose.x, pose.z) === i} />)}
         </group>
         {/* the front, on either side of the doors and over them */}
         {[-1, 1].map((s) => <Box key={s} at={[x0 + 0.03, 1.2, s * 0.625]} size={[0.04, 2.4, 0.25]} mat={brushed} />)}
@@ -270,8 +270,8 @@ function Terrace() {
 
 /** What everything out on the street is lettered with. */
 const nameSign = new MeshBasicMaterial({ map: lettering(CENTER.toUpperCase(), '#f3e6d3', 6), transparent: true, toneMapped: false });
-/** The building at the street door: the lobby, the shell of the floor above, and the lift shaft. The other exam centers have one too, moved `by` so much. */
-export function Lobby({ by }: { by?: { dx: number; dz: number } }) {
+/** The building at the street door: the lobby, the shell of the floor above, and the lift shaft. */
+function Lobby() {
   const S = ENTRY_SHELL, H0 = UP - 0.4;   // the lobby's ceiling is the lounge's floor
   const front: Hole[] = [{ at: FRONT_DOOR.x, width: FRONT_DOOR.width, height: FRONT_DOOR.height }, { at: 5.72, width: 1.2, height: 2.3, sill: 0.5 }];
   const view: Hole[] = [{ at: 8.3, width: 5.6, height: 2.35, sill: 0.4 }];
@@ -307,7 +307,7 @@ export function Lobby({ by }: { by?: { dx: number; dz: number } }) {
       <Box at={[(S.minX + S.maxX) / 2, S.height + 0.04, (S.minZ + E.z1) / 2 + 0.1]} size={[S.maxX - S.minX + 0.2, 0.2, E.z1 - S.minZ + 0.4]} mat={snowMat} />
 
       {/* the front door, its canopy and mats */}
-      <SlidingDoor door={FRONT_DOOR} inside={E.z0 + 0.05} by={by} />
+      <SlidingDoor door={FRONT_DOOR} inside={E.z0 + 0.05} />
       <Box at={[FRONT_DOOR.x, 2.62, S.minZ - 0.55]} size={[2.7, 0.08, 1.15]} mat={M.black} />
       <Box at={[FRONT_DOOR.x, 2.71, S.minZ - 0.55]} size={[2.66, 0.1, 1.1]} mat={snowMat} />
       <Box at={[FRONT_DOOR.x, 2.575, S.minZ - 0.55]} size={[1.6, 0.012, 0.07]} mat={M.warm} />
@@ -328,7 +328,7 @@ export function Lobby({ by }: { by?: { dx: number; dz: number } }) {
 }
 
 export function Upstairs() {
-  useFrame((_, delta) => updateLifts(Math.min(delta, 0.05), pose), -3);
+  useFrame((_, delta) => updateLifts(Math.min(delta, 0.05), pose.branch === null ? pose : { x: 1e6, z: 1e6, level: 0 }), -3);
   return (
     <group>
       <Lobby />

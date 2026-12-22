@@ -14,7 +14,7 @@ import { planks } from './photo';
 import { swing } from './Invigilator';
 import { M } from './finishes';
 import { snowMat } from './Garden';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 import { Box, FLAT, Sheet } from './shapes';
 import { sfx } from './sound';
 
@@ -89,11 +89,11 @@ export function Cat() {
   useFrame(({ clock }, delta) => {
     const g = outer.current, body = tilt.current; if (!g || !body) return;
     const dt = Math.min(delta, 0.05), t = clock.elapsedTime, s = me.current;
-    const dx = pose.x - cat.x, dz = pose.z - cat.z, d = Math.hypot(dx, dz);
+    const dx = abroad.x - cat.x, dz = abroad.z - cat.z, d = Math.hypot(dx, dz);
     // its fur is layers: fewer are drawn from further off, and none of the cat from very far
     const every = d < 5 ? 1 : d < 9 ? 2 : d < 16 ? 3 : 6; g.visible = d < 45;
     if (every !== s.every) { s.every = every; model.body.traverse((o) => { const l = o.userData.layer as number | undefined; if (l) o.visible = l % every === 0; }); }
-    const company = pose.level === 0 && inGarden(pose.x, pose.z) && d < 4.5;
+    const company = pose.level === 0 && inGarden(abroad.x, abroad.z) && d < 4.5;
     if (company && t - s.met > 25) sfx.meow();
     if (company) s.met = t;
     let to: { x: number; z: number } | null = null;

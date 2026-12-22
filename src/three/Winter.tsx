@@ -3,7 +3,7 @@
 import { Lamp } from './Lamps';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
-import { AdditiveBlending, BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, Fog, InstancedMesh, type MeshBasicMaterial, Object3D, type PointLight, Points, ShaderMaterial, type Sprite, SRGBColorSpace } from 'three';
+import { AdditiveBlending, BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, Fog, type Group, InstancedMesh, type MeshBasicMaterial, Object3D, type PointLight, Points, ShaderMaterial, type Sprite, SRGBColorSpace } from 'three';
 import { sky, useDay } from './day';
 import { ASSETS } from './assets';
 import { Prop } from './Prop';
@@ -131,7 +131,9 @@ function DaySky() {
       }`,
   }), []);
   useEffect(() => { const set = (c: Color, v: number[]) => c.setRGB(v[0] / 255, v[1] / 255, v[2] / 255); set(veil.uniforms.zenith.value, s.zenith); set(veil.uniforms.horizon.value, s.horizon); veil.uniforms.dark.value = s.dark; }, [veil, s]);
-  useFrame(({ clock }) => { veil.uniforms.time.value = clock.elapsedTime; });
+  const dome = useRef<Group>(null);
+  // it goes along with the visitor: however far they travel, they stay under the middle of it
+  useFrame(({ clock, camera }) => { veil.uniforms.time.value = clock.elapsedTime; dome.current?.position.set(camera.position.x, cy, camera.position.z); });
   useEffect(() => { scene.fog = new Fog(new Color().setRGB(s.horizon[0] / 255, s.horizon[1] / 255, s.horizon[2] / 255, SRGBColorSpace), HAZE[0], HAZE[1]); return () => { scene.fog = null; }; }, [scene, s]);
   const glow = useMemo(() => canvasTexture(128, 128, (g) => {
     const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -139,11 +141,11 @@ function DaySky() {
     g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
   }), []);
   const sun = useRef<Sprite>(null);
-  const R = 45, cy = 0, cz = B - 4;
+  const R = 45, cy = 0;
   const pos: [number, number, number] = [Math.sin(s.az) * Math.cos(s.el) * R, Math.sin(s.el) * R, Math.cos(s.az) * Math.cos(s.el) * R];
   useEffect(() => { (sun.current?.material as MeshBasicMaterial | undefined)?.color.setRGB(s.sun[0] / 255, s.sun[1] / 255, s.sun[2] / 255, SRGBColorSpace); }, [s]);
   return (
-    <group position={[CX, cy, cz]} scale={FAR}>
+    <group ref={dome} scale={FAR}>
       <mesh renderOrder={-3}>
         <sphereGeometry args={[55, 48, 24]} />
         <primitive object={veil} attach="material" />

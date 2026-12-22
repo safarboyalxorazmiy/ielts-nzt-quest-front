@@ -1,14 +1,18 @@
-/** The car parks beside three of the exam centers: a yard of asphalt with a way in across the pavement, two rows of marked bays with an
+/** The car parks beside four of the exam centers: a yard of asphalt with a way in across the pavement, two rows of marked bays with an
  *  aisle between them, and some cars that stand there all day. The visitor may leave theirs in any free bay. Plain numbers. */
-import { AVENUES, type Branch, BRANCHES, type Box, ENTRY_SHELL, OBSTACLES, PAVEMENT, ROAD_HALF } from './layout';
+import { AVENUES, type Branch, BRANCHES, type Box, boxOut, CAFE_SHELL, EXAM_SHELL, GARDEN, lobbyShell, OBSTACLES, PAVEMENT, REAR_SHELL, ROAD_HALF, SUPERCARS } from './layout';
 import { MODELS } from './roadRules';
 
 export const BAY = { wide: 2.7, deep: 5.4 };
 const COLS = 11, GATE = [4, 5, 6], AISLE = 7, EDGE = 0.9, DEEP = BAY.deep * 2 + AISLE + EDGE * 2;
-export interface Lot { of: Branch; x0: number; x1: number; z0: number; z1: number; way: { x0: number; x1: number; z0: number; z1: number } }
+/** `of`: null, the one by the garden. */
+export interface Lot { of: Branch | null; x0: number; x1: number; z0: number; z1: number; way: { x0: number; x1: number; z0: number; z1: number } }
 export interface Bay { x: number; z: number; yaw: number; lot: number }
-export const LOTS: Lot[] = BRANCHES.filter((b) => ['Chilonzor', 'Yunusobod', 'Mirzo Ulug‘bek'].includes(b.name)).map((of) => {
-  const front = ENTRY_SHELL.minZ + of.dz - 4, road = AVENUES.reduce((a, b) => (Math.abs(b - front) < Math.abs(a - front) ? b : a)), x0 = ENTRY_SHELL.maxX + of.dx + 3, x1 = x0 + COLS * BAY.wide + EDGE * 2;
+/** Which avenue each is on, and which side of its center. */
+const BESIDE: [string | null, number, 1 | -1][] = [[null, 2, 1], ['Chilonzor', 2, 1], ['Yunusobod', 1, 1], ['Mirzo Ulug‘bek', 4, -1]];
+export const LOTS: Lot[] = BESIDE.map(([name, avenue, side]) => {
+  const of = BRANCHES.find((b) => b.name === name) ?? null, walls = of ? [EXAM_SHELL, lobbyShell(of.lobby), CAFE_SHELL, REAR_SHELL].map((q) => boxOut(of, q)) : [{ ...EXAM_SHELL, maxX: GARDEN.x1 + 1 }], wide = COLS * BAY.wide + EDGE * 2, road = AVENUES[avenue];
+  const front = road + ROAD_HALF + PAVEMENT.near, x0 = side > 0 ? Math.max(...walls.map((w) => w.maxX)) + 3 : Math.min(...walls.map((w) => w.minX)) - 3 - wide, x1 = x0 + wide;
   return { of, x0, x1, z0: front, z1: front + DEEP, way: { x0: x0 + EDGE + GATE[0] * BAY.wide, x1: x0 + EDGE + (GATE[2] + 1) * BAY.wide, z0: road + ROAD_HALF, z1: front } };
 });
 if (LOTS.some((l) => Math.abs(l.way.z1 - l.way.z0 - PAVEMENT.near) > 0.01)) throw new Error('A car park does not meet its pavement.');
@@ -17,9 +21,12 @@ export const BAYS: Bay[] = LOTS.flatMap((l, lot) => Array.from({ length: COLS },
   const x = l.x0 + EDGE + (i + 0.5) * BAY.wide;
   return [...(GATE.includes(i) ? [] : [{ x, z: l.z0 + EDGE + BAY.deep / 2, yaw: Math.PI, lot }]), { x, z: l.z1 - EDGE - BAY.deep / 2, yaw: 0, lot }];
 }));
+/** The Lamborghini and the Ferrari stand by the garden's own center, in its first bays, noses to the aisle; the bay between them is left free. */
+const OURS = BAYS.filter((b) => b.lot === 0 && b.yaw).slice(0, 3);
+SUPERCARS.forEach((c, i) => Object.assign(c, { x: OURS[i * 2].x, z: OURS[i * 2].z, yaw: 0 }));
 export interface Parked { x: number; z: number; yaw: number; model: number; paint: string }
 const PAINTS = ['#e9ebec', '#0d0f12', '#8d949b', '#5c1016', '#14284a', '#c9ccce', '#33383d'];
-export const PARKED: Parked[] = BAYS.flatMap((b, i) => ((i * 7 + b.lot * 3) % 5 < 2 ? [{ x: b.x + (((i * 13) % 5) - 2) * 0.05, z: b.z + (((i * 11) % 5) - 2) * 0.06, yaw: b.yaw, model: (i * 4 + b.lot) % MODELS.length, paint: PAINTS[(i * 3 + b.lot) % PAINTS.length] }] : []));
+export const PARKED: Parked[] = BAYS.flatMap((b, i) => (!OURS.includes(b) && (i * 7 + b.lot * 3) % 5 < 2 ? [{ x: b.x + (((i * 13) % 5) - 2) * 0.05, z: b.z + (((i * 11) % 5) - 2) * 0.06, yaw: b.yaw, model: (i * 4 + b.lot) % MODELS.length, paint: PAINTS[(i * 3 + b.lot) % PAINTS.length] }] : []));
 const boxed = (p: Parked): Box => ({ minX: p.x - 0.93, maxX: p.x + 0.93, minZ: p.z - MODELS[p.model].long / 2, maxZ: p.z + MODELS[p.model].long / 2 });
 /** The posts of the blue signs, by the way in. */
 export const SIGNS = LOTS.map((l) => ({ x: l.way.x1 + 0.5, z: l.z0 + 0.35 }));

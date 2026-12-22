@@ -11,7 +11,8 @@ import { reflecting } from './cityAir';
 import { under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
-import { CITY, LANES } from './layout';
+import { CITY, LANES, rise } from './layout';
+import { slope } from './Traffic';
 import { pose } from './pose';
 import { useRide } from './ride';
 import { cars } from './roadRules';
@@ -51,7 +52,7 @@ export function Buses() {
     buses.forEach((c, i) => {
       const g = roots.current[i], hull = hulls.current[i]; if (!g || !hull) return;
       const { z, dir } = LANES[c.lane];
-      g.position.set(c.x, CITY.road, z); g.rotation.y = (dir * Math.PI) / 2;
+      g.position.set(c.x, CITY.road + rise(c.x, z), z); g.rotation.set(slope(c.x, z, (dir * Math.PI) / 2), (dir * Math.PI) / 2, 0, 'YXZ');
       hull.position.y = Math.sin(clock.elapsedTime * 19 + i) * 0.0016;   // the engine turning over
       hull.rotation.z += ((c.stood > 0 ? -0.018 : 0) - hull.rotation.z) * 0.05;   // it kneels to the kerb while people get on
       // from a seat in it only BusInside is seen; this one comes back as the visitor steps out

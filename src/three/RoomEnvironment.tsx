@@ -6,6 +6,7 @@ import { RoomEnvironment as Studio } from 'three/examples/jsm/environments/RoomE
 import { BOOTH, DOORS, GLASS, ROOM, WINDOW } from './layout';
 import { WallWithDoor } from './Doors';
 import { Fireworks } from './Fireworks';
+import { Site } from './Site';
 import { Sun, UnderSun } from './Sun';
 import { ChristmasTree, DayClock, WindowFrame, WindowLight, WinterView } from './Winter';
 import { Lamps } from './Lamps';
@@ -94,6 +95,7 @@ export function RoomEnvironment({ touch }: { touch: boolean }) {
       <Lamps many={touch ? 3 : 5} />
       <Warm />
 
+      <Site>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, MID]} receiveShadow>
         <planeGeometry args={[W, D]} />
         <meshStandardMaterial map={tiles} color="#c4c3c0" roughness={0.22} metalness={0.05} />
@@ -134,16 +136,6 @@ export function RoomEnvironment({ touch }: { touch: boolean }) {
         </mesh>
       ))}
       <WindowFrame />
-      <WinterView />
-      <UnderSun>
-        <Zone seen={SEEN.outside}>
-          <After n={STAGE.garden}><Garden /></After>
-          <After n={STAGE.city}><City touch={touch} /></After>
-        </Zone>
-      </UnderSun>
-      <Fireworks />
-      <After n={STAGE.hall}><Zone seen={SEEN.upstairs}><Upstairs /></Zone></After>
-      <After n={STAGE.rest}><Zone seen={SEEN.outside}><Cat /></Zone></After>
       <ChristmasTree />
       <WindowLight position={[(WINDOW.x0 + WINDOW.x1) / 2, 2.2, ROOM.back + 1.4]} />
       <DayClock />
@@ -172,6 +164,17 @@ export function RoomEnvironment({ touch }: { touch: boolean }) {
       ))}
       <Glass position={[BOOTH.minX, 1.15, (BOOTH.minZ + BOOTH.maxZ) / 2]} width={BOOTH.maxZ - BOOTH.minZ} height={2.3} rotation={Math.PI / 2} />
       <Glass position={[(BOOTH.minX + BOOTH.maxX) / 2, 1.15, BOOTH.maxZ]} width={BOOTH.maxX - BOOTH.minX} height={2.3} />
+      </Site>
+      <WinterView />
+      <UnderSun>
+        <Zone seen={SEEN.outside}>
+          <After n={STAGE.garden}><Garden /></After>
+          <After n={STAGE.city}><City touch={touch} /></After>
+        </Zone>
+      </UnderSun>
+      <Fireworks />
+      <After n={STAGE.hall}><Zone seen={SEEN.upstairs}><Upstairs /></Zone></After>
+      <After n={STAGE.rest}><Zone seen={SEEN.outside}><Cat /></Zone></After>
     </group>
   );
 }

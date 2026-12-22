@@ -43,7 +43,7 @@ function footprint(s: Station): Box {
  *  into the speaking room: an examiner at a desk, with a seat across from it. A space is walled off until its door has
  *  been opened, and a door stays open once it is. `z` is the near face of the wall the door sits in (walls are 0.3 thick). */
 export interface Door { x: number; z: number; width: number; height: number; open: boolean }
-const WALL = 0.3;
+export const WALL = 0.3;
 /** The hall runs sideways behind the exam room's near wall: in through the door, then one way 11 m along to the speaking room, the other way to the café behind the end wall. */
 export const HALL = { x0: -3.2, x1: 12.0, z0: ROOM.front + WALL, z1: ROOM.front + WALL + 2.1, height: 2.8 };
 export const SPEAK = { x0: 7.8, x1: 13.2, z0: HALL.z1 + WALL, z1: HALL.z1 + WALL + 5.4, height: 3.0 };
@@ -143,21 +143,77 @@ export const CAFE_SHELL = { minX: CAFE.x0 - 0.16, maxX: CAFE.x1, minZ: EXIT.z - 
 export const GATE = { x: FRONT_DOOR.x, width: 3 };
 export const CITY = { kerb: GARDEN.z0 - 5.8, farKerb: GARDEN.z0 - 18.6, shops: GARDEN.z0 - 24.4, road: GROUND - 0.12 };
 /** The whole city: avenues along x (the one outside the gate is the middle one) and streets along z, all as wide as each other, so many
- *  metres apart. `WORLD`: how far out the visitor may go, any way they like. */
+ *  metres apart. `WORLD`: how far out it is built up; beyond that there is open country without end (Beyond.tsx). */
 export const WORLD = 640;
 export const ROAD_HALF = (CITY.kerb - CITY.farKerb) / 2, AVENUE = (CITY.kerb + CITY.farKerb) / 2;
 export const AVENUES = [-2, -1, 0, 1, 2].map((i) => AVENUE + i * 260), STREETS = [-450, -190, 190, 450];
 /** How wide the pavements are: on an avenue's near (+z) and far (-z) sides, and on both sides of a street. */
 export const PAVEMENT = { near: 5.8, far: CITY.farKerb - CITY.shops + 1, street: 5 };
 export const roadAt = (x: number, z: number) => AVENUES.some((a) => Math.abs(z - a) < ROAD_HALF) || STREETS.some((s) => Math.abs(x - s) < ROAD_HALF);
-/** The other mock exam centers, each on an avenue's near side. They are the same building as the one by the garden, `dx`, `dz` away from it:
- *  its rooms exist once, and whoever goes in at any of these doors is in them (doorways.ts). */
-export interface Branch { name: string; dx: number; dz: number }
-const branch = (name: string, x: number, avenue: number): Branch => ({ name, dx: x - FRONT_DOOR.x, dz: AVENUES[avenue] + ROAD_HALF + PAVEMENT.near + 4 - ENTRY_SHELL.minZ });
-export const BRANCHES = [branch('Chilonzor', -320, 2), branch('Yunusobod', 330, 1), branch('Sergeli', -70, 3), branch('Mirzo Ulug‘bek', 320, 4), branch('Olmazor', -300, 0)];
+/** The other mock exam centers. The rooms behind their doors (exam room, hall, café, restrooms, speaking room) are laid out as in the one by the
+ *  garden, but each stands in a building of its own, turned its own way (`turn`: quarter turns, 0 looks towards -z), with a lobby of its own
+ *  size and door. `dx`, `dz`: where the rooms' own zero lies. Everything about a center but that is in the rooms' own metres. */
+export interface CenterLobby { x1: number; z0: number; high: number; door: { side: 'front' | 'east'; at: number; width: number; height: number }; solid: Box[] }
+export type CenterStyle = 'tower' | 'academy' | 'campus' | 'madrasa' | 'modern';
+export interface Turned { turn: 0 | 1 | 2 | 3; dx: number; dz: number }
+export interface Branch extends Turned { name: string; style: CenterStyle; lobby: CenterLobby }
+const COS = [1, 0, -1, 0], SIN = [0, 1, 0, -1];
+/** From a turned building's own metres to the city's, and back. */
+export const outOf = (b: Turned, p: { x: number; z: number }) => ({ x: p.x * COS[b.turn] + p.z * SIN[b.turn] + b.dx, z: -p.x * SIN[b.turn] + p.z * COS[b.turn] + b.dz });
+export const into = (b: Turned, p: { x: number; z: number }) => { const u = p.x - b.dx, v = p.z - b.dz; return { x: u * COS[b.turn] - v * SIN[b.turn], z: u * SIN[b.turn] + v * COS[b.turn] }; };
+export const boxOut = (b: Turned, q: Box): Box => { const m = outOf(b, { x: q.minX, z: q.minZ }), n = outOf(b, { x: q.maxX, z: q.maxZ }); return { minX: Math.min(m.x, n.x), maxX: Math.max(m.x, n.x), minZ: Math.min(m.z, n.z), maxZ: Math.max(m.z, n.z) }; };
+/** How far from the middle of its road a center's zero is, so that its front is just clear of the pavement. */
+const setBack = (pavement: number) => ROAD_HALF + pavement + 1.5 - EXAM_SHELL.minZ;
+const post = (x: number, z: number, r: number): Box => ({ minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r });
+export const RECEPTION = { w: 2.6, d: 0.8 };
+const reception = (x: number, z: number): Box => ({ minX: x - RECEPTION.w / 2, maxX: x + RECEPTION.w / 2, minZ: z - RECEPTION.d / 2, maxZ: z + RECEPTION.d / 2 });
+export const BRANCHES: Branch[] = [
+  { name: 'Chilonzor', style: 'tower', turn: 0, dx: -328, dz: AVENUES[2] + setBack(PAVEMENT.near), lobby: { x1: 17, z0: -10.4, high: 5.6, door: { side: 'front', at: 11, width: 2.6, height: 2.6 }, solid: [reception(13.6, 2.6), post(7.4, -4, 0.35), post(14.6, -4, 0.35)] } },
+  { name: 'Yunusobod', style: 'academy', turn: 1, dx: STREETS[2] + setBack(PAVEMENT.street), dz: AVENUES[1] + ROAD_HALF + PAVEMENT.near + 17, lobby: { x1: 13.4, z0: -5.6, high: 5, door: { side: 'front', at: 9.2, width: 2, height: 2.5 }, solid: [reception(11.4, 3)] } },
+  { name: 'Sergeli', style: 'campus', turn: 2, dx: -62, dz: AVENUES[3] - setBack(PAVEMENT.far), lobby: { x1: 11.6, z0: -3, high: 3.3, door: { side: 'east', at: 1.4, width: 2, height: 2.4 }, solid: [reception(6.9, -1.7)] } },
+  { name: 'Mirzo Ulug‘bek', style: 'madrasa', turn: 3, dx: STREETS[3] - setBack(PAVEMENT.street), dz: AVENUES[4] + ROAD_HALF + PAVEMENT.near + 12, lobby: { x1: 15.4, z0: -9.2, high: 6.4, door: { side: 'front', at: 10.2, width: 2.2, height: 2.7 }, solid: [reception(13.2, 2.4), post(10.2, -3, 0.95)] } },
+  { name: 'Olmazor', style: 'modern', turn: 1, dx: STREETS[0] + setBack(PAVEMENT.street), dz: -418, lobby: { x1: 14.6, z0: -7.6, high: 4.4, door: { side: 'front', at: 6.8, width: 2.2, height: 2.5 }, solid: [reception(12, -3)] } },
+];
+/** A center's lobby as walls, as seen from outside; and where somebody stands before its door, and which way they look at it. */
+export const lobbyShell = (l: CenterLobby): Box => ({ minX: EXAM_SHELL.maxX, maxX: l.x1 + 0.3, minZ: l.z0 - WALL - 0.04, maxZ: ENTRANCE.z1 });
+export const atDoor = (b: Branch, out = 2) => { const l = b.lobby, d = l.door; return { ...outOf(b, d.side === 'front' ? { x: d.at, z: l.z0 - WALL - out } : { x: l.x1 + WALL + out, z: d.at }), yaw: (d.side === 'front' ? Math.PI : Math.PI / 2) + (b.turn * Math.PI) / 2 }; };
+
+/** The sea lies along the whole of the city's east side. Its shore winds, and comes round again every `CELL` metres, as all the open country does. */
+export const CELL = 2040, SEA = -0.62, SAND = 556;
+export const shoreX = (z: number) => 600 + 9 * Math.sin((z * 14 * Math.PI) / CELL) + 4 * Math.sin((z * 38 * Math.PI) / CELL);
+/** The lake in the park by Chilonzor. */
+export const LAKE = { x: -330, z: 112, a: 96, b: 66 };
+const inLake = (x: number, z: number, more = 0) => ((x - LAKE.x) / (LAKE.a + more)) ** 2 + ((z - LAKE.z) / (LAKE.b + more)) ** 2 < 1;
+export const PARK: Box = { minX: LAKE.x - LAKE.a - 10, maxX: LAKE.x + LAKE.a + 10, minZ: LAKE.z - LAKE.b - 10, maxZ: LAKE.z + LAKE.b + 10 };
+/** The piers: the marina's, with a head across its end, and the lake's; and the footbridge over the lake's east end. */
+export const PIERS: Box[] = [{ minX: 588, maxX: 664, minZ: 568, maxZ: 571.4 }, { minX: 660.6, maxX: 664, minZ: 548, maxZ: 592 }, { minX: LAKE.x - 1.3, maxX: LAKE.x + 1.3, minZ: LAKE.z - LAKE.b - 4, maxZ: LAKE.z - LAKE.b + 17 },
+  { minX: LAKE.x + 60.4, maxX: LAKE.x + 63.6, minZ: LAKE.z - 57, maxZ: LAKE.z + 57 }];
+const onPier = (x: number, z: number, r = 0) => PIERS.some((p) => x > p.minX + r && x < p.maxX - r && z > p.minZ + r && z < p.maxZ - r);
+/** The bridge that takes the garden's avenue over the sea: from `x0` to `x1`, `high` metres up in the middle, between its two pylons. */
+export const SPAN = { z: AVENUES[2], x0: 680, x1: 980, high: 10, pylons: [770, 890] };
+/** How much higher than elsewhere the way is there: on that bridge, and on the footbridge. */
+export function rise(x: number, z: number): number {
+  if (x > SPAN.x0) { if (x > SPAN.x1 || z < SPAN.z - ROAD_HALF - PAVEMENT.far - 1 || z > SPAN.z + ROAD_HALF + PAVEMENT.near + 1) return 0; return SPAN.high * Math.sin((Math.PI * (x - SPAN.x0)) / (SPAN.x1 - SPAN.x0)) ** 2; }
+  const f = PIERS[3]; if (x < f.minX - 0.4 || x > f.maxX + 0.4 || z < f.minZ || z > f.maxZ) return 0;
+  return 3.8 * (1 - ((2 * (z - f.minZ)) / (f.maxZ - f.minZ) - 1) ** 2);
+}
+/** Room for a boat to go through under a bridge. */
+const beneath = (x: number, z: number) => rise(x, z) > (x > SPAN.x0 ? 8.2 : 3);
+/** An avenue carries on over the sea on a causeway. */
+export const onDeck = (z: number, r = 0) => AVENUES.some((a) => z > a - ROAD_HALF - PAVEMENT.far + 0.35 + r && z < a + ROAD_HALF + PAVEMENT.near - 0.35 - r);
+/** Water too deep to stand in. `boat`: deep enough to float in, that much clear of everything. */
+export const deep = (x: number, z: number) => !onPier(x, z) && ((x > shoreX(z) + 1.5 && !onDeck(z)) || inLake(x, z, -1.2));
+export const afloat = (x: number, z: number, clear: number) => beneath(x, z) || (((x > shoreX(z) + 5 + clear && !onDeck(z, -clear - 0.6)) || inLake(x, z, -3 - clear)) && !onPier(x, z, -clear) && !(Math.abs(z - SPAN.z) < 24 && SPAN.pylons.some((p) => Math.abs(x - p) < 3.5 + clear)));
+/** How high the open ground is: level, but for the beach, which runs down into the water, and the lake's bank. */
+export function landY(x: number, z: number): number {
+  if (onPier(x, z)) return GROUND + 0.05 + rise(x, z);
+  if (x > SAND) { if (onDeck(z)) return (roadAt(x, z) ? CITY.road : GROUND) + rise(x, z); const k = Math.max(0, Math.min(1, (x - shoreX(z) + 26) / 30)); return GROUND - 0.03 - 0.74 * k * k; }
+  if (inLake(x, z, 6)) return GROUND - 0.7 * Math.min(1, Math.max(0, 1 - (Math.hypot((x - LAKE.x) / LAKE.a, (z - LAKE.z) / LAKE.b) - 1) * 13));
+  return roadAt(x, z) ? CITY.road : GROUND;
+}
+/** What else stands about, out in the open country: Beyond.tsx's houses, which come round again with it. */
+export const WILD: ((x: number, z: number, r: number) => boolean)[] = [];
 export const CENTER = 'Mock Exam Center';
-/** A branch's wing, beside its lobby (in the main building's place that is the exam room). */
-export const WING = { minX: ENTRY_SHELL.minX - 14, maxX: ENTRY_SHELL.minX, minZ: ENTRY_SHELL.minZ + 0.6, maxZ: ENTRY_SHELL.maxZ, height: ENTRY_SHELL.height - 0.5 };
 export const CROSSING = { x: GATE.x, width: 4 };
 /** The middle of each lane, and which way it drives (on the right). */
 export const LANES = [0, 1, 2, 3].map((i) => ({ z: CITY.kerb - 1.6 - i * 3.2, dir: i < 2 ? 1 : -1 }));
@@ -172,7 +228,7 @@ export const SHOP_TABLES = SHOPS.flatMap((s) => [s.x0 + 1.7, s.x0 + 4.2, s.x1 - 
 export const KIOSK: Box = { minX: 1.1, maxX: 3.1, minZ: GARDEN.z0 - 2.9, maxZ: GARDEN.z0 - 0.5 };
 export const CITY_LAMPS = [-28, -14, 0, 14, 28].flatMap((x) => [{ x, z: CITY.kerb + 0.5 }, { x: x + 3, z: CITY.farKerb - 0.5 }]);
 export const CITY_FIRS = [{ x: -2.3, z: CITY.shops + 1.1, h: 4.6 }, { x: 17.6, z: CITY.shops + 1.3, h: 7.4 }, { x: -21.5, z: CITY.shops + 1.1, h: 4.2 }, { x: 34.6, z: CITY.shops + 1.1, h: 4.8 }];
-export const STREET_TREES = [-119, -105, -91, -77, -63, -49, -35, -21, -7, 21, 35, 49, 63, 77, 91, 105, 119].flatMap((x) => [{ x, z: CITY.kerb + 0.95 }, { x: x + 3.4, z: CITY.farKerb - 0.95 }]);
+export const STREET_TREES = [-119, -105, -91, -77, -63, -49, -35, -21, -7, 21, 49, 63, 77, 91, 105, 119].flatMap((x) => [{ x, z: CITY.kerb + 0.95 }, { x: x + 3.4, z: CITY.farKerb - 0.95 }]);
 /** Where each bus pulls in (the middle of the bus), and the shelter on the near pavement. */
 export const BUS_STOPS = [{ lane: 0, x: 24 }, { lane: 3, x: -23 }];
 export const SHELTER: Box = { minX: 22.4, maxX: 26.6, minZ: CITY.kerb + 0.6, maxZ: CITY.kerb + 1.5 };
@@ -183,8 +239,9 @@ export const MANHOLES = [{ x: 14.5, z: CITY.kerb - 3.2, y: CITY.road }, { x: -6,
 /** Two supercars, parked at first on the near pavement on either side of the gate; wheel.ts moves them when they are driven. `yaw`: the
  *  way the nose points; `ready`: whether it has been loaded and drawn. */
 export interface Supercar { name: 'lamborghini' | 'ferrari'; x: number; z: number; y: number; yaw: number; pitch: number; v: number; steer: number; ready: boolean }
-const parked = (name: Supercar['name'], x: number, yaw: number): Supercar => ({ name, x, z: CITY.kerb + 4.35, y: GROUND, yaw, pitch: 0, v: 0, steer: 0, ready: false });
-export const SUPERCARS = [parked('lamborghini', -3.6, Math.PI / 2 - 0.05), parked('ferrari', 18.8, -Math.PI / 2 + 0.05)];
+/** Where they stand at first is for parking.ts to say; till then, nowhere near. */
+const parked = (name: Supercar['name']): Supercar => ({ name, x: 1e6, z: 1e6, y: GROUND, yaw: 0, pitch: 0, v: 0, steer: 0, ready: false });
+export const SUPERCARS = [parked('lamborghini'), parked('ferrari')];
 /** Half of a supercar's width and length. */
 export const CAR_HALF = { x: 0.98, z: 2.42 };
 /** Whether a spot is within `r` of a supercar. */
@@ -265,12 +322,22 @@ export const OBSTACLES: Box[] = [
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),
 ];
 
+/** What stands before a center's walls, in its own metres: columns `r` round, the sides of a portal, a screen. */
+export const PORTICO = [-4.4, -3.05, -1.7, 1.7, 3.05, 4.4], MINARET = { out: 6.3, z: 2.8, r: 0.8 };
+const before = ({ style, lobby: l }: Branch): Box[] => {
+  const z = l.z0 - 0.3, m = l.door.at, slab = (minX: number, maxX: number, minZ: number, maxZ: number): Box => ({ minX, maxX, minZ, maxZ });
+  return style === 'academy' ? PORTICO.map((x) => post(m + x, z - 3.6, 0.45)) : style === 'campus' ? [-2.1, 2.1].map((o) => post(l.x1 + 3.6, m + o, 0.08))
+    : style === 'modern' ? [...[9.6, l.x1 + 1.3].map((x) => post(x, z - 2.8, 0.2)), slab(11.4, 16, z - 0.8, z)]
+      : style === 'madrasa' ? [slab(m - 5.4, m - 3.1, z - 2.2, z), slab(m + 3.1, m + 5.4, z - 2.2, z), ...[-1, 1].map((s) => post(m + s * MINARET.out, z - MINARET.z, MINARET.r))] : [];
+};
+OBSTACLES.push(...BRANCHES.flatMap((b) => before(b).map((q) => boxOut(b, q))));
+
 /** What stands on the ground as seen from outside. The skyline (Towers.tsx) adds its own buildings. */
 export const REAR_SHELL = { minX: RESTROOMS[0].x0 - 0.3, maxX: SPEAK.x1 + 0.3, minZ: ROOM.front, maxZ: REST.z1 + 0.3, height: 3.3 };
 export const BUILDINGS: Box[] = [EXAM_SHELL, ENTRY_SHELL, CAFE_SHELL, REAR_SHELL, { minX: -24.6, maxX: 38.4, minZ: CITY.shops - SHOP_DEPTH - 0.3, maxZ: CITY.shops },
-  ...BRANCHES.flatMap(({ dx, dz }) => [ENTRY_SHELL, WING].map((b) => ({ minX: b.minX + dx, maxX: b.maxX + dx, minZ: b.minZ + dz, maxZ: b.maxZ + dz })))];
+  ...BRANCHES.flatMap((b) => [EXAM_SHELL, lobbyShell(b.lobby), CAFE_SHELL, REAR_SHELL].map((q) => boxOut(b, q)))];
 /** Open ground: anywhere that nothing is built on, at least `r` from a wall. */
-const open = (x: number, z: number, r = 0) => Math.abs(x) < WORLD && Math.abs(z) < WORLD && !BUILDINGS.some((b) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r);
+const open = (x: number, z: number, r = 0) => !BUILDINGS.some((b) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r);
 /** The garden's fences, from one end to the other. They are low, and stepped over. */
 export const FENCES: [number, number, number, number][] = [
   [GARDEN.x0, GARDEN.z1, GARDEN.x0, GARDEN.z0], [GARDEN.x0, GARDEN.z0, GATE.x - GATE.width / 2, GARDEN.z0], [GATE.x + GATE.width / 2, GARDEN.z0, GARDEN.x1, GARDEN.z0],
@@ -285,7 +352,7 @@ const overFence = (x: number, z: number) => Math.max(0, ...FENCES.map(([ax, az, 
 export const inGarden = (x: number, z: number) =>
   x > GARDEN.x0 && x < GARDEN.x1 && z > GARDEN.z0 && z < GARDEN.z1 && !(x > EXAM_SHELL.minX && z > (x > EXAM_SHELL.maxX ? ENTRY_SHELL.minZ : EXAM_SHELL.minZ));
 /** Out of the gate, on the pavements or the road. */
-export const inStreet = (x: number, z: number) => Math.abs(x) < WORLD && z > CITY.shops && z <= GARDEN.z0;
+export const inStreet = (_x: number, z: number) => z > CITY.shops && z <= GARDEN.z0;
 export const onRoad = (z: number) => z < CITY.kerb && z > CITY.farKerb;
 /** Under the open sky, downstairs. */
 export const outdoors = (x: number, z: number) => open(x, z);
@@ -323,42 +390,68 @@ export function floorAt(x: number, z: number, level: number): number {
   if (x > STAIRS.x0 && x < STAIRS.x1 && z > STAIRS.z0 && z < STAIRS.z1) return (UP * (z - STAIRS.z0)) / (STAIRS.z1 - STAIRS.z0);
   const c = cabAt(x, z);
   if (c >= 0) return LIFTS[c].pos * UP;
-  return level ? UP : roadAt(x, z) ? CITY.road : outdoors(x, z) || shopAt(x, z) >= 0 ? GROUND + (z < CITY.shops ? 0 : overFence(x, z)) : 0;
+  return level ? UP : x > SAND ? landY(x, z) : roadAt(x, z) ? CITY.road : onPier(x, z) || inLake(x, z, 6) ? landY(x, z) : outdoors(x, z) || shopAt(x, z) >= 0 ? GROUND + (z < CITY.shops ? 0 : overFence(x, z)) : 0;
 }
 
 /** Inside the main room, the hall, the restrooms or the speaking room, or passing through an open door between them. */
-const inside = (x: number, z: number) => {
+const indoors = (x: number, z: number, of: CenterLobby | null) => {
   const r = PLAYER_RADIUS;
   const [toHall, toRoom] = DOORS;
   const doorway = (d: Door) => d.open && Math.abs(x - d.x) <= d.width / 2 - r && z > d.z - r - 0.05 && z < d.z + WALL + r + 0.05;
   const main = Math.abs(x) <= ROOM.halfWidth - r && z <= ROOM.front - r && z >= ROOM.back + r + 0.2;
-  const hall = toHall.open && x >= HALL.x0 + r && x <= HALL.x1 - r && z >= HALL.z0 + r && z <= HALL.z1 - r;
+  const hall = x >= HALL.x0 + r && x <= HALL.x1 - r && z >= HALL.z0 + r && z <= HALL.z1 - r;
   const room = toRoom.open && x >= SPEAK.x0 + r && x <= SPEAK.x1 - r && z >= SPEAK.z0 + r && z <= SPEAK.z1 - r;
   const lobby = x >= LOBBY.x0 + r && x <= LOBBY.x1 - r && z >= LOBBY.z0 + r && z <= LOBBY.z1 - r;
-  const rest = toHall.open && (lobby || doorway(DOORS[LOBBY.door])
+  const rest = (lobby || doorway(DOORS[LOBBY.door])
     || RESTROOMS.some((m) => (x >= m.x0 + r && x <= m.x1 - r && z >= REST.z0 + r && z <= REST.z1 - r) || doorway(DOORS[m.door])));
-  const cafe = toHall.open && ((x >= CAFE.x0 + r && x <= CAFE.x1 - r && z >= CAFE.z0 + r && z <= CAFE.z1 - r)
+  const cafe = ((x >= CAFE.x0 + r && x <= CAFE.x1 - r && z >= CAFE.z0 + r && z <= CAFE.z1 - r)
     || (x > CAFE.x1 - r - 0.05 && x < HALL.x0 + r + 0.05 && Math.abs(z - ARCH.z) <= ARCH.width / 2 - r));
-  const outside = open(x, z, r);   // a body's width off the walls
+  const rooms = main || hall || cafe || doorway(EXIT) || room || rest || doorway(toHall) || doorway(toRoom) || doorway(PORTAL);
+  if (of) {   // one of the other centers, in its rooms' own metres
+    const d = of.door, east = d.side === 'east' && Math.abs(z - d.at) <= d.width / 2 - r && x > of.x1 - r - 0.05 && x < of.x1 + WALL + r + 0.05;
+    return rooms || east || (d.side === 'front' && doorway({ x: d.at, z: of.z0 - WALL, width: d.width, height: d.height, open: true }))
+      || (x >= ENTRANCE.x0 + r && x <= of.x1 - r && z >= of.z0 + r && z <= ENTRANCE.z1 - r && !of.solid.some((o) => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r));
+  }
   const shop = SHOPS.some((s, i) => (x >= s.x0 + SHOP_WALL + r && x <= s.x1 - SHOP_WALL - r && z >= COUNTER_Z && z <= CITY.shops - SHOP_WALL - r) || doorway(SHOP_DOORS[i]));
-  const lobbyIn = lobbyFloor(x, z, ENTRANCE.z1) || between(x, z, 0) || doorway(PORTAL) || doorway(FRONT_DOOR) || BRANCHES.some((b) => doorway({ ...FRONT_DOOR, x: FRONT_DOOR.x + b.dx, z: FRONT_DOOR.z + b.dz }));
-  return main || hall || cafe || outside || shop || lobbyIn || doorway(EXIT) || room || rest || doorway(toHall) || doorway(toRoom);
+  return rooms || shop || lobbyFloor(x, z, ENTRANCE.z1) || between(x, z, 0) || doorway(FRONT_DOOR);
+};
+/** Other places with a floor of their own to walk on, and what stands on it (places.ts). */
+export const ROOMS: ((x: number, z: number, r: number) => boolean)[] = [];
+/** The center whose rooms are these, for a spot in the city: the nearest, if it is near at all. */
+export const branchBy = (x: number, z: number, within = 60) => BRANCHES.findIndex((b) => Math.abs(x - b.dx) < within && Math.abs(z - b.dz) < within);
+/** Is this spot, in a center's own metres, within its walls or in one of its doorways? */
+export const within = (b: Branch, x: number, z: number) => [EXAM_SHELL, lobbyShell(b.lobby), CAFE_SHELL, REAR_SHELL].some((q) => x >= q.minX && x <= q.maxX && z >= q.minZ && z <= q.maxZ);
+let furniture: Box[] | null = null;
+const hits = (list: Box[], x: number, z: number) => list.some((o) => x > o.minX - PLAYER_RADIUS && x < o.maxX + PLAYER_RADIUS && z > o.minZ - PLAYER_RADIUS && z < o.maxZ + PLAYER_RADIUS);
+/** `branch`: x and z are in that center's own metres. */
+const inTheWay = (x: number, z: number, branch: number | null): boolean => {
+  if (branch === null) {
+    const n = branchBy(x, z), b = BRANCHES[n];
+    if (b) { const p = into(b, { x, z }); if (within(b, p.x, p.z) || indoors(p.x, p.z, b.lobby)) return inTheWay(p.x, p.z, n); }
+    return !((open(x, z, PLAYER_RADIUS) && !deep(x, z) && !WILD.some((q) => q(x, z, PLAYER_RADIUS))) || indoors(x, z, null) || ROOMS.some((q) => q(x, z, PLAYER_RADIUS)));
+  }
+  const b = BRANCHES[branch], w = outOf(b, { x, z });
+  furniture ??= OBSTACLES.filter((o) => [EXAM_SHELL, CAFE_SHELL, REAR_SHELL, { minX: HALL.x0, maxX: HALL.x1, minZ: HALL.z0, maxZ: HALL.z1 }].some((q) => o.minX >= q.minX - 0.3 && o.maxX <= q.maxX + 0.3 && o.minZ >= q.minZ && o.maxZ <= q.maxZ + 0.3));
+  if (indoors(x, z, b.lobby)) return hits(furniture, x, z);
+  return !open(w.x, w.z, PLAYER_RADIUS);
 };
 
-const blocked = (x: number, z: number, level: number) =>
-  !(level ? upstairs(x, z) : inside(x, z)) || (!level && SUPERCARS.some((c) => inCar(c, x, z, PLAYER_RADIUS))) ||
-  [...(level ? UP_OBSTACLES : OBSTACLES), ...(level ? [] : TRAFFIC)].some((o) => x > o.minX - PLAYER_RADIUS && x < o.maxX + PLAYER_RADIUS && z > o.minZ - PLAYER_RADIUS && z < o.maxZ + PLAYER_RADIUS);
+const blocked = (x: number, z: number, level: number, branch: number | null = null) => {
+  if (level) return !upstairs(x, z) || hits(UP_OBSTACLES, x, z);
+  const w = branch === null ? { x, z } : outOf(BRANCHES[branch], { x, z });
+  return inTheWay(x, z, branch) || SUPERCARS.some((c) => inCar(c, w.x, w.z, PLAYER_RADIUS)) || hits(OBSTACLES, w.x, w.z) || hits(TRAFFIC, w.x, w.z);
+};
 
 /** Whether the visitor can stand there, downstairs or out of doors. */
 export const standable = (x: number, z: number) => !blocked(x, z, 0);
 
 /** Move, sliding along whatever is in the way. Long steps are cut up so nothing is jumped over. */
-export function walk(from: { x: number; z: number }, dx: number, dz: number, level = 0): { x: number; z: number } {
+export function walk(from: { x: number; z: number }, dx: number, dz: number, level = 0, branch: number | null = null): { x: number; z: number } {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.08));
   let { x, z } = from;
   for (let i = 0; i < steps; i++) {
-    if (!blocked(x + dx / steps, z, level)) x += dx / steps;
-    if (!blocked(x, z + dz / steps, level)) z += dz / steps;
+    if (!blocked(x + dx / steps, z, level, branch)) x += dx / steps;
+    if (!blocked(x, z + dz / steps, level, branch)) z += dz / steps;
   }
   return { x, z };
 }

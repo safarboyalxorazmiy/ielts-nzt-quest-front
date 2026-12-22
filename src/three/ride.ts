@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { useRoom } from '../exam/store';
 import { carried } from './carried';
-import { CITY, CROSSING, GROUND, LANES, standable } from './layout';
+import { CITY, CROSSING, GROUND, LANES, standable, rise } from './layout';
 import { pose } from './pose';
 import { BRAKING, type Car, cars, DWELL, REACH } from './roadRules';
 import { setEngine, sfx } from './sound';
@@ -50,7 +50,7 @@ export function landing(c: Car, ahead: number): { x: number; z: number } {
 function getOff(c: Car) {
   const to = landing(c, live.ahead);
   c.wait = true; c.drop = null; if (c.stood > 0) c.stood = Math.min(c.stood, DWELL - 1);
-  Object.assign(live, { t: 0, from: { x: pose.x, y: pose.y, z: pose.z }, to: { x: to.x, y: GROUND, z: to.z } });
+  Object.assign(live, { t: 0, from: { x: pose.x, y: pose.y, z: pose.z }, to: { x: to.x, y: GROUND + rise(to.x, to.z), z: to.z } });
   useRide.setState({ phase: 'off', asked: false });
   sfx.busDoor();
 }
@@ -98,7 +98,7 @@ export function carry(dt: number, vx: number, vz: number) {
     live.ahead = Math.max(AISLE.back, Math.min(AISLE.front, live.ahead + vx * dir * dt));
     live.side = Math.max(-AISLE.wide, Math.min(AISLE.wide, live.side - vz * dir * dt));
   }
-  const seat = { x: c.x + live.ahead * dir, y: CITY.road + FLOOR, z: z - live.side * dir };
+  const seat = { x: c.x + live.ahead * dir, y: CITY.road + FLOOR + rise(c.x + live.ahead * dir, z), z: z - live.side * dir };
   between(live.from, seat, phase === 'on' ? k : 1);
   if (phase === 'on' && k >= 1) { c.wait = false; useRide.setState({ phase: 'riding' }); }
   // at the end of the road the bus comes back in from the other end: the view goes dark for that moment

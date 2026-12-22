@@ -1,4 +1,4 @@
-/** The Lamborghini and the Ferrari, parked by the garden's gate until somebody drives them off (wheel.ts) (CC BY 4.0, see LICENSES/Supercars-CC-BY.txt). */
+/** The Lamborghini and the Ferrari, in the car park by the garden until somebody drives them off (wheel.ts) (CC BY 4.0, see LICENSES/Supercars-CC-BY.txt). */
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -7,8 +7,8 @@ import { ASSETS } from './assets';
 import { reflecting } from './cityAir';
 import { under } from './cityLook';
 import { M } from './finishes';
-import { outdoors, type Supercar as Car, SUPERCARS } from './layout';
-import { pose } from './pose';
+import { type Supercar as Car, SUPERCARS } from './layout';
+import { abroad, inTheOpen, pose } from './pose';
 import { FLAT, Sheet } from './shapes';
 import { Zone } from './stage';
 import { useWheel } from './wheel';
@@ -57,6 +57,6 @@ function Supercar({ car }: { car: Car }) {
 /** They are large files: fetched when the visitor first comes out of doors (or up to the roof), and drawn only from near enough to be worth it. */
 export function Supercars() {
   const [wanted, want] = useState(false);
-  useFrame(() => { if (!wanted && (pose.level === 1 || outdoors(pose.x, pose.z))) want(true); });
-  return wanted ? <>{SUPERCARS.map((c) => <Zone key={c.name} seen={() => Math.hypot(pose.x - c.x, pose.z - c.z) < 60}><Suspense fallback={null}><Supercar car={c} /></Suspense></Zone>)}</> : null;
+  useFrame(() => { if (!wanted && (pose.level === 1 || inTheOpen())) want(true); });
+  return wanted ? <>{SUPERCARS.map((c) => <Zone key={c.name} seen={() => Math.hypot(abroad.x - c.x, abroad.z - c.z) < 60}><Suspense fallback={null}><Supercar car={c} /></Suspense></Zone>)}</> : null;
 }

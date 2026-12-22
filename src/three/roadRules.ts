@@ -90,7 +90,8 @@ export function drive(dt: number, people: { x: number; z: number }[], you: { x: 
       if (c.wait) room = 0;
       // a red light, unless it is too late to stop for it
       if (stop) for (const j of junctions) { const line = j * dir - LINE - front; if (line > -0.5 && line + 0.4 >= (c.v * c.v) / (2 * BRAKE)) room = Math.min(room, Math.max(0, line)); }
-      for (const p of here) { const gap = (flat ? p.x : p.z) * dir - front; if (gap > -c.long - 0.4 && gap - 1.1 < room) { room = gap - 1.1; person = gap < 5; } }
+      // whoever is up against its back does not hold it: two cars would else stand there for good
+      for (const p of here) { const gap = (flat ? p.x : p.z) * dir - front; if (gap > -c.long / 2 && gap - 1.1 < room) { room = gap - 1.1; person = gap < 5; } }
       const most = room > 0 ? Math.sqrt(2 * BRAKE * room) : 0, was = c.v;
       c.v = Math.min(most, TOP, c.v + PULL * dt);
       if (most < 0.05) c.v = 0;

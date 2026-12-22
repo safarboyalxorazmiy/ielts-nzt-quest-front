@@ -7,7 +7,7 @@ import { cityShown } from './Citizens';
 import { under } from './cityLook';
 import { parties } from './crowd';
 import { GARDEN, GROUND } from './layout';
-import { pose } from './pose';
+import { abroad, pose } from './pose';
 
 const paint = (g: BufferGeometry, colour: (x: number, y: number, z: number) => string) => {
   g.deleteAttribute('uv'); const p = g.attributes.position, c = new Color(), out: number[] = [];
@@ -38,9 +38,9 @@ export function Pigeons() {
   useFrame(({ clock }, delta) => {
     if (!cityShown()) return;
     const dt = Math.min(delta, 0.05), t = clock.elapsedTime;
-    const near = (x: number, z: number, d: number) => (pose.level === 0 && Math.hypot(pose.x - x, pose.z - z) < d) || parties.some((p) => Math.hypot(p.x - x, p.z - z) < d * 0.42);
+    const near = (x: number, z: number, d: number) => (pose.level === 0 && Math.hypot(abroad.x - x, abroad.z - z) < d) || parties.some((p) => Math.hypot(p.x - x, p.z - z) < d * 0.42);
     birds.forEach((b, i) => {
-      if (!b.up && near(b.x, b.z, 2.1)) for (const q of birds) if (q.flock === b.flock && !q.up) { q.up = 0.001 + Math.random() * 0.02; const a = Math.atan2(q.x - pose.x, q.z - pose.z) + (Math.random() - 0.5) * 1.6; q.vx = Math.sin(a) * (2.2 + Math.random()); q.vz = Math.cos(a) * 1.4 + 1.2; q.next = 0; }
+      if (!b.up && near(b.x, b.z, 2.1)) for (const q of birds) if (q.flock === b.flock && !q.up) { q.up = 0.001 + Math.random() * 0.02; const a = Math.atan2(q.x - abroad.x, q.z - abroad.z) + (Math.random() - 0.5) * 1.6; q.vx = Math.sin(a) * (2.2 + Math.random()); q.vz = Math.cos(a) * 1.4 + 1.2; q.next = 0; }
       if (b.up) {
         b.up += dt;
         const leaving = b.up < 7 || near(b.hx, b.hz, 3.4);
