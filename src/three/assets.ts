@@ -1,5 +1,10 @@
 const at = (p: string) => `${import.meta.env.BASE_URL}assets/exam-center/${p}`;
 
+/** Characters 0 to 7 are everyone else: candidates, invigilators, examiners, people in the restroom. */
+export const OTHERS = 8;
+/** The player's own character, seen in mirrors. Nobody else is ever drawn with it. */
+export const PLAYER_AVATAR = 8;
+
 export const ASSETS = {
   station: at('furniture/station.glb'),
   computer: at('computers/computer.glb'),
@@ -12,6 +17,11 @@ export const ASSETS = {
   streetLamp: at('props/street-lamp.glb'),
   /** A snowy town square at night: Poly Haven's "Blaubeuren Church Square" (CC0), tone-mapped, seen through the window. */
   winterTown: at('environment/winter-town.jpg'),
+  /** Photographed brick, boards and snow, and the fir trees: Poly Haven (CC0). */
+  surface: (name: 'brick' | 'planks' | 'snow', what: 'color' | 'normal') => at(`environment/${name}-${what}.webp`),
+  firs: at('environment/firs.webp'),
+  /** "Cat" by J-Toastie (CC BY 3.0, see LICENSES/Cat-CC-BY.txt). */
+  cat: at('characters/cat.glb'),
   avatar: (i: number) => at(`characters/avatar-${i}.glb`),
   /** Avatars 0–3 are women, 4–7 men; each sex has its own seated motion capture. */
   sitting: (i: number) => at(`animations/sit-${i < 4 ? 'f' : 'm'}.glb`),

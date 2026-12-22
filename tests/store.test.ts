@@ -154,7 +154,7 @@ describe('while the test runs', () => {
     expect(useRoom.getState().phase).toBe('approaching');
     useRoom.getState().arrived();
     await useRoom.getState().refresh();
-    expect(useRoom.getState().result).toEqual({ overall: 6.5, bands: { listening: 7 } });
+    expect(useRoom.getState().result).toMatchObject({ overall: 6.5, bands: { listening: 7 } });
     expect(useRoom.getState().phase).toBe('leaving');
   });
 
@@ -176,20 +176,17 @@ describe('while the test runs', () => {
   });
 });
 
-describe('the time of day in the window', async () => {
-  const { dayProgress, DAY_MS, sky } = await import('../src/three/day');
-  const stage = (band: number | null) => ({ skill: 'reading', band }) as never;
-  it('starts in the morning, moves with sections done or time spent, and never goes back', () => {
-    expect(dayProgress(0, null, false)).toBe(0);
-    expect(dayProgress(0, { stages: [stage(6.5), stage(null), stage(null), stage(null)] } as never, false)).toBeCloseTo(0.25);
-    expect(dayProgress(DAY_MS / 2, null, false)).toBeCloseTo(0.5);
-    expect(dayProgress(0, null, true)).toBe(1);
-    expect(dayProgress(0, null, false, 0.6)).toBe(0.6);
-    expect(dayProgress(DAY_MS * 5, null, false)).toBe(1);
+describe('the time of day outside', async () => {
+  const { hourOf, sky } = await import('../src/three/day');
+  it("is the visitor's own clock", () => {
+    expect(hourOf(new Date(2026, 11, 22, 21, 30))).toBe(21.5);
+    expect(hourOf(new Date(2026, 11, 22, 23, 59))).toBeLessThan(24);
   });
-  it('is evening at the end: lamps on, sun down in the west', () => {
-    expect(sky(0).lamps).toBe(0);
-    expect(sky(1).lamps).toBeGreaterThan(5);
-    expect(sky(1).az).toBeGreaterThan(sky(0).az);
+  it('is light by day, dark at night, with the lamps on and the sun crossing from left to right', () => {
+    expect([10, 12, 14].map((h) => sky(h).dark < 0.15)).toEqual([true, true, true]);
+    expect([20, 23.9, 0, 3, 5].map((h) => sky(h).dark)).toEqual([1, 1, 1, 1, 1]);
+    expect(sky(12).lamps).toBe(0); expect(sky(22).lamps).toBeGreaterThan(5);
+    expect(sky(17).az).toBeGreaterThan(sky(9).az);
+    expect(sky(2).sun).toEqual([0, 0, 0]);
   });
 });

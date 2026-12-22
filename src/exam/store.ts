@@ -5,19 +5,19 @@ import { api, MAIN_URL, token, type ApiResult } from '../api/client';
 import { DOORS, SPEAK_STAND } from '../three/layout';
 import { pose } from '../three/pose';
 import { sfx } from '../three/sound';
-import type { FullMock, Reservation, Room, Sitting } from '../api/types';
+import type { Finished, FullMock, Reservation, Room, Sitting } from '../api/types';
 
 /** walking → (reserving) → approaching → seated → starting → inExam → (result) → walking */
 export type Phase = 'walking' | 'reserving' | 'approaching' | 'seated' | 'leaving' | 'starting' | 'inExam' | 'inBooth';
 
 /** door0: exam room → hall; door1: hall → speaking room; cooler: the water cooler at the hall's end; stall and basin:
  *  a free cubicle or a washbasin in a restroom (which one is in the toilet store's `aim`). */
-export type Spot = 'door0' | 'door1' | 'chair' | 'cooler' | 'stall' | 'basin' | null;
+export type Spot = 'door0' | 'door1' | 'chair' | 'cooler' | 'stall' | 'basin' | 'certificate' | 'snacks' | 'coffee' | 'snow' | 'snowman' | 'cat' | 'fireworks' | 'lift' | null;
 
 /** What the speaking room's wall screen shows once the test is marked (/v1/speaking/mock/feedback). */
 export interface SpeakReview { band: number | null; sections: { label: string; text: string; items: string[] }[]; attempt: number | null }
 
-export interface Result { overall: number; bands: FullMock['recent'][number]['bands'] }
+export type Result = Finished;
 
 interface State {
   room: Room | null;
@@ -45,6 +45,7 @@ interface State {
   say(text: string | null): void;
   closePayGate(): void;
   closeLoginGate(): void;
+  finished(mock: Finished): void;   // a full mock is complete: show its result, once
   closeResult(): void;
   openDoor(i: number): void;
   newExaminer(): void;
@@ -90,6 +91,7 @@ export const useRoom = create<State>((set, get) => {
   let reading: Promise<void> | null = null;
   let noticeTimer: ReturnType<typeof setTimeout> | undefined;
   let examSitting: number | null = null;
+  let shown = 0;                 // the last full mock whose result was put up
   let epoch = 0;                 // bumped by every change made here, so an older reading of the room is thrown away
   const changed = () => { epoch++; reading = null; };
 
@@ -101,7 +103,8 @@ export const useRoom = create<State>((set, get) => {
     const r = await api<FullMock>('/v1/fullmock');
     const done = r.ok ? r.data.recent.find((x) => x.id === sitting) : undefined;
     const sat = ['seated', 'starting', 'inExam'].includes(get().phase);
-    set({ result: done ? { overall: done.overall, bands: done.bands } : null, examUrl: null, phase: sat ? 'leaving' : get().phase });
+    if (done) get().finished(done);
+    set({ examUrl: null, phase: sat ? 'leaving' : get().phase });
     if (!done) get().say('That mock test was closed. Choose a station when you are ready.');
   }
 
@@ -259,6 +262,7 @@ export const useRoom = create<State>((set, get) => {
     },
     closePayGate() { set({ payGate: null }); },
     closeLoginGate() { set({ loginGate: null }); },
+    finished(mock) { if (mock.id !== shown) { shown = mock.id; set({ result: mock }); } },
     closeResult() { set({ result: null }); },
     reset() { examSitting = null; changed(); set(empty); },
   };

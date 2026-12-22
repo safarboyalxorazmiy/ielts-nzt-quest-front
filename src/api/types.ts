@@ -6,12 +6,14 @@ export interface Room { seats: Seat[]; mine: Reservation | null; sitting: number
 export type Skill = 'listening' | 'reading' | 'writing' | 'speaking';
 export interface Stage { skill: Skill; path: string; band: number | null; minutes: number; result?: string | null }
 export interface Sitting { id: number; status: string; stages: Stage[]; next: Skill | null; overall: number | null; resumed?: boolean }
+/** A full mock with all four sections done. */
+export interface Finished { id: number; overall: number; bands: Partial<Record<Skill, number>>; at: string }
 export interface FullMock {
   open: Sitting | null;
-  recent: { id: number; overall: number; bands: Partial<Record<Skill, number>>; at: string }[];
+  recent: Finished[];
 }
 
-export interface User { id: number; email: string | null; name: string; onboarded: boolean }
+export interface User { id: number; email: string | null; name: string; onboarded: boolean; family_name?: string | null; photo_url?: string | null }
 export interface Me { user: User; plan: { plan: 'free' | 'premium' | 'admin'; until: string | null } }
 
 export type PlanName = 'month' | 'quarter' | 'year';

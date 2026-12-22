@@ -1,0 +1,4 @@
+public/assets/exam-center/characters/cat.glb
+"Cat" by J-Toastie, https://poly.pizza/m/DJ9rpAhrh3
+Licensed under Creative Commons Attribution 3.0 (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/
+Changes made: smoothed, muzzle shortened, cheeks and ears enlarged (scripts/build_cat.py), covered in ginger and white fur (src/three/catCoat.ts), and given its own walk and sitting pose in code (src/three/Cat.tsx).

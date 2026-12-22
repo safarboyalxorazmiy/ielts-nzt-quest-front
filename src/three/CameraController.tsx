@@ -1,8 +1,9 @@
 /** Places the camera every frame: the visitor's own view when walking, and the walk-up, sit-down and get-up moves. */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
-import { Vector3 } from 'three';
+import { type PerspectiveCamera, Vector3 } from 'three';
 import { useRoom } from '../exam/store';
+import { rush } from './coffee';
 import { input } from './input';
 import { EYE, seatedEye, seatedLook, SPEAK_CANDIDATE, SPEAK_EXAMINER_EYE, standPoint, STATIONS } from './layout';
 import { chairs, pose } from './pose';
@@ -14,6 +15,8 @@ const v = (p: [number, number, number]) => new Vector3(...p);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const lookFrom = (at: Vector3, yaw: number, pitch: number) =>
   new Vector3(at.x - Math.sin(yaw) * Math.cos(pitch), at.y + Math.sin(pitch), at.z - Math.cos(yaw) * Math.cos(pitch));
+const FOV = 65;   // as set in ExamRoom.tsx
+const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const WALK_UP = 1.3, SIT = 1.1;
 type Eye = { x: number; y: number; z: number; yaw: number; pitch: number };
 const turnTo = (a: number, b: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -35,7 +38,12 @@ export function CameraController() {
   const bobAmp = useRef(0);
   const toiletFrom = useRef<Eye | null>(null);
 
-  useFrame((_, delta) => {
+  const zoom = (more: number) => {
+    const c = camera as PerspectiveCamera;
+    if (Math.abs(c.fov - FOV - more) > 0.01) { c.fov = FOV + more; c.updateProjectionMatrix(); }
+  };
+  useFrame(({ clock }, delta) => {
+    if (useRoom.getState().phase !== 'walking') zoom(0);
     const { phase, seat, arrived, left } = useRoom.getState();
     const station = seat ? STATIONS[seat - 1] : null;
 
@@ -93,8 +101,12 @@ export function CameraController() {
       const bobY = Math.sin(pose.bob * 2) * 0.014 * amp;
       const sway = Math.sin(pose.bob) * 0.008 * amp;
       const cs = Math.cos(pose.yaw), sn = Math.sin(pose.yaw);
-      camera.position.set(pose.x + cs * sway, EYE + bobY, pose.z - sn * sway);
-      looking.current.copy(lookFrom(camera.position, pose.yaw, pose.pitch));
+      camera.position.set(pose.x + cs * sway, pose.y + EYE + bobY, pose.z - sn * sway);
+      // Too much coffee: a tremble, and the view widening with each heartbeat. Not for anyone who has asked for less motion.
+      const r = calm ? 0 : rush(), t = clock.elapsedTime;
+      const jitter = (f: number) => (Math.sin(t * f) + Math.sin(t * f * 1.73 + 1)) * 0.0042 * r;
+      zoom(r * (9 + 2.5 * Math.max(0, Math.sin(t * 14.6)) ** 6));
+      looking.current.copy(lookFrom(camera.position, pose.yaw + jitter(47), pose.pitch + jitter(53)));
       camera.lookAt(looking.current);
       return;
     }

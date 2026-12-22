@@ -23,7 +23,7 @@ const turn = new Quaternion(), euler = new Euler();
 const X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1);
 
 /** Turn a bone about a fixed axis of the room-facing body frame, on top of its rest pose. */
-function swing(bone: Bone, rest: Quaternion, axis: Vector3, angle: number, body: Object3D) {
+export function swing(bone: Bone, rest: Quaternion, axis: Vector3, angle: number, body: Object3D) {
   const parent = new Quaternion(), turn = new Quaternion().setFromAxisAngle(axis, angle);
   bone.parent!.getWorldQuaternion(parent);
   const bodyQ = body.getWorldQuaternion(new Quaternion());

@@ -121,15 +121,36 @@ function play(name: string, opts: { gain?: number; rate?: number; throttleMs?: n
 
 /** The room's bed: the store's room tone with distant voices under it (recorded for the open-source Korzinka 3D demo, korzinka.visage.my). */
 let ambient: { stop(): void } | null = null;
+let bed: GainNode | null = null;
+let wind: GainNode | null = null;
+/** Out in the garden the rooms' hum and voices fall away behind the glass and a soft wind blows. */
+let outdoors = false;
+export const getOutdoors = () => outdoors;
+export function setOutdoors(out: boolean): void {
+  outdoors = out;
+  if (!ctx || !master) return;
+  bed?.gain.setTargetAtTime(out ? 0.08 : 1, ctx.currentTime, 0.4);
+  if (out && !wind) {
+    const len = ctx.sampleRate * 6, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    // noise that swells twice in its six seconds and is silent where it loops
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (0.5 - 0.5 * Math.cos((i / len) * 4 * Math.PI)) * (0.6 + 0.4 * Math.sin((i / len) * 2 * Math.PI));
+    const src = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    src.buffer = b; src.loop = true; f.type = 'lowpass'; f.frequency.value = 420;
+    wind = ctx.createGain(); wind.gain.value = 0;
+    src.connect(f); f.connect(wind); wind.connect(master); src.start();
+  }
+  wind?.gain.setTargetAtTime(out ? 0.16 : 0, ctx.currentTime, 0.6);
+}
 export function startAmbient(): void {
   const c = ac(); if (!c || !master || ambient) return;
   const sources: AudioBufferSourceNode[] = [];
   ambient = { stop: () => { sources.forEach((s) => { try { s.stop(); } catch { /* ok */ } }); ambient = null; } };
+  bed = c.createGain(); bed.gain.value = 1; bed.connect(master);
   const layer = (name: string, gain: number) => void fetchBuffer(name).then((buf) => {
-    if (!buf || !ambient || !master) return;
+    if (!buf || !ambient || !bed) return;
     const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
     const g = c.createGain(); g.gain.value = gain;
-    src.connect(g); g.connect(master);
+    src.connect(g); g.connect(bed);
     src.start(0, Math.random() * buf.duration);
     sources.push(src);
   });
@@ -184,6 +205,55 @@ export const sfx = {
   tap(): void { noise(2.5, 'bandpass', 2400, 0.6, 0.13, 1900, 0.12); },
   /** A hand dryer: a steady roar of air that winds down. */
   dryer(): void { noise(2.4, 'bandpass', 1300, 0.4, 0.16, 700, 0.08); },
+  /** The snack machine's motor turning a spiral, and the packet landing in the hatch. */
+  vend(): void { noise(0.6, 'bandpass', 320, 3, 0.2, 380, 0.06); },
+  /** A boot pressing into snow. */
+  snowStep(): void { noise(0.2, 'bandpass', 1500, 0.7, 0.09, 700, 0.03); },
+  /** A snowball leaving the hand, and one bursting. */
+  toss(): void { noise(0.2, 'bandpass', 700, 0.8, 0.07, 1800, 0.08); },
+  splat(): void { noise(0.16, 'lowpass', 1700, 0.7, 0.26, 350, 0.006); },
+  /** A lift arriving. */
+  ding(): void { play('kz-beep0.mp3', { gain: 0.45, rate: 1.25 }); },
+  /** A fuse hissing; a rocket going up; and its burst: a thump, then the sparks crackling. `loud` 0 to 1. */
+  fuse(): void { noise(1.2, 'highpass', 3000, 0.6, 0.06, 5200, 0.1); },
+  whistle(loud: number): void { if (loud) noise(0.85, 'bandpass', 900, 5, 0.07 * loud, 2600, 0.25); },
+  bang(loud: number): void {
+    if (!loud) return;
+    noise(0.95, 'lowpass', 260, 0.8, 0.5 * loud, 50, 0.008);
+    for (let i = 0; i < 9; i++) setTimeout(() => noise(0.05, 'bandpass', 2600 + Math.random() * 1800, 1.2, 0.06 * loud, 1800, 0.004), 420 + Math.random() * 900);
+  },
+  /** One beat of a heart: lub, dub. */
+  heart(loud: number): void {
+    const c = ac(); if (!c || !master || setting.muted) return;
+    [[0, 66, 0.55], [0.15, 52, 0.4]].forEach(([d, f, v]) => {
+      const t = c.currentTime + d, o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, v * loud), t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+      o.connect(g); g.connect(master!); o.start(t); o.stop(t + 0.2);
+    });
+  },
+  meow(): void {
+    const c = ac(); if (!c || !master || setting.muted) return;
+    const t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(480, t); o.frequency.linearRampToValueAtTime(690, t + 0.16); o.frequency.linearRampToValueAtTime(430, t + 0.55);
+    f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1900, t + 0.2); f.frequency.linearRampToValueAtTime(800, t + 0.55);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.08); g.gain.setValueAtTime(0.14, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.58);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.6);
+  },
+  purr(): void {
+    const c = ac(); if (!c || !master || setting.muted) return;
+    const t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 26; f.type = 'lowpass'; f.frequency.value = 340;
+    g.gain.setValueAtTime(0.0001, t);
+    [0, 1.1].forEach((d) => { g.gain.linearRampToValueAtTime(0.3, t + d + 0.3); g.gain.linearRampToValueAtTime(0.09, t + d + 1.05); });
+    g.gain.linearRampToValueAtTime(0.0001, t + 2.4);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 2.45);
+  },
+  /** Coffee beans being ground. */
+  grind(): void { noise(0.95, 'bandpass', 700, 1.6, 0.2, 980, 0.05); },
+  thud(): void { play('kz-back0.mp3', { gain: 0.6, rate: 1.3 }); },
+  /** A bite of something crisp. */
+  crunch(): void { [0, 70, 130].forEach((ms) => setTimeout(() => noise(0.07, 'bandpass', 2600, 0.8, 0.2, 1500, 0.006), ms)); },
   /** The bolt on a cubicle door sliding across. */
   lock(): void { play('kz-back1.mp3', { gain: 0.5, rate: 1.6 }); },
   /** Water running into a paper cup at the cooler: a short burst of filtered noise. */

@@ -8,6 +8,8 @@ import { useRoom } from '../exam/store';
 import { CameraController } from './CameraController';
 import { DrinkCup } from './DrinkCup';
 import { ExaminationStations } from './ExaminationStations';
+import { SnackInHand } from './VendingMachine';
+import { OTHERS } from './assets';
 import { HumanAvatar } from './HumanAvatar';
 import { MonitorPanel } from './MonitorPanel';
 import { InMonitorExamPicker } from './InMonitorExamPicker';
@@ -51,6 +53,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       <CameraController />
       <PlayerController paused={paused} touch={touch} />
       <DrinkCup />
+      <SnackInHand />
       <RoomEnvironment touch={touch} />
       <Suspense fallback={null}>
         <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />
@@ -78,7 +81,7 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       {/* Each sitter loads on their own, after the room. */}
       {seats.map((s, i) => s.state === 'occupied' && (
         <Suspense key={`${s.seat}:${s.avatar}`} fallback={null}>
-          <HumanAvatar station={STATIONS[i]} avatar={(s.avatar ?? s.seat) % 8} />
+          <HumanAvatar station={STATIONS[i]} avatar={(s.avatar ?? s.seat) % OTHERS} />
         </Suspense>
       ))}
     </Canvas>

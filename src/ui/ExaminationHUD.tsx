@@ -1,7 +1,15 @@
 /** Minimal in-game HUD: a slim brand strip top-right, crosshair when walking, hint + toasts. */
+import { useEffect, useState } from 'react';
 import { signInWithNzt, useSession } from '../auth/session';
+import { useCertificate } from '../exam/certificate';
 import { useRoom } from '../exam/store';
 import { label, STATUS } from '../three/textures';
+import { cabAt } from '../three/layout';
+import { liftFaced, liftWords } from '../three/lifts';
+import { pose } from '../three/pose';
+import { NEXT_PIECE, useSnow } from '../three/snow';
+import { SNACKS, useSnacks } from '../three/snacks';
+import { EnergyBar } from './EnergyBar';
 import { WaterBar } from './WaterBar';
 import { ToiletOverlay } from './ToiletOverlay';
 import { Icon } from './Icon';
@@ -9,6 +17,9 @@ import { Icon } from './Icon';
 const SPOT = {
   door0: ['Hall', 'Open the door'], door1: ['Speaking room', 'Open the door'], chair: ['Speaking test', 'Take the seat'],
   cooler: ['Water cooler', 'Have a drink'], stall: ['Toilet', 'Go in and sit down'], basin: ['Washbasin', 'Wash your hands'],
+  certificate: ['Your certificate', 'Look at it'], snacks: ['Snack machine', 'Have something'], coffee: ['Coffee machine', 'Make a coffee'],
+  snow: ['Snow', 'Throw a snowball'], snowman: ['Snowman', ''],
+  cat: ['Cat', 'Stroke it'], fireworks: ['Fireworks', 'Light the fuse'], lift: ['Lift', ''],
 } as const;
 
 interface Props { touch: boolean; three: boolean; canThree: boolean; onSeats(): void; onHelp(): void; onView(): void }
@@ -21,6 +32,9 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
   const notice = useRoom((s) => s.notice);
   const error = useRoom((s) => s.error);
   const { user, signOut } = useSession();
+  const snack = useSnacks((s) => s.aim);
+  const { thrown, stage } = useSnow();
+  const mock = useCertificate((s) => s.mock);
 
   const free = room?.seats.filter((s) => s.state === 'available').length;
   const at = hovered && room ? room.seats[hovered - 1] : null;
@@ -35,6 +49,7 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
           <nav>
             <button onClick={onSeats}><Icon name="map" /> Seats</button>
             <button onClick={onHelp} aria-label="Controls" title="Controls"><Icon name="hand" /></button>
+            {mock && <button onClick={() => useCertificate.setState({ open: true })}><Icon name="card" /> Certificate</button>}
             {canThree && <button onClick={onView}><Icon name="stick" /> 3D</button>}
             {user
               ? <button onClick={signOut} title={user.email ?? user.name}><Icon name="back" /> Sign out</button>
@@ -56,16 +71,25 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
           {(at.state === 'available' || at.state === 'mine') && !touch && <span> · click or press E</span>}
         </p>
       )}
-      {phase === 'walking' && !at && spot && (
-        <p className="hint">
-          <b>{SPOT[spot][0]}</b> {SPOT[spot][1]}
-          {!touch && <span> · click or press E</span>}
+      {phase === 'walking' && !at && spot && !(spot === 'snow' && thrown >= 3) && (   /* once they know how, the view is left clear */
+        <p className={spot === 'lift' ? 'hint low' : 'hint'}>
+          <b>{SPOT[spot][0]}</b> {spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : SPOT[spot][1]}
+          {!touch && spot !== 'lift' && <span> · click or press E</span>}
         </p>
       )}
-      {phase !== 'inExam' && <WaterBar />}
+      {phase !== 'inExam' && <><WaterBar /><EnergyBar /></>}
       <ToiletOverlay touch={touch} />
       {notice && <p className="toast" role="status">{notice}</p>}
       {error && <p className="toast error" role="alert">{error}</p>}
     </>
   );
+}
+
+/** What the lift would do next: it changes as it comes and goes, so it is looked at a few times a second. */
+function LiftHint({ touch }: { touch: boolean }) {
+  const read = () => { const c = cabAt(pose.x, pose.z); return liftWords(c >= 0 ? c : liftFaced({ x: -Math.sin(pose.yaw), z: -Math.cos(pose.yaw) }), pose); };
+  const [words, setWords] = useState(read);
+  useEffect(() => { const t = setInterval(() => setWords(read()), 150); return () => clearInterval(t); }, []);
+  const press = !touch && !['Going up', 'Going down', 'Step in', 'On its way'].includes(words);
+  return <>{words}{press && <span> · click or press E</span>}</>;
 }

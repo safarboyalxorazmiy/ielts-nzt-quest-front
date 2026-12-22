@@ -3,6 +3,7 @@
  *  Part 1, Part 2 (a cue card with a minute to prepare) and Part 3 are the site's own mock test. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, API_URL, MAIN_URL, token } from '../api/client';
+import type { FullMock } from '../api/types';
 import { signInWithNzt, useSession } from '../auth/session';
 import { Icon } from '../ui/Icon';
 import { useRoom } from './store';
@@ -116,6 +117,7 @@ export function SpeakingExam() {
   const stream = useRef<MediaStream | null>(null);
   const stopSay = useRef<() => void>(() => {});
   const started = useRef(0);
+  const sitting = useRef<number | null>(null);   // the full mock this test completes
 
   const release = useCallback(() => {
     stopSay.current();
@@ -172,7 +174,11 @@ export function SpeakingExam() {
   async function begin() {
     if (!token.get() || !signedIn) { setLogin(true); signInWithNzt(); return; }
     setStage('loading'); setMessage('');
-    const r = await api<Test>('/v1/speaking/mock', { method: 'POST', body: {}, timeout: 120000 });
+    // Speaking of the full mock this learner has open, once it is the section left to do; otherwise a practice test on its own.
+    const full = await api<FullMock>('/v1/fullmock');
+    const open = full.ok && full.data.open?.next === 'speaking' ? full.data.open.id : null;
+    sitting.current = open;
+    const r = await api<Test>(open ? `/v1/fullmock/${open}/speaking` : '/v1/speaking/mock', { method: 'POST', body: {}, timeout: 120000 });
     if (!r.ok) {
       if (r.status === 402 || r.status === 403) { setMessage(r.message); return setStage('locked'); }
       setMessage(r.message); return setStage('error');
@@ -247,6 +253,10 @@ export function SpeakingExam() {
     setResult(r.data.feedback); setAttempt(r.data.attempt ?? null); setStage('done');
     // The review goes up on the wall screen behind the examiner (SpeakingRoom).
     useRoom.setState({ speakReview: { band: r.data.feedback.band.overall, sections: r.data.feedback.sections, attempt: r.data.attempt ?? null } });
+    if (sitting.current) {
+      const full = await api<FullMock>('/v1/fullmock'), done = full.ok ? full.data.recent.find((x) => x.id === sitting.current) : undefined;
+      if (done) useRoom.getState().finished(done);
+    }
   }
 
   if (phase !== 'inBooth') return null;

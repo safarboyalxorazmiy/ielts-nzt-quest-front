@@ -5,7 +5,7 @@
  *  Speaking is taken in the speaking room. Standing up is Esc only (see ExamCenter). */
 import { useEffect } from 'react';
 import { signInWithNzt, useSession } from '../auth/session';
-import { NAME, SECTIONS, useSections } from '../exam/sections';
+import { bandText, NAME, outcome, SECTIONS, useSections } from '../exam/sections';
 import { useRoom } from '../exam/store';
 import { sfx } from './sound';
 
@@ -44,15 +44,15 @@ export function InMonitorExamPicker() {
     );
   }
   const band = (skill: (typeof SECTIONS)[number]) => sitting?.stages.find((x) => x.skill === skill)?.band ?? null;
+  const ended = finished && outcome(finished);
   return (
     <div className="screenstart">
       <p className="eyebrow">Station {String(seat).padStart(2, '0')} · NZT48 IELTS Mock Test</p>
-      {finished
-        ? <h2>{NAME[finished.skill]}: {finished.band != null ? `band ${finished.band}` : 'marking…'}</h2>
-        : <h2>Choose a section</h2>}
+      <h2>{ended ? ended.title : 'Choose a section'}</h2>
+      {ended?.note && <p className="screennote">{ended.note}</p>}
       <ul className="sections" role="listbox" aria-label="Sections">
         {SECTIONS.map((skill, k) => {
-          const b = band(skill), on = k === pick;
+          const b = band(skill), on = k === pick, failed = b == null && finished?.skill === skill ? ended?.row : null;
           return (
             <li key={skill}>
               <button
@@ -64,7 +64,7 @@ export function InMonitorExamPicker() {
                 onClick={() => { sfx.click(); void useSections.getState().open(skill); }}
               >
                 <span>{NAME[skill]}</span>
-                <em>{b != null ? `Band ${b}` : on ? 'Enter to start' : 'Not taken'}</em>
+                <em>{b != null ? `Band ${bandText(b)}` : on ? (failed ? 'Enter to try again' : 'Enter to start') : failed ?? 'Not taken'}</em>
               </button>
             </li>
           );

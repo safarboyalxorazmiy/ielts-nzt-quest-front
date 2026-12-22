@@ -12,6 +12,7 @@ export function ControlsGuide({ touch, onClose }: { touch: boolean; onClose(): v
           ))}
         </dl>
         <p className="quiet small">Numbers on the walls show which stations are free. Only real candidates appear at desks.</p>
+        <p className="quiet small">Cat model by <a href="https://poly.pizza/m/DJ9rpAhrh3" target="_blank" rel="noreferrer">J-Toastie</a>, CC BY 3.0, recoloured.</p>
         <button className="primary" autoFocus onClick={onClose}>Got it</button>
       </section>
     </div>

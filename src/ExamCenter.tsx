@@ -2,6 +2,8 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MAIN_URL } from './api/client';
 import { signInWithNzt, useSession } from './auth/session';
+import { useCertificate } from './exam/certificate';
+import { CertificateCard } from './ui/CertificateCard';
 import { useGameReturn } from './exam/sections';
 import { ExamStartInterface } from './exam/ExamStartInterface';
 import { SpeakingExam } from './exam/SpeakingExam';
@@ -69,8 +71,13 @@ export default function ExamCenter() {
   const result = useRoom((s) => s.result);
   const loginGate = useRoom((s) => s.loginGate);
   const signedIn = useSession((s) => s.state === 'in');
+  const user = useSession((s) => s.user);
+  const certificate = useCertificate((s) => s.open);
+  // The certificate in the hall's frame is the visitor's own once they are signed in.
+  useEffect(() => { if (user) void useCertificate.getState().load(user); else useCertificate.getState().clear(); }, [user]);
+  useEffect(() => { if (certificate) useRoom.getState().say(null); }, [certificate]);
   const three = canThree && !flat && !broken;
-  const modal = help || plan || !!payGate || !!result || loginGate !== null;
+  const modal = help || plan || !!payGate || !!result || certificate || loginGate !== null;
   const modalNow = useRef(modal);
   modalNow.current = modal;
 
@@ -129,7 +136,7 @@ export default function ExamCenter() {
       }
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
       // Enter presses the button in front of the visitor: Start on the monitor, or the examiner's next step.
-      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) {
+      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && !modalNow.current) {
         const { phase: p } = useRoom.getState();
         const button = p === 'seated' ? document.querySelector<HTMLElement>('.startbtn') : p === 'inBooth' ? document.querySelector<HTMLElement>('.speak-card .primary') : null;
         if (button && !(button as HTMLButtonElement).disabled) { e.preventDefault(); button.click(); return; }
@@ -209,6 +216,7 @@ export default function ExamCenter() {
       )}
       {payGate && <PaymentGate seat={payGate} />}
       <ResultCard />
+      <CertificateCard />
     </main>
   );
 }

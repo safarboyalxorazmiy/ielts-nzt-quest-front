@@ -3,12 +3,11 @@
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
-import { AdditiveBlending, BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, InstancedMesh, type MeshBasicMaterial, Object3D, type PointLight, Points, type Sprite, SRGBColorSpace } from 'three';
-import { useSections } from '../exam/sections';
+import { AdditiveBlending, BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, InstancedMesh, type MeshBasicMaterial, Object3D, type PointLight, Points, type Sprite, SRGBColorSpace, type WebGLProgramParametersWithUniforms } from 'three';
 import { sky, useDay } from './day';
 import { ASSETS } from './assets';
 import { Prop } from './Prop';
-import { ROOM, TREE, WINDOW } from './layout';
+import { CARS, GROUND, LAMPS, ROOM, TREE, WINDOW } from './layout';
 
 const B = ROOM.back;
 const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -30,7 +29,7 @@ function Snowfall() {
     const r = rng(3);
     const p = new Float32Array(N * 3), s = new Float32Array(N), ph = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      p[i * 3] = (r() - 0.5) * 30; p[i * 3 + 1] = r() * 10 - 0.2; p[i * 3 + 2] = B + 0.1 - r() * 34;
+      p[i * 3] = (r() - 0.5) * 30; p[i * 3 + 1] = r() * 10 - 0.2; p[i * 3 + 2] = B - 0.4 - r() * 34;
       s[i] = 0.35 + r() * 0.6; ph[i] = r() * 6.28;
     }
     const d = canvasTexture(32, 32, (g) => {
@@ -79,20 +78,15 @@ function useFlakes() {
   }), []);
 }
 
-/** Outside the window: a real snowy town square at night (a Poly Haven panorama, CC0) all round, with snow on the
- *  ground in front, two cars under covers, two street lamps, and snow falling. */
+/** Outside the window: a real snowy town square at night (a Poly Haven panorama, CC0) all round (the snowy
+ *  ground in front is Garden.tsx's), two cars under covers, two street lamps, and snow falling. */
 export function WinterView() {
   return (
     <group>
       <Suspense fallback={null}><Panorama /></Suspense>
-      <mesh rotation-x={-Math.PI / 2} position={[CX, -0.2, B - 9]}>
-        <planeGeometry args={[30, 18]} /><meshStandardMaterial color="#e4dfe6" roughness={1} />
-      </mesh>
       <Suspense fallback={null}>
-        <Prop url={ASSETS.coveredCar} position={[CX - 3.2, -0.2, B - 8.5]} rotationY={Math.PI / 2 + 0.08} />
-        <Prop url={ASSETS.coveredCar} position={[CX + 2.6, -0.2, B - 10.5]} rotationY={-Math.PI / 2 - 0.05} />
-        <Prop url={ASSETS.streetLamp} position={[CX - 6.5, -0.2, B - 5.5]} height={4.2} />
-        <Prop url={ASSETS.streetLamp} position={[CX + 5.5, -0.2, B - 6]} height={4.2} />
+        {CARS.map((c) => <Prop key={c.x} url={ASSETS.coveredCar} position={[c.x, GROUND, c.z]} rotationY={c.rot} />)}
+        {LAMPS.map((l) => <Prop key={l.x} url={ASSETS.streetLamp} position={[l.x, GROUND, l.z]} height={4.2} />)}
       </Suspense>
       <Lamps />
       <DaySky />
@@ -107,33 +101,38 @@ function Panorama() {
   const map = useTexture(ASSETS.winterTown);
   useMemo(() => { map.colorSpace = SRGBColorSpace; map.anisotropy = 4; }, [map]);
   // The photo is the town at night: by day it is shown brighter, and the sky over it is painted by DaySky.
-  const tint = useDay((d) => sky(d.p).tint);
+  const tint = useDay((d) => sky(d.h).tint);
   const color = useMemo(() => new Color().setScalar(tint), [tint]);
+  // Its lit windows and lamps would burn yellow when brightened: by day they are paled and held back.
+  const day = useMemo(() => ({ value: 0 }), []);
+  day.value = 1 - useDay((d) => sky(d.h).dark);
+  const daylight = useMemo(() => (s: WebGLProgramParametersWithUniforms) => {
+    s.uniforms.day = day;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float day;').replace('#include <color_fragment>', `#include <color_fragment>
+      float grey = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), warm = clamp((diffuseColor.r - diffuseColor.b) * 1.6, 0.0, 1.0);
+      vec3 calm = mix(diffuseColor.rgb, grey * vec3(1.0, 0.985, 0.95), 0.45 + 0.4 * warm);
+      calm = calm / (1.0 + 0.62 * calm);
+      diffuseColor.rgb = mix(diffuseColor.rgb, calm, day);`);
+  }, [day]);
   return (
     <mesh position={[CX, 1.8, B - 4]} rotation-y={PANORAMA_TURN} scale={[-1, 1, 1]}>
       <sphereGeometry args={[60, 64, 32]} />
-      <meshBasicMaterial map={map} color={color} side={BackSide} toneMapped={false} />
+      <meshBasicMaterial map={map} color={color} side={BackSide} toneMapped={false} onBeforeCompile={daylight} />
     </mesh>
   );
 }
 
-/** Keeps the time of day moving: every few seconds, from the time spent and the sections of the full mock done. */
+/** Keeps the time of day up with the visitor's clock. */
 export function DayClock() {
-  useEffect(() => {
-    const tick = () => { const s = useSections.getState(); useDay.getState().update(s.sitting, !s.sitting && s.finished !== null); };
-    tick();
-    const t = setInterval(tick, 3000);
-    const off = useSections.subscribe(tick);
-    return () => { clearInterval(t); off(); };
-  }, []);
+  useEffect(() => { const t = setInterval(() => useDay.getState().update(), 20000); return () => clearInterval(t); }, []);
   return null;
 }
 
 /** The sky over the town: a gradient from the zenith to the horizon laid over the photo, and the sun, low in the east
  *  in the morning, high at midday, and setting in the west by evening. */
 function DaySky() {
-  const p = useDay((d) => Math.round(d.p * 100) / 100);
-  const s = useMemo(() => sky(p), [p]);
+  const h = useDay((d) => d.h);
+  const s = useMemo(() => sky(h), [h]);
   const veil = useMemo(() => canvasTexture(4, 256, (g) => {
     const rgba = (c: number[], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
     const grad = g.createLinearGradient(0, 0, 0, 256);
@@ -160,13 +159,41 @@ function DaySky() {
       <sprite ref={sun} position={pos} scale={[9, 9, 1]} renderOrder={2}>
         <spriteMaterial map={glow} blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
       </sprite>
+      <Night dark={s.dark} at={[CX, cy, cz]} glow={glow} />
     </group>
   );
 }
 
+/** The moon and the stars, coming out as it gets dark. The stars keep to the open sky, above the roofs. */
+function Night({ dark, at, glow }: { dark: number; at: [number, number, number]; glow: CanvasTexture }) {
+  const stars = useMemo(() => {
+    const r = rng(31), p = new Float32Array(420 * 3);
+    for (let i = 0; i < 420; i++) { const a = r() * 6.283, y = 0.55 + r() * 0.44, w = Math.sqrt(1 - y * y); p.set([Math.cos(a) * w * 52, y * 52, Math.sin(a) * w * 52], i * 3); }
+    return p;
+  }, []);
+  const k = Math.max(0, (dark - 0.5) * 2);
+  if (!k) return null;
+  return (
+    <group position={at}>
+      <points renderOrder={2} frustumCulled={false}>
+        <bufferGeometry><bufferAttribute attach="attributes-position" args={[stars, 3]} /></bufferGeometry>
+        <pointsMaterial map={glow} size={0.55} transparent opacity={0.85 * k} depthWrite={false} color="#dfe8ff" toneMapped={false} />
+      </points>
+      <sprite position={[7, 32, -30]} scale={[13, 13, 1]} renderOrder={2}><spriteMaterial map={glow} color="#6f86c4" transparent opacity={0.45 * k} blending={AdditiveBlending} depthWrite={false} toneMapped={false} /></sprite>
+      <sprite position={[7, 32, -30]} scale={[4.6, 4.6, 1]} renderOrder={3}><spriteMaterial map={moon()} transparent opacity={k} depthWrite={false} toneMapped={false} /></sprite>
+    </group>
+  );
+}
+let moonMap: CanvasTexture | null = null;
+const moon = () => (moonMap ??= canvasTexture(128, 128, (g) => {
+  g.beginPath(); g.arc(64, 64, 52, 0, 7); g.fillStyle = '#f4f1e4'; g.fill(); g.clip();
+  const r = rng(4);
+  for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(168,166,160,${0.12 + r() * 0.2})`; g.beginPath(); g.arc(20 + r() * 88, 20 + r() * 88, 4 + r() * 14, 0, 7); g.fill(); }
+}));
+
 /** The street lamps: off in the morning, coming on through the afternoon. */
 function Lamps() {
-  const lamps = useDay((d) => Math.round(sky(d.p).lamps * 10) / 10);
+  const lamps = useDay((d) => Math.round(sky(d.h).lamps * 10) / 10);
   return (
     <>
       <pointLight position={[CX - 6.5, 3.8, B - 5.3]} color="#ffcf8a" intensity={lamps} distance={9} decay={2} />
@@ -178,8 +205,8 @@ function Lamps() {
 /** The daylight coming in through the window: cool white at midday, warm in the afternoon, blue at dusk. */
 export function WindowLight({ position }: { position: [number, number, number] }) {
   const ref = useRef<PointLight>(null);
-  const p = useDay((d) => Math.round(d.p * 100) / 100);
-  useEffect(() => { const c = sky(p).light; ref.current?.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, SRGBColorSpace); }, [p]);
+  const h = useDay((d) => d.h);
+  useEffect(() => { const c = sky(h).light; ref.current?.color.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, SRGBColorSpace); }, [h]);
   return <pointLight ref={ref} position={position} intensity={5.5} distance={10} decay={2} />;
 }
 /** Which way the panorama faces: the church, the houses and the lit tree in the window. */

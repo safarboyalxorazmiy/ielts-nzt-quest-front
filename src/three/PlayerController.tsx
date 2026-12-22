@@ -2,14 +2,21 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
+import { useCertificate } from '../exam/certificate';
 import { useRoom } from '../exam/store';
 import { input } from './input';
 import type { Spot } from '../exam/store';
-import { BASINS, COOLER, DOORS, nearStation, pickStation, REST, SPEAK_CHAIR, STALLS, walk } from './layout';
+import { BASINS, cabAt, CERTIFICATE, COFFEE_BAR, COOLER, DOORS, FIREWORKS, floorAt, LIFTS, nearStation, onTerrace, pickStation, inGarden, REST, ROOM, SHAFT, SNOWMAN, SPEAK_CHAIR, STALLS, UP, VENDING, walk } from './layout';
 import { useToilet, VISITOR_STALLS, washing } from './toilet';
 import { walkers } from './Invigilator';
 import { pose } from './pose';
 import { sfx } from './sound';
+import { cat } from './catState';
+import { rush, useCoffee } from './coffee';
+import { aimed, buttonAt, callLift, liftFaced, pressButton, rideLift } from './lifts';
+import { light, showing } from './rockets';
+import { snackAt, useSnacks } from './snacks';
+import { SNOWMAN_STAGES, useSnow } from './snow';
 import { useWater } from './water';
 
 const SPEED = 3.0;
@@ -90,7 +97,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     };
   }, [gl]);
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
     const { phase, hovered, choose } = useRoom.getState();
     const sensitivity = touch ? TOUCH : MOUSE;
@@ -130,18 +137,24 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const side = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.stick.x;
     const length = Math.max(1, Math.hypot(forward, side));
     const speed = k.has('ShiftLeft') || k.has('ShiftRight') ? SPEED * 1.5 : SPEED;
+    const hurry = 1 + rush();   // too much coffee
     const sin = Math.sin(pose.yaw), cos = Math.cos(pose.yaw);
-    const wantX = ((-sin * forward + cos * side) / length) * speed;
-    const wantZ = ((-cos * forward - sin * side) / length) * speed;
+    const wantX = ((-sin * forward + cos * side) / length) * speed * hurry;
+    const wantZ = ((-cos * forward - sin * side) / length) * speed * hurry;
     const ease = Math.min(1, dt * 10);
     velocity.current.x += (wantX - velocity.current.x) * ease;
     velocity.current.z += (wantZ - velocity.current.z) * ease;
-    const next = walk(pose, velocity.current.x * dt, velocity.current.z * dt);
+    const next = walk(pose, velocity.current.x * dt, velocity.current.z * dt, pose.level);
     pose.x = next.x;
     pose.z = next.z;
+    // Up the stairs or in a lift the floor itself rises; past half way they are on the other floor.
+    const floor = floorAt(pose.x, pose.z, pose.level), cabin = cabAt(pose.x, pose.z);
+    pose.y = cabin >= 0 ? floor : pose.y + (floor - pose.y) * Math.min(1, dt * 14);
+    if (cabin >= 0 || (floor > 0.01 && floor < UP - 0.01)) pose.level = floor > UP / 2 ? 1 : 0;
+    const outside = pose.level ? onTerrace(pose.x, pose.z) : inGarden(pose.x, pose.z);
     const spd = Math.hypot(velocity.current.x, velocity.current.z);
     pose.speed = spd / SPEED;   // 0 standing, 1 walking, 1.5 running: drives the head bob
-    if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.56) { step.current = 0; sfx.footstep(); } } else step.current = 0.3;
+    if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.56) { step.current = 0; if (outside) sfx.snowStep(); else sfx.footstep(); } } else step.current = 0.3;
 
     // What is being looked or pointed at: a few times a second is plenty, and every click.
     since.current += dt;
@@ -149,13 +162,26 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     since.current = 0;
     const centre = true;   // aim from the screen centre (crosshair), game-style
     dir.current.set(centre ? 0 : input.pointer.x, centre ? 0 : input.pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
-    const hit = pickStation(camera.position.toArray(), dir.current.toArray() as [number, number, number], touch ? 7 : 6);
-    const near = nearStation(pose.x, pose.z);
+    // stations are only for whoever is in their room: they are not to be picked through its walls
+    const here = !pose.level && pose.z < ROOM.front && Math.abs(pose.x) < ROOM.halfWidth && pose.z > ROOM.back;
+    const hit = !here ? null : pickStation(camera.position.toArray(), dir.current.toArray() as [number, number, number], touch ? 7 : 6);
+    const near = here ? nearStation(pose.x, pose.z) : null;
     const over = hit?.seat ?? (touch ? near : null);
 
     // The door to the speaking room and the chair at the examiner's desk: looked at from close by.
     let spot: Spot = null;
-    if (!hit) {
+    aimed.button = cabin >= 0 ? buttonAt(cabin, camera.position, dir.current) : null;
+    const ahead = (o: { x: number; z: number }, reach: number, dot: number) => {
+      const dx = o.x - pose.x, dz = o.z - pose.z, d = Math.hypot(dx, dz) || 1, f = dir.current;
+      return d < reach && (dx * f.x + dz * f.z) / (d * (Math.hypot(f.x, f.z) || 1)) > dot;
+    };
+    if (outside) {
+      const box = FIREWORKS.findIndex((b, i) => i === pose.level && ahead(b, 1.7, 0.8));
+      spot = box >= 0 && !showing() ? 'fireworks' : !pose.level && ahead(cat, 1.7, 0.75) ? 'cat'
+        : !pose.level && ahead(SNOWMAN, 1.9, 0.8) && useSnow.getState().stage < SNOWMAN_STAGES ? 'snowman' : 'snow';
+    } else if (cabin >= 0 || LIFTS.some((l) => ahead({ x: SHAFT.minX, z: l.z }, 1.9, 0.8))) {
+      spot = 'lift';
+    } else if (!hit && !pose.level) {
       const f = dir.current, flat = Math.hypot(f.x, f.z) || 1;
       const facing = (tx: number, tz: number) => { const dx = tx - pose.x, dz = tz - pose.z, d = Math.hypot(dx, dz) || 1; return { d, dot: (dx * f.x + dz * f.z) / (d * flat) }; };
       DOORS.forEach((d, i) => { const at = facing(d.x, d.z); if (!spot && !d.open && at.d < 3.0 && at.dot > 0.8) spot = i ? 'door1' : 'door0'; });
@@ -163,6 +189,16 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (!spot && DOORS[1].open && chair.d < 1.9 && chair.dot > 0.5) spot = 'chair';
       const cooler = facing((COOLER.minX + COOLER.maxX) / 2, (COOLER.minZ + COOLER.maxZ) / 2);
       if (!spot && DOORS[0].open && cooler.d < 1.5 && cooler.dot > 0.55) spot = 'cooler';
+      const machine = facing(VENDING.maxX, (VENDING.minZ + VENDING.maxZ) / 2);
+      if (!spot && DOORS[0].open && machine.d < 1.5 && machine.dot > 0.7) {
+        spot = 'snacks';
+        const aim = snackAt(camera.position, f);
+        if (aim !== useSnacks.getState().aim) useSnacks.setState({ aim });
+      }
+      const bar = facing((COFFEE_BAR.minX + COFFEE_BAR.maxX) / 2, COFFEE_BAR.minZ + 0.2);
+      if (!spot && DOORS[0].open && bar.d < 1.6 && bar.dot > 0.75) spot = 'coffee';
+      const frame = facing(CERTIFICATE.x, CERTIFICATE.z);
+      if (!spot && DOORS[0].open && pose.z > CERTIFICATE.z && frame.d < 2 && frame.dot > 0.8) spot = 'certificate';
       const aim: { stall: number | null; basin: number | null } = { stall: null, basin: null };
       if (!spot && pose.z > REST.z0) {
         // Of the cubicles and basins within reach, the one looked at most directly; not one somebody else is using.
@@ -183,9 +219,25 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     if (spot !== useRoom.getState().spot) useRoom.setState({ spot });
     const act = (s: NonNullable<Spot>) => {
       if (s === 'cooler') { useWater.getState().drink(); return; }
+      if (s === 'snacks') { if (useCoffee.getState().at === null) useSnacks.getState().take(); return; }
+      if (s === 'lift') {
+        if (cabin >= 0) { if (aimed.button) pressButton(cabin, aimed.button); else rideLift(cabin); return; }
+        callLift(liftFaced(dir.current), pose.level);
+        return;
+      }
+      if (s === 'fireworks') { light(pose.level, clock.elapsedTime); return; }
+      if (s === 'cat') { cat.stroked = clock.elapsedTime; sfx.purr(); useRoom.getState().say('Purrr…'); return; }
+      if (s === 'snow') { useSnow.getState().throwBall(camera.position.toArray(), dir.current.toArray() as [number, number, number]); return; }
+      if (s === 'snowman') { useSnow.getState().build(); return; }
+      if (s === 'coffee') { useCoffee.getState().make(); return; }
       if (s === 'stall') { if (loo.aim.stall !== null) loo.use(loo.aim.stall); return; }
       if (s === 'basin') { if (loo.aim.basin !== null) loo.wash(loo.aim.basin); return; }
       sfx.click();
+      if (s === 'certificate') {
+        if (useCertificate.getState().mock) useCertificate.setState({ open: true });
+        else useRoom.getState().say('Finish Listening, Reading, Writing and Speaking of a full mock test to get your certificate.');
+        return;
+      }
       if (s === 'chair') useRoom.getState().enterBooth(); else useRoom.getState().openDoor(s === 'door0' ? 0 : 1);
     };
     if (over !== hovered) { useRoom.setState({ hovered: over }); const s = over && useRoom.getState().room?.seats[over - 1]; if (s && (s.state === 'available' || s.state === 'mine')) sfx.hover(); }

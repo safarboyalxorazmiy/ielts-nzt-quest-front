@@ -4,12 +4,15 @@ import { useFrame } from '@react-three/fiber';
 import { Suspense, useMemo, useRef } from 'react';
 import type { Group, Mesh } from 'three';
 import { CanvasTexture, LatheGeometry, SRGBColorSpace, Vector2 } from 'three';
+import { Cafe } from './Cafe';
+import { CertificateFrame } from './CertificateFrame';
 import { ASSETS } from './assets';
 import { Prop } from './Prop';
-import { WallWithDoor } from './Doors';
-import { BENCHES, COOLER, DOORS, HALL, ROOM, SPEAK } from './layout';
+import { WallWithDoor, wallPieces } from './Doors';
+import { BENCHES, COOLER, DOORS, HALL, PORTAL, ROOM, SPEAK, UP } from './layout';
 import { M } from './finishes';
 import { Box, Corners, Sheet, Skirting } from './shapes';
+import { wayOutSign } from './textures';
 import { useWater } from './water';
 
 const W = HALL.x1 - HALL.x0, D = HALL.z1 - HALL.z0, CX = (HALL.x0 + HALL.x1) / 2, CZ = (HALL.z0 + HALL.z1) / 2, H = HALL.height;
@@ -97,7 +100,7 @@ export function Hall() {
       <Box at={[CX, -0.046, CZ]} size={[W, 0.1, D]} mat={M.oak} u={1.2} />
       <Corners x0={HALL.x0} x1={HALL.x1} z0={HALL.z0} z1={HALL.z1} />
       {/* skirting, broken at the doors */}
-      {[[HALL.x0, DOORS[0].x - 0.6], [DOORS[0].x + 0.6, HALL.x1]].map(([a, b]) => <Skirting key={a} at={[(a + b) / 2, HALL.z0 + 0.01]} len={b - a} alongX />)}
+      {[[HALL.x0, DOORS[0].x - 0.6], [DOORS[0].x + 0.6, PORTAL.x - PORTAL.width / 2], [PORTAL.x + PORTAL.width / 2, HALL.x1]].map(([a, b]) => <Skirting key={a} at={[(a + b) / 2, HALL.z0 + 0.01]} len={b - a} alongX />)}
       {[[HALL.x0, DOORS[2].x - 0.62], [DOORS[2].x + 0.62, DOORS[1].x - 0.56], [DOORS[1].x + 0.56, HALL.x1]].map(([a, b]) => <Skirting key={a} at={[(a + b) / 2, HALL.z1 - 0.01]} len={b - a} alongX />)}
       {/* walnut battens behind the armchairs, lit from above */}
       {BENCHES.map((b) => { const x = (b.minX + b.maxX) / 2, w = b.maxX - b.minX + 0.5; return (
@@ -114,23 +117,25 @@ export function Hall() {
       <mesh rotation-x={Math.PI / 2} position={[CX, H, CZ]}>
         <planeGeometry args={[W, D]} /><meshStandardMaterial color="#efece6" roughness={0.95} emissive="#5e5e5c" />
       </mesh>
-      {/* the ends of the hall, and its near wall beyond the exam room */}
-      {[HALL.x0 - 0.05, HALL.x1 + 0.05].map((x) => (
-        <mesh key={x} position={[x, H / 2, CZ]}><boxGeometry args={[0.1, H, D]} />{wall}</mesh>
-      ))}
-      <mesh position={[(ROOM.halfWidth + HALL.x1) / 2, H / 2, ROOM.front + 0.15]}><boxGeometry args={[HALL.x1 - ROOM.halfWidth + 0.1, H, 0.3]} />{wall}</mesh>
-      {Array.from({ length: 5 }, (_, i) => HALL.x0 + 1.4 + i * 2.6).map((x) => (
+      {/* the far end of the hall (the near one is the café's archway), and its near wall beyond the exam room */}
+      <mesh position={[HALL.x1 + 0.05, H / 2, CZ]}><boxGeometry args={[0.1, H, D]} />{wall}</mesh>
+      {wallPieces([PORTAL], ROOM.halfWidth, HALL.x1, UP - 0.2).map(([x, y, w, h], i) => <mesh key={i} position={[x, y, ROOM.front + 0.15]}><boxGeometry args={[w, h, 0.3]} />{wall}</mesh>)}
+      {/* the opening to the entrance lobby, lined in black, with its sign */}
+      <Box at={[PORTAL.x, -0.043, PORTAL.z + 0.15]} size={[PORTAL.width, 0.1, 0.34]} mat={M.black} />
+      {[-1, 1].map((k) => <Box key={k} at={[PORTAL.x + k * (PORTAL.width / 2 - 0.015), PORTAL.height / 2, PORTAL.z + 0.15]} size={[0.05, PORTAL.height, 0.34]} mat={M.black} />)}
+      <Box at={[PORTAL.x, PORTAL.height - 0.005, PORTAL.z + 0.15]} size={[PORTAL.width + 0.02, 0.05, 0.342]} mat={M.black} />
+      <mesh position={[PORTAL.x, PORTAL.height + 0.18, HALL.z0 + 0.006]}><planeGeometry args={[1.7, 0.24]} /><meshBasicMaterial map={wayOutSign()} toneMapped={false} /></mesh>
+      {Array.from({ length: 6 }, (_, i) => HALL.x0 + 1.4 + i * 2.6).map((x) => (
         <mesh key={x} rotation-x={Math.PI / 2} position={[x, H - 0.005, CZ]}>
           <planeGeometry args={[0.55, 0.55]} /><meshBasicMaterial color="#fff6e6" toneMapped={false} />
         </mesh>
       ))}
-      {[CX - 3.5, CX + 3.5].map((x) => <pointLight key={x} position={[x, 2.4, CZ]} color="#ffe8c8" intensity={2.5} distance={8} decay={2} />)}
+      {[CX - 4.4, CX + 4.4].map((x) => <pointLight key={x} position={[x, 2.4, CZ]} color="#ffe8c8" intensity={2.5} distance={8} decay={2} />)}
 
       <Suspense fallback={null}>
         {BENCHES.flatMap((b) => [b.minX + 0.42, b.maxX - 0.42]).map((x) => (
           <Prop key={x} url={ASSETS.armchair} position={[x, 0, HALL.z1 - 0.45]} rotationY={Math.PI} height={0.86} />
         ))}
-        <Prop url={ASSETS.plant} position={[HALL.x0 + 0.38, 0, HALL.z1 - 0.38]} height={1.25} />
         <Prop url={ASSETS.plant} position={[BENCHES[1].minX - 0.42, 0, HALL.z1 - 0.3]} height={1.1} />
         <Prop url={ASSETS.wallClock} position={[BENCHES[1].minX - 0.42, 2.05, HALL.z1 - 0.02]} rotationY={Math.PI} height={0.32} />
       </Suspense>
@@ -140,10 +145,12 @@ export function Hall() {
           <planeGeometry args={[0.62, 0.44]} /><meshBasicMaterial map={t} toneMapped={false} />
         </mesh>
       ))}
+      <CertificateFrame />
+      <Cafe />
       <WaterCooler x={(COOLER.minX + COOLER.maxX) / 2} z={(COOLER.minZ + COOLER.maxZ) / 2} />
 
       {/* the far wall, with the door into the speaking room near the end */}
-      <WallWithDoor door={DOORS[1]} also={[DOORS[2]]} x0={HALL.x0 - 0.1} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
+      <WallWithDoor door={DOORS[1]} also={[DOORS[2]]} x0={HALL.x0} x1={SPEAK.x1} height={SPEAK.height} color="#e6e1d6" />
     </group>
   );
 }

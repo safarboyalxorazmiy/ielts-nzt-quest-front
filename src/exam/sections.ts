@@ -13,6 +13,16 @@ export const SECTIONS: Skill[] = ['listening', 'reading', 'writing'];
 export const NAME: Record<Skill, string> = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
 const AWAY = 'nzt.quest.away';
 
+/** A band as nzt48.uk writes it: 6.0, 6.5. */
+export const bandText = (b: number) => b.toFixed(1);
+/** A section is marked before nzt48.uk sends the learner back, so no band then means there will never be one, not that marking is
+ *  still going on. For Writing: a task under 40 words is not marked, and without both tasks there is no band (nzt/wbank/mock.py). */
+export function outcome(f: { skill: Skill; band: number | null }): { title: string; note: string | null; row: string | null } {
+  if (f.band != null) return { title: `${NAME[f.skill]}: band ${bandText(f.band)}`, note: null, row: null };
+  if (f.skill === 'writing') return { title: 'Writing: too short to mark', note: 'Write 40 words or more in each task to get a band.', row: 'Too short' };
+  return { title: `${NAME[f.skill]}: no band`, note: `Take ${NAME[f.skill]} again to finish your mock.`, row: 'No band' };
+}
+
 interface Back { skill: Skill; sitting: number; seat: number | null }
 interface Sections {
   sitting: Sitting | null;
@@ -60,6 +70,7 @@ export const useSections = create<Sections>((set, get) => ({
       // The band of the section just taken: from the open sitting, or from the finished one if that section completed it.
       const stage = sitting?.id === back.sitting ? sitting.stages.find((x) => x.skill === back.skill) : undefined;
       const done = r.data.recent.find((x) => x.id === back.sitting);
+      if (done) useRoom.getState().finished(done);   // that was the last of the four
       finished = { skill: back.skill, band: stage?.band ?? done?.bands[back.skill] ?? null };
     }
     set({ sitting, finished, pick: firstOpen(sitting) });
@@ -79,7 +90,7 @@ export const useSections = create<Sections>((set, get) => ({
     }
     const stage = r.data.stages.find((x) => x.skill === skill);
     if (!stage) return useRoom.getState().say(`${NAME[skill]} isn’t part of this mock test.`);
-    if (stage.band != null) return useRoom.getState().say(`${NAME[skill]} is already done: band ${stage.band}.`);
+    if (stage.band != null) return useRoom.getState().say(`${NAME[skill]} is already done: band ${bandText(stage.band)}.`);
     try { sessionStorage.setItem(AWAY, JSON.stringify({ sitting: r.data.id, seat, skill })); } catch { /* private window */ }
     const url = `${MAIN_URL}/app/tests?${new URLSearchParams({ sitting: String(r.data.id), stage: stage.path, room: location.origin })}`;
     useRoom.setState({ phase: 'inExam', examUrl: url });

@@ -455,9 +455,6 @@ export function Restroom({ touch }: { touch: boolean }) {
         {[-1, 1].map((s) => <mesh key={s} position={[s * 0.017, 0, 0]} rotation-y={s * (Math.PI / 2)} material={signs.flag}><planeGeometry args={[0.31, 0.31]} /></mesh>)}
       </group>
 
-      {/* a black sill in each doorway */}
-      {[ENTRY, ...RESTROOMS.map((r) => DOORS[r.door])].map((d) => <Box key={`${d.x}:${d.z}`} at={[d.x, -0.045, d.z + WALL / 2]} size={[d.width, 0.1, WALL + 0.02]} mat={M.black} />)}
-
       {/* The lamps stay on whatever is drawn: a change in their number would make every material in the building rebuild. */}
       <pointLight position={[(LOBBY.x0 + LOBBY.x1) / 2, 1.9, (LOBBY.z0 + LOBBY.z1) / 2]} color="#ffdcb0" intensity={5} distance={5} decay={2} />
       {RESTROOMS.map((r) => <pointLight key={r.name} position={[(r.x0 + r.x1) / 2, 1.95, REST.z0 + 2.2]} color="#ffe6c8" intensity={6} distance={8} decay={2} />)}

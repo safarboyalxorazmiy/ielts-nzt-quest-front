@@ -5,6 +5,10 @@ import { DoubleSide, PlaneGeometry, PMREMGenerator } from 'three';
 import { RoomEnvironment as Studio } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { BOOTH, DOORS, GLASS, ROOM, WINDOW } from './layout';
 import { WallWithDoor } from './Doors';
+import { Cat } from './Cat';
+import { Fireworks } from './Fireworks';
+import { Upstairs } from './Upstairs';
+import { Garden } from './Garden';
 import { Hall } from './Hall';
 import { Restroom } from './Restroom';
 import { SpeakingRoom } from './SpeakingRoom';
@@ -139,11 +143,15 @@ export function RoomEnvironment({ touch }: { touch: boolean }) {
       ))}
       <WindowFrame />
       <WinterView />
+      <Garden />
+      <Fireworks />
+      <Upstairs />
+      <Suspense fallback={null}><Cat /></Suspense>
       <ChristmasTree />
       <WindowLight position={[(WINDOW.x0 + WINDOW.x1) / 2, 2.2, ROOM.back + 1.4]} />
       <DayClock />
       {/* the near wall, with the door to the hall and the speaking room beyond */}
-      <WallWithDoor door={DOORS[0]} x0={-ROOM.halfWidth} x1={ROOM.halfWidth} height={H} />
+      <WallWithDoor flat door={DOORS[0]} x0={-ROOM.halfWidth} x1={ROOM.halfWidth} height={H} />
       <Hall />
       <Restroom touch={touch} />
       <Suspense fallback={null}><SpeakingRoom /></Suspense>

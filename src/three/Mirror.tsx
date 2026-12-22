@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type Group, type PerspectiveCamera, PlaneGeometry } from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { ASSETS } from './assets';
+import { ASSETS, PLAYER_AVATAR } from './assets';
 import { buildPerson, posePerson } from './Invigilator';
 import { MIRROR_LAYER } from './layers';
 import { pose } from './pose';
@@ -41,12 +41,9 @@ export function Mirror({ width, height, position, active, touch }: { width: numb
   return <primitive object={glass} position={position} />;
 }
 
-/** Who the visitor is in a mirror: a man in a denim jacket. */
-const VISITOR_AVATAR = 6;
-
 /** The visitor's body: walks, turns and washes with them, and only mirrors show it. */
 export function Reflection() {
-  const model = useGLTF(ASSETS.avatar(VISITOR_AVATAR));
+  const model = useGLTF(ASSETS.avatar(PLAYER_AVATAR));
   const person = useMemo(() => {
     const p = buildPerson(model.scene);
     p.body.traverse((o) => o.layers.set(MIRROR_LAYER));

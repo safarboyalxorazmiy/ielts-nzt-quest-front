@@ -361,12 +361,93 @@
       "note": "Stylised stock avatar, not a likeness of any real person"
     },
     {
+      "path": "characters/avatar-8.glb",
+      "bytes": 557400,
+      "sha256": "301c9828789075b1c380a3619a7d363faf756ef8e3cd05c03f09eb37032838a8",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_10, converted by scripts/build_avatars.py",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/cat.glb",
+      "bytes": 262500,
+      "sha256": "f5e8d9722db0d21eac060db4338079b86e5e0456b7db6456802ac6715a4b7c2f",
+      "source": "https://poly.pizza/m/DJ9rpAhrh3",
+      "license": "CC BY 3.0, see LICENSES/Cat-CC-BY.txt",
+      "author": "J-Toastie",
+      "note": "Smoothed and reshaped by scripts/build_cat.py; its fur is drawn in code"
+    },
+    {
       "path": "computers/computer.glb",
       "bytes": 172556,
       "sha256": "b66b8969256c2157f132fd8f66e9ee14b3c4d000f7f0f90a3b3492dc44f66e40",
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
+    },
+    {
+      "path": "environment/brick-color.webp",
+      "bytes": 270342,
+      "sha256": "c56be69ea4e2f88834d5228a1efdbbb544dede5e1131aac8719a58eb8933f584",
+      "source": "https://polyhaven.com/a/factory_brick",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
+    },
+    {
+      "path": "environment/brick-normal.webp",
+      "bytes": 269524,
+      "sha256": "5aa7ab78457aa8c31ba767f028ad5e7251f1d1df419ab019d410ed64487460d4",
+      "source": "https://polyhaven.com/a/factory_brick",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
+    },
+    {
+      "path": "environment/firs.webp",
+      "bytes": 2118900,
+      "sha256": "077811ad2d12f11e807059b78daafbecffd227974e05e534e947cea5f9e694af",
+      "source": "https://polyhaven.com/a/fir_sapling_medium",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "Three trees, snowed on and rendered from eight sides by scripts/build_firs.py"
+    },
+    {
+      "path": "environment/planks-color.webp",
+      "bytes": 147312,
+      "sha256": "c2d8299632e174c207a076876c41c4029add20a10cdfe08047c13e3a26c26a4c",
+      "source": "https://polyhaven.com/a/weathered_brown_planks",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
+    },
+    {
+      "path": "environment/planks-normal.webp",
+      "bytes": 145310,
+      "sha256": "3bc7ee790ee1f4661e2ab30d9721091ec35e8267c5da3ebc5cd18e55f232eafe",
+      "source": "https://polyhaven.com/a/weathered_brown_planks",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
+    },
+    {
+      "path": "environment/snow-color.webp",
+      "bytes": 71852,
+      "sha256": "2ad3e8f0e38829d566a2e14eff57e0d6e751badacc1b1bc0904b006d453335d1",
+      "source": "https://polyhaven.com/a/snow_02",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
+    },
+    {
+      "path": "environment/snow-normal.webp",
+      "bytes": 302190,
+      "sha256": "3f5ea79a0ffd6851b54b4ad05b6e8c5c01f72ed911f04d2fa1438da370854d72",
+      "source": "https://polyhaven.com/a/snow_02",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
     },
     {
       "path": "environment/winter-town.jpg",
@@ -439,5 +520,5 @@
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     }
   ],
-  "totalBytes": 14050434
+  "totalBytes": 18195764
 }

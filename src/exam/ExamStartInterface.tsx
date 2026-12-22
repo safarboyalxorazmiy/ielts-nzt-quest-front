@@ -5,6 +5,7 @@ import { api, MAIN_URL } from '../api/client';
 import type { FullMock, Sitting, Skill } from '../api/types';
 import { useSession } from '../auth/session';
 import { label } from '../three/textures';
+import { bandText } from './sections';
 import { stageUrl, useRoom } from './store';
 
 const NAMES: Record<Skill, string> = { listening: 'Listening', reading: 'Reading', writing: 'Writing', speaking: 'Speaking' };
@@ -44,7 +45,7 @@ export function ExamStartInterface() {
             return (
               <li key={skill} className={stage.band !== null ? 'done' : open.next === skill ? 'next' : ''}>
                 <span>{NAMES[skill]}</span>
-                <span>{stage.band !== null ? `Band ${stage.band}` : open.next === skill ? 'Next' : ''}</span>
+                <span>{stage.band !== null ? `Band ${bandText(stage.band)}` : open.next === skill ? 'Next' : ''}</span>
               </li>
             );
           })}

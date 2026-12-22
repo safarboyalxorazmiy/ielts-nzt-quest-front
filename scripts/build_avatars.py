@@ -8,7 +8,9 @@ import bpy, sys, os, glob
 from PIL import Image
 SRC, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(f"{OUT}/characters", exist_ok=True); os.makedirs(f"{OUT}/animations", exist_ok=True)
-AVATARS = ["Female_Adult_01","Female_Adult_02","Female_Adult_08","Female_Adult_12","Male_Adult_01","Male_Adult_08","Male_Adult_12","Male_Adult_16"]
+AVATARS = ["Female_Adult_01","Female_Adult_02","Female_Adult_08","Female_Adult_12","Male_Adult_01","Male_Adult_08","Male_Adult_12","Male_Adult_16",
+           "Male_Adult_10"]   # 8: the player's own character
+ONLY = os.environ.get("ONLY")   # ONLY=8: build that one avatar and no animation
 
 def tex(folder, suffix, size, alpha=False):
     hits = glob.glob(f"{folder}/*_{suffix}.tga")
@@ -37,6 +39,7 @@ def export(path, anim):
         export_yup=True, export_apply=False, export_optimize_animation_size=True)
 
 for i, name in enumerate(AVATARS if not os.environ.get('ANIM_ONLY') else []):
+    if ONLY and i != int(ONLY): continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = f"{SRC}/{name}"
     bpy.ops.import_scene.fbx(filepath=f"{folder}/{name}.fbx", use_anim=False)
@@ -53,7 +56,7 @@ for i, name in enumerate(AVATARS if not os.environ.get('ANIM_ONLY') else []):
     export(f"{OUT}/characters/avatar-{i}.glb", False)
     print("DONE", name, os.path.getsize(f"{OUT}/characters/avatar-{i}.glb")//1024, "KB")
 
-for g in "mf":
+for g in "" if ONLY else "mf":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
     arm = None; clips = []

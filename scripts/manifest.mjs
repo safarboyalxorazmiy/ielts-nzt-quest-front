@@ -9,7 +9,7 @@ const ROOT = new URL('../public/assets/exam-center/', import.meta.url).pathname;
 const OUT = join(ROOT, 'manifest.json');
 
 const ROCKETBOX = 'https://github.com/microsoft/Microsoft-Rocketbox';
-const AVATARS = ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_08', 'Female_Adult_12', 'Male_Adult_01', 'Male_Adult_08', 'Male_Adult_12', 'Male_Adult_16'];
+const AVATARS = ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_08', 'Female_Adult_12', 'Male_Adult_01', 'Male_Adult_08', 'Male_Adult_12', 'Male_Adult_16', 'Male_Adult_10'];
 const ORIGINAL = { source: 'Original model for NZT48, built in Blender by scripts/build_furniture.py', license: 'Original work, same terms as this repository', author: 'NZT48' };
 const rocketbox = (what) => ({ source: `${ROCKETBOX}: ${what}`, license: 'MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt', author: 'Microsoft Rocketbox library' });
 
@@ -17,9 +17,13 @@ function describe(path) {
   let m;
   if ((m = path.match(/^characters\/avatar-(\d)\.glb$/))) return { ...rocketbox(`Avatars/Adults/${AVATARS[+m[1]]}, converted by scripts/build_avatars.py`), note: 'Stylised stock avatar, not a likeness of any real person' };
   if ((m = path.match(/^animations\/sit-([mf])\.glb$/))) return { ...rocketbox(`Animations, ${m[1]}_sit_table_breathe_01, _idle_neutral_01, _idle_look_around, converted by scripts/build_avatars.py`), note: 'Seated motion capture, skeleton only' };
+  if (path === 'characters/cat.glb') return { source: 'https://poly.pizza/m/DJ9rpAhrh3', license: 'CC BY 3.0, see LICENSES/Cat-CC-BY.txt', author: 'J-Toastie', note: 'Smoothed and reshaped by scripts/build_cat.py; its fur is drawn in code' };
   if (/^audio\/kz-/.test(path)) return { source: 'Korzinka 3D open-source demo, https://korzinka.visage.my', license: 'Open-source demo by the same team, reused with permission', author: 'Korzinka 3D demo' };
   const ph = { 'props/armchair.glb': 'modern_arm_chair_01', 'props/plant.glb': 'potted_plant_02', 'props/wall-clock.glb': 'wall_clock', 'props/covered-car.glb': 'covered_car', 'props/street-lamp.glb': 'street_lamp_01', 'environment/winter-town.jpg': 'blaubeuren_church_square' }[path];
   if (ph) return { source: `https://polyhaven.com/a/${ph}`, license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: path.endsWith('.jpg') ? 'Tone-mapped panorama, resized to 4096 x 2048' : 'glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)' };
+  const scan = path.match(/^environment\/(brick|planks|snow)-(color|normal)\.webp$/);
+  if (scan) return { source: `https://polyhaven.com/a/${{ brick: 'factory_brick', planks: 'weathered_brown_planks', snow: 'snow_02' }[scan[1]]}`, license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: '1k, converted to WebP' };
+  if (path === 'environment/firs.webp') return { source: 'https://polyhaven.com/a/fir_sapling_medium', license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: 'Three trees, snowed on and rendered from eight sides by scripts/build_firs.py' };
   if (/^audio\//.test(path)) return path === 'audio/KENNEY_CC0_LICENSE.txt'
     ? { source: 'https://kenney.nl/assets/interface-sounds', license: 'CC0 1.0 (public domain, see this file)', author: 'Kenney' }
     : { source: 'Kenney.nl Interface / Impact Sounds packs', license: 'CC0 1.0 (public domain, http://creativecommons.org/publicdomain/zero/1.0/)', author: 'Kenney', note: 'Re-used directly without modification; CC0 permits commercial use with no attribution.' };
