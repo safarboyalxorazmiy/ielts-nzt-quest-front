@@ -8,6 +8,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { ASSETS, PLAYER_AVATAR } from './assets';
 import { buildPerson, posePerson } from './Invigilator';
 import { MIRROR_LAYER } from './layers';
+import { dressPlayer } from './playerLook';
 import { pose } from './pose';
 import { useToilet, washing } from './toilet';
 
@@ -45,10 +46,11 @@ export function Mirror({ width, height, position, active, touch }: { width: numb
 export function Reflection() {
   const model = useGLTF(ASSETS.avatar(PLAYER_AVATAR));
   const person = useMemo(() => {
-    const p = buildPerson(model.scene);
+    const p = buildPerson(model.scene), undress = dressPlayer(p.body);
     p.body.traverse((o) => o.layers.set(MIRROR_LAYER));
-    return p;
+    return { ...p, undress };
   }, [model]);
+  useEffect(() => person.undress, [person]);
   const root = useRef<Group>(null);
   const amp = useRef(0), reach = useRef(0);
   useFrame((_, delta) => {
