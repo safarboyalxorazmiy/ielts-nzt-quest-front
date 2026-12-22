@@ -26,8 +26,9 @@ export const ASSETS = {
   /** "Cat" by J-Toastie (CC BY 3.0, see LICENSES/Cat-CC-BY.txt). */
   cat: at('characters/cat.glb'),
   avatar: (i: number) => at(`characters/avatar-${i}.glb`),
-  /** People out on the street, dressed for winter: 0–3 women, 4–7 men. */
-  walker: (i: number) => at(`characters/walker-${i}.glb`),
+  /** People out on the street, dressed for winter: 0–3 women, 4–7 men. Nobody wears anything on their head, so 3 and 6, whose own
+   *  models did (a headscarf, a cap), are two of the avatars in a coat. */
+  walker: (i: number) => at(i === 3 ? 'characters/avatar-0.glb' : i === 6 ? 'characters/avatar-7.glb' : `characters/walker-${i}.glb`),
   /** Avatars 0–3 are women, 4–7 men; each sex has its own seated motion capture. */
   sitting: (i: number) => at(`animations/sit-${i < 4 ? 'f' : 'm'}.glb`),
 };

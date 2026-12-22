@@ -406,15 +406,6 @@
       "note": "Stylised stock avatar, not a likeness of any real person"
     },
     {
-      "path": "characters/walker-3.glb",
-      "bytes": 214424,
-      "sha256": "8d9600dde0d5ef81c4e929738472cee410f33411ce207c55abb2c6ebf4bb07ea",
-      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_06, converted by scripts/build_avatars.py (STREET=1)",
-      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
-      "author": "Microsoft Rocketbox library",
-      "note": "Stylised stock avatar, not a likeness of any real person"
-    },
-    {
       "path": "characters/walker-4.glb",
       "bytes": 290380,
       "sha256": "cc8fc2d5ccbc266ad8322e220418ebe2b84e246d6ae8f5b5a78d348ca2791ef7",
@@ -428,15 +419,6 @@
       "bytes": 216800,
       "sha256": "8738bb9549d63fe1cf3e9f2d6c3a5d86285404224181f080f243d851125637cf",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_07, converted by scripts/build_avatars.py (STREET=1)",
-      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
-      "author": "Microsoft Rocketbox library",
-      "note": "Stylised stock avatar, not a likeness of any real person"
-    },
-    {
-      "path": "characters/walker-6.glb",
-      "bytes": 175228,
-      "sha256": "5846979db6c806f2ed806e6cfc23478b619d2f3a0ac93b1e5873f0b768569c91",
-      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_17, converted by scripts/build_avatars.py (STREET=1)",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
       "note": "Stylised stock avatar, not a likeness of any real person"
@@ -635,5 +617,5 @@
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     }
   ],
-  "totalBytes": 12522295
+  "totalBytes": 12132643
 }

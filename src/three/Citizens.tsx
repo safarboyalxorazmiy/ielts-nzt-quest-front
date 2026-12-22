@@ -3,7 +3,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { type Bone, BoxGeometry, CanvasTexture, CylinderGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, Object3D, Quaternion, RepeatWrapping, SphereGeometry, SplineCurve, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
+import { type Bone, BoxGeometry, type BufferGeometry, CanvasTexture, CylinderGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, Object3D, Quaternion, RepeatWrapping, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
 import { ASSETS } from './assets';
 import { type Coat, putOn } from './coats';
 import { type Party, parties, places, stroll } from './crowd';
@@ -85,35 +85,16 @@ function wound(r: number, thick: number, up: number) {
   g.computeVertexNormals();
   return g;
 }
-const turned = (...p: [number, number][]) => new LatheGeometry(new SplineCurve(p.map(([r, y]) => new Vector2(r, y))).getPoints(30).map((v) => new Vector2(Math.max(v.x, 0.0001), v.y)), 32);
-const beanie = turned([0.098, -0.03], [0.108, -0.028], [0.11, 0.004], [0.104, 0.008], [0.103, 0.03], [0.09, 0.075], [0.06, 0.105], [0.02, 0.118], [0.0001, 0.119]), bobble = new SphereGeometry(0.03, 14, 10);
 const loop = wound(0.066, 0.027, 0), over = wound(0.07, 0.022, 0.028), tail = new CylinderGeometry(0.03, 0.034, 0.3, 12, 6).scale(1.25, 1, 0.42);
-const capTop = turned([0.1, -0.01], [0.103, 0.02], [0.096, 0.06], [0.06, 0.09], [0.0001, 0.096]), peak = new CylinderGeometry(0.085, 0.085, 0.01, 24, 1, false, -Math.PI / 2, Math.PI).scale(1, 1.2, 1.25).rotateX(0.24);
 
-/** Dresses a figure in a hat and a scarf, fixed to its head and neck so that they turn with it. */
-function dress(person: Person, hat: number | null, scarf: number | null, cap?: string) {
+/** Winds a scarf round a figure's neck, fixed to it so that it turns with it. Nobody wears anything on their head. */
+function dress(person: Person, scarf: number | null) {
+  if (scarf === null) return;
   const body = person.body; body.updateMatrixWorld(true);
-  const head = body.getObjectByName('Bip01_Head') as Bone | undefined, neck = body.getObjectByName('Bip01_Neck') as Bone | undefined;
-  if (!head || !neck) return;
-  const wear = (bone: Bone, at: Vector3, parts: [typeof beanie, MeshStandardMaterial, Vector3?][], tilt = 0, size?: Vector3) => {
-    const g = new Object3D(); g.position.copy(at); if (size) g.scale.copy(size); g.rotation.x = tilt;
-    parts.forEach(([geometry, m, off]) => { const x = new Mesh(geometry as never, m); if (off) x.position.copy(off); g.add(x); });
-    body.add(g); g.updateMatrixWorld(true); bone.attach(g);
-  };
-  const h = body.worldToLocal(head.getWorldPosition(new Vector3())), n = body.worldToLocal(neck.getWorldPosition(new Vector3()));
-  // measured on this very head: how high it goes, and how wide and deep it is where a hat sits
-  const skull = { top: -9, x: 0, z0: 9, z1: -9 };
-  body.traverse((o) => {
-    const m = o as Mesh; if (!m.isMesh || !/head/i.test((m.material as MeshStandardMaterial).name)) return;
-    const p = m.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) skull.top = Math.max(skull.top, p.getY(i));
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > skull.top - 0.09) { skull.x = Math.max(skull.x, Math.abs(p.getX(i))); skull.z0 = Math.min(skull.z0, p.getZ(i)); skull.z1 = Math.max(skull.z1, p.getZ(i)); }
-  });
-  if (skull.top < 0) Object.assign(skull, { top: h.y + 0.2, x: 0.08, z0: h.z - 0.09, z1: h.z + 0.09 });
-  const crown = new Vector3(0, skull.top - 0.066, (skull.z0 + skull.z1) / 2 - 0.004), fit = new Vector3((skull.x + 0.017) / 0.1, 1.04, ((skull.z1 - skull.z0) / 2 + 0.018) / 0.1);
-  if (hat !== null) wear(head, crown, [[beanie, WOOLS[hat]], [bobble as never, WOOLS[(hat + 2) % WOOLS.length], new Vector3(0, 0.135, 0)]], -0.13, fit);
-  if (cap) { const m = new MeshStandardMaterial({ color: cap, roughness: 0.8 }); wear(head, crown, [[capTop, m], [peak as never, m, new Vector3(0, 0.002, 0.068)]], -0.04, fit); }
-  if (scarf !== null) wear(neck, new Vector3(0, n.y + 0.03, n.z + 0.016), [[loop as never, WOOLS[scarf]], [over as never, WOOLS[scarf]], [tail as never, WOOLS[scarf], new Vector3(0.045, -0.155, 0.088)]], 0);
+  const neck = body.getObjectByName('Bip01_Neck') as Bone | undefined; if (!neck) return;
+  const n = body.worldToLocal(neck.getWorldPosition(new Vector3())), g = new Object3D(); g.position.set(0, n.y + 0.03, n.z + 0.016);
+  for (const [geometry, off] of [[loop], [over], [tail, new Vector3(0.045, -0.155, 0.088)]] as [BufferGeometry, Vector3?][]) { const x = new Mesh(geometry, WOOLS[scarf]); if (off) x.position.copy(off); g.add(x); }
+  body.add(g); g.updateMatrixWorld(true); neck.attach(g);
 }
 
 /** What somebody has in their right hand. */
@@ -134,19 +115,19 @@ function give(person: Person, carry: Carry): Partial<Record<string, Quaternion>>
   body.add(g); g.updateMatrixWorld(true); hand.attach(g);
   return held;
 }
-interface Look { hat: number | null; scarf: number | null; cap?: string; coat?: Coat; carry?: Carry; seed?: number }
-function usePerson(url: string, { hat, scarf, cap, coat, carry, seed = 0 }: Look) {
+interface Look { scarf: number | null; coat?: Coat; carry?: Carry; seed?: number }
+function usePerson(url: string, { scarf, coat, carry, seed = 0 }: Look) {
   const { scene } = useGLTF(url);
   return useMemo(() => {
     const person = buildPerson(scene);
-    dress(person, hat, scarf, cap);
+    dress(person, scarf);
     if (coat) putOn(person.body as never, coat);
     person.body.traverse((o) => { o.frustumCulled = true; });
     const gait = bake(person), face = findFace(person.body, seed);
     play(person, gait, 0, 0);
     const held = carry ? give(person, carry) : {};
     return { person, gait, face, held };
-  }, [scene, hat, scarf, cap, coat, carry, seed]);
+  }, [scene, scarf, coat, carry, seed]);
 }
 /** Which way to turn to look the visitor in the eye, for somebody at (x, z) facing `yaw`; null if they are too far off, or behind. */
 function towards(x: number, z: number, yaw: number, far: number) {
@@ -204,15 +185,13 @@ function Standing({ url, at, yaw, look, talks = false }: { url: string; at: [num
   return <group ref={root} position={[at[0], GROUND, at[1]]}><primitive object={person.body} /><Sheet at={[0, 0.014, 0]} size={[0.8, 0.8]} mat={M.contact} turn={FLAT} /></group>;
 }
 
-/** The headscarf (3), the hood-collared jacket (6) and long hair go without a hat. */
-const HATS: (number | null)[] = [1, 0, null, null, 3, 1, null, 4], SCARVES: (number | null)[] = [0, 2, 5, null, 1, 3, null, null];
+const SCARVES: (number | null)[] = [0, 2, 5, 3, 1, 3, 4, null];
 
-/** Coats: a padded one and a wool one for each figure, for the two people it is used for. The headscarf's long dress and the hooded
- *  jacket are warm enough as they are. */
+/** Coats: a padded one and a wool one for each figure, for the two people it is used for. */
 const padded = (colour: string, hem: number, gloves = '#1d1d20'): Coat => ({ colour, quilt: true, hem, gloves }), wool2 = (colour: string, hem: number, belt = false, gloves = '#2b2320'): Coat => ({ colour, quilt: false, hem, belt, gloves });
-const COATS: (Coat | undefined)[][] = [
-  [wool2('#a88458', 0.42, true), padded('#7c8a99', 0.02)], [padded('#5a2230', 0.4), wool2('#8f9196', 0.4, true)], [padded('#b9ad98', 0.36), wool2('#6d2f36', 0.4, true)], [undefined, undefined],
-  [wool2('#34373d', 0.38), padded('#26282b', 0.02)], [padded('#24324a', 0.02), wool2('#4a3d33', 0.36)], [undefined, undefined], [padded('#3d4a3a', 0.02), wool2('#22252b', 0.38)],
+const COATS: Coat[][] = [
+  [wool2('#a88458', 0.42, true), padded('#7c8a99', 0.02)], [padded('#5a2230', 0.4), wool2('#8f9196', 0.4, true)], [padded('#b9ad98', 0.36), wool2('#6d2f36', 0.4, true)], [padded('#4a5a78', 0.02), padded('#5b6b57', 0.36)],
+  [wool2('#34373d', 0.38), padded('#26282b', 0.02)], [padded('#24324a', 0.02), wool2('#4a3d33', 0.36)], [padded('#1f4f9a', 0.02), padded('#54575e', 0.02)], [padded('#3d4a3a', 0.02), wool2('#22252b', 0.38)],
 ];
 const CARRY: Partial<Record<string, Carry>> = { '1:0': 'bag', '4:0': 'phone', '5:0': 'bag', '6:0': 'cup', '7:0': 'phone', '9:0': 'cup' };
 /** Not everybody is the same height. */
@@ -227,21 +206,21 @@ export function Citizens({ touch }: { touch: boolean }) {
     crowd.forEach((p) => stroll(p, Math.min(delta, 0.05), you));
   }, -2);
   const everybody = useMemo(() => {
-    const staff = ['#0a5a3c', '#1f1f21', '#a30d24'], out: Someone[] = [];
+    const out: Someone[] = [];
     crowd.forEach((p, i) => p.who.forEach((w, n) => {
       const again = i > 3;   // the same figure a second time, dressed differently
-      const look: Look = { hat: HATS[w] === null ? null : again ? (HATS[w]! + 2) % 6 : HATS[w], scarf: SCARVES[w] === null ? null : again ? (SCARVES[w]! + 3) % 6 : SCARVES[w], coat: COATS[w][again ? 1 : 0], carry: CARRY[`${i}:${n}`], seed: i * 3 + n };
+      const look: Look = { scarf: SCARVES[w] === null ? null : again ? (SCARVES[w]! + 3) % 6 : SCARVES[w], coat: COATS[w][again ? 1 : 0], carry: CARRY[`${i}:${n}`], seed: i * 3 + n };
       out.push({ key: `${i}:${n}`, el: () => <Walker party={p} nth={n} look={look} tall={TALL[w] * (again ? 0.975 : 1)} /> });
     }));
     const stand = (key: string, url: string, at: [number, number], yaw: number, look: Look, talks = false) => out.push({ key, el: () => <Standing url={url} at={at} yaw={yaw} look={look} talks={talks} /> });
     if (!touch) {
-      stand('stop0', ASSETS.walker(3), [23.6, CITY.kerb + 0.95], Math.PI - 0.5, { hat: null, scarf: 4, coat: COATS[3][0], carry: 'bag', seed: 41 });
-      stand('stop1', ASSETS.walker(4), [24.5, CITY.kerb + 0.98], Math.PI - 0.9, { hat: 2, scarf: 0, coat: COATS[4][1], seed: 42 });
+      stand('stop0', ASSETS.walker(3), [23.6, CITY.kerb + 0.95], Math.PI - 0.5, { scarf: 4, coat: COATS[3][1], carry: 'bag', seed: 41 });
+      stand('stop1', ASSETS.walker(4), [24.5, CITY.kerb + 0.98], Math.PI - 0.9, { scarf: 0, coat: COATS[4][1], seed: 42 });
     }
-    stand('kiosk', ASSETS.avatar(6), [KIOSK.minX + 1, (KIOSK.minZ + KIOSK.maxZ) / 2], Math.PI / 2, { hat: 3, scarf: 1, seed: 43 }, true);
+    stand('kiosk', ASSETS.avatar(6), [KIOSK.minX + 1, (KIOSK.minZ + KIOSK.maxZ) / 2], Math.PI / 2, { scarf: 1, seed: 43 }, true);
     SHOP_DOORS.forEach((d, i) => {
-      stand(`staff${i}`, ASSETS.avatar([2, 5, 0][i]), [d.x + 0.2, COUNTER_Z - 1.15], 0, { hat: null, scarf: null, cap: staff[i], seed: 50 + i }, true);
-      if (!touch) stand(`guest${i}`, ASSETS.walker([5, 1, 7][i]), [d.x + [-2.4, 2.5, -2.3][i], COUNTER_Z + 0.75], Math.PI, { hat: null, scarf: SCARVES[[5, 1, 7][i]], coat: COATS[[5, 1, 7][i]][1], seed: 60 + i });
+      stand(`staff${i}`, ASSETS.avatar([2, 5, 0][i]), [d.x + 0.2, COUNTER_Z - 1.15], 0, { scarf: null, seed: 50 + i }, true);
+      if (!touch) stand(`guest${i}`, ASSETS.walker([5, 1, 7][i]), [d.x + [-2.4, 2.5, -2.3][i], COUNTER_Z + 0.75], Math.PI, { scarf: SCARVES[[5, 1, 7][i]], coat: COATS[[5, 1, 7][i]][1], seed: 60 + i });
     });
     return out;
   }, [crowd, touch]);
