@@ -2,9 +2,10 @@
  *  is held to it. smoke.ts has the times; Cigarette.tsx places the cigarette itself with `stickAt`. */
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { AdditiveBlending, CanvasTexture, Euler, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SRGBColorSpace, Vector3 } from 'three';
+import { CanvasTexture, Euler, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import { BOX, BRANDS, type Face, packFace } from './packs';
-import { smoke, TAKE } from './smoke';
+import { Lighter, type LighterParts } from './Lighter';
+import { FLAME_OUT, LIGHTER_GONE, smoke, TAKE } from './smoke';
 import { useShop } from './shop';
 
 const { w: W, h: H, d: D, lid: LID } = BOX, BODY = H - LID, THICK = 0.0006;
@@ -30,9 +31,16 @@ export function stickAt(t: number, lips: Vector3, tilt: Quaternion, p: Vector3, 
   p.copy(over); q.copy(qa).slerp(tilt, k);
 }
 
+/** The cigarette's far end, from the eye: Cigarette.tsx keeps it up to date. */
+export const tipAt = new Vector3(0.046, -0.06, -0.16);
+/** The chin comes up to meet the flame. */
+export const raised = (t: number) => span(t, TAKE.lips - 0.2, TAKE.lighter) * (1 - span(t, TAKE.lit + FLAME_OUT, TAKE.lit + LIGHTER_GONE + 0.2));
+/** How hard the flame is being drawn into the tip: two pulls. */
+export const drawn = (t: number) => Math.max(t > TAKE.touch && t < TAKE.touch + 0.42 ? Math.sin(((t - TAKE.touch) / 0.42) * Math.PI) * 0.8 : 0, t > TAKE.touch + 0.42 && t < TAKE.lit + 0.45 ? Math.sin(((t - TAKE.touch - 0.42) / (TAKE.lit + 0.03 - TAKE.touch)) * Math.PI) : 0, 0);
+
 export function Pack() {
-  const camera = useThree((s) => s.camera), root = useRef<Group>(null), box = useRef<Group>(null), lid = useRef<Group>(null), row = useRef<InstancedMesh>(null), lighter = useRef<Group>(null), flame = useRef<Mesh>(null);
-  const brand = useShop((s) => s.brand);
+  const camera = useThree((s) => s.camera), root = useRef<Group>(null), box = useRef<Group>(null), lid = useRef<Group>(null), row = useRef<InstancedMesh>(null), lighter = useRef<Group>(null), fire = useRef<LighterParts>(null);
+  const brand = useShop((s) => s.brand), kind = useShop((s) => s.lighter) ?? 0;
   const skin = useMemo(() => {
     const face = (f: Face, v0: number, v1: number) => { const t = new CanvasTexture(packFace(brand, f)); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.repeat.y = v1 - v0; t.offset.y = v0; return new MeshStandardMaterial({ map: t, roughness: 0.32 }); };
     const cut = BODY / H, white = new MeshStandardMaterial({ color: '#f2f0ea', roughness: 0.8 });
@@ -42,10 +50,10 @@ export function Pack() {
   useLayoutEffect(() => {
     // drawn after everything else, over a cleared depth buffer (see Cigarette.tsx)
     root.current?.traverse((o) => { const m = o as Mesh; if (m.isMesh) { m.renderOrder = 1001; m.frustumCulled = false; [m.material].flat().forEach((x) => { (x as Material).transparent = true; }); } });
-  }, [skin]);
+  }, [skin, kind]);
   useFrame(({ clock }) => {
-    const g = root.current, b = box.current; if (!g || !b || !lid.current || !row.current || !lighter.current || !flame.current) return;
-    const on = smoke.taking !== null || (smoke.at !== null && clock.elapsedTime - smoke.at < 0.7);
+    const g = root.current, b = box.current; if (!g || !b || !lid.current || !row.current || !lighter.current) return;
+    const on = smoke.taking !== null || (smoke.at !== null && clock.elapsedTime - smoke.at < LIGHTER_GONE);
     g.visible = on; if (!on) return;
     const t = smoke.taking !== null ? clock.elapsedTime - smoke.taking : TAKE.lit + clock.elapsedTime - smoke.at!;
     g.position.copy(camera.position); g.quaternion.copy(camera.quaternion);
@@ -55,16 +63,15 @@ export function Pack() {
     const left = useShop.getState().left, m = new Matrix4(), order = [PULL, ...PLACES.keys()].filter((v, i, a) => a.indexOf(v) === i);
     order.forEach((p, i) => { const gone = i === 0 ? t >= 0 : i > left; m.makeScale(gone ? 0 : 1, gone ? 0 : 1, gone ? 0 : 1); m.setPosition(PLACES[p][0], BODY - H / 2 + 0.001, PLACES[p][1]); row.current!.setMatrixAt(p, m); });
     row.current.instanceMatrix.needsUpdate = true;
-    const near = span(t, TAKE.lips - 0.15, TAKE.lit - 0.35) * (1 - span(t, TAKE.lit + 0.25, TAKE.lit + 0.7));
-    lighter.current.visible = near > 0.01; lighter.current.position.set(0.05, -0.148 - 0.12 * (1 - near), -0.178); lighter.current.rotation.set(0.12, -0.35, -0.06);
-    const burn = t > TAKE.lit - 0.32 && t < TAKE.lit + 0.3 ? 1 : 0; flame.current.visible = burn > 0;
-    flame.current.scale.set(1 + 0.12 * Math.sin(t * 47), 1 + 0.16 * Math.sin(t * 31) + 0.08 * Math.sin(t * 83), 1);
+    // the lighter: up to just under the tip, struck twice, the flame brought to the tip and drawn into it, and away
+    const near = span(t, TAKE.lips - 0.05, TAKE.lighter) * (1 - span(t, TAKE.lit + FLAME_OUT + 0.1, TAKE.lit + LIGHTER_GONE)), close = span(t, TAKE.strike + 0.12, TAKE.touch) * (1 - span(t, TAKE.lit + 0.3, TAKE.lit + FLAME_OUT + 0.1));
+    const struck = t >= TAKE.strike ? t - TAKE.strike : t - TAKE.miss, now = clock.elapsedTime, jerk = struck >= 0 && struck < 0.1 ? Math.sin((struck / 0.1) * Math.PI) : 0;
+    lighter.current.visible = near > 0.01;
+    lighter.current.position.set(tipAt.x + 0.012 * (1 - close) + 0.05 * (1 - near) + Math.sin(now * 2.3) * 0.0004, tipAt.y - 0.0205 - 0.01 * (1 - close) - 0.13 * (1 - near) - jerk * 0.0016, tipAt.z + 0.001);
+    lighter.current.rotation.set(0.06, -0.42, -0.07 * near - 0.5 * (1 - near) + jerk * 0.05);
+    const burn = t < TAKE.strike + 0.03 ? 0 : Math.min(1, (t - TAKE.strike - 0.03) / 0.16) * (1 + 0.25 * Math.max(0, 1 - (t - TAKE.strike) / 0.35)) * (t < TAKE.lit + FLAME_OUT - 0.05 ? 1 : Math.max(0, 1 - (t - TAKE.lit - FLAME_OUT + 0.05) / 0.06));
+    fire.current?.set({ open: span(t, TAKE.lighter - 0.2, TAKE.lighter - 0.02) * (1 - span(t, TAKE.lit + FLAME_OUT, TAKE.lit + FLAME_OUT + 0.12)), wheel: -2.4 * (span(t, TAKE.miss, TAKE.miss + 0.08) + span(t, TAKE.strike, TAKE.strike + 0.08)), flame: burn * (1 - 0.1 * drawn(t)), lean: -0.45 * drawn(t), spark: struck, now });
   });   // never above 0: that would stop the scene being drawn by itself
-  const flameMap = useMemo(() => {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d')!;
-    for (const [r, tall, col] of [[24, 118, 'rgba(255,120,20,.35)'], [17, 100, 'rgba(255,180,60,.6)'], [10, 76, 'rgba(255,245,200,.95)'], [8, 26, 'rgba(70,120,255,.7)']] as const) { g.fillStyle = col; g.filter = 'blur(3px)'; g.beginPath(); g.moveTo(32, 126 - tall); g.bezierCurveTo(32 + r * 0.5, 126 - tall * 0.6, 32 + r * 1.25, 126 - tall * 0.3, 32, 124); g.bezierCurveTo(32 - r * 1.25, 126 - tall * 0.3, 32 - r * 0.5, 126 - tall * 0.6, 32, 126 - tall); g.fill(); }
-    const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false });
-  }, []);
   const y0 = -H / 2;
   return (
     <group ref={root} visible={false}>
@@ -86,14 +93,7 @@ export function Pack() {
           <mesh position={[0, LID - 0.0002, D / 2]} rotation-x={Math.PI / 2} material={skin.white}><planeGeometry args={[W, D]} /></mesh>
         </group>
       </group>
-      {/* a steel lighter */}
-      <group ref={lighter}>
-        <mesh><boxGeometry args={[0.025, 0.04, 0.012]} /><meshStandardMaterial color="#b9bcc1" metalness={0.9} roughness={0.28} /></mesh>
-        <mesh position={[0, 0.0205, 0]}><boxGeometry args={[0.0252, 0.0012, 0.0122]} /><meshStandardMaterial color="#55585d" metalness={0.8} roughness={0.4} /></mesh>
-        <mesh position={[0, 0.026, 0]}><boxGeometry args={[0.013, 0.011, 0.009]} /><meshStandardMaterial color="#8c8f94" metalness={0.9} roughness={0.4} /></mesh>
-        <mesh position={[0.0085, 0.028, 0]} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.0035, 0.0035, 0.006, 16]} /><meshStandardMaterial color="#3b3d40" metalness={0.7} roughness={0.6} /></mesh>
-        <mesh ref={flame} position={[0, 0.049, 0]} material={flameMap}><planeGeometry args={[0.016, 0.036]} /></mesh>
-      </group>
+      <group ref={lighter}><Lighter kind={kind} parts={fire} /></group>
     </group>
   );
 }

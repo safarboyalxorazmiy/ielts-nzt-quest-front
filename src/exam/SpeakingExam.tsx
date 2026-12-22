@@ -264,7 +264,7 @@ export function SpeakingExam() {
 
   return (
     <div className="speak-ui">
-      <div className="speak-hint"><kbd>Esc</kbd> Get up</div>
+      <button className="speak-hint" onClick={() => useRoom.getState().exitBooth()}>{!matchMedia('(pointer: coarse)').matches && <kbd>Esc</kbd>} Get up</button>
       <section className="speak-card" aria-live="polite">
         {stage === 'intro' && (
           <>

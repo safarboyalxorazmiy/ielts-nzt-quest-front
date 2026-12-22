@@ -7,7 +7,7 @@ import { sky, useDay } from './day';
 import { M } from './finishes';
 import { ASHTRAY, GROUND } from './layout';
 import { FLAT, Sheet } from './shapes';
-import { Pack, stickAt } from './Pack';
+import { drawn, Pack, raised, stickAt, tipAt } from './Pack';
 import { BRANDS } from './packs';
 import { useShop } from './shop';
 import { breathing, drawing, LASTS, smoke, TAKE, updateSmoke } from './smoke';
@@ -43,7 +43,7 @@ export function Cigarette() {
   const cloud = useMemo(() => puffCloud(N), []), line = useMemo(() => [thread(), thread()], []);
   const puffs = useMemo<Puff[]>(() => Array.from({ length: N }, () => ({ p: new Vector3(), v: new Vector3(), age: 1, life: 0, from: 0, to: 0, thick: 0, spin: 0, seed: 0 })), []);
   const links = useMemo(() => [0, 1].map(() => ({ p: Array.from({ length: LINKS }, () => new Vector3(0, -50, 0)), age: Array<number>(LINKS).fill(9), strong: Array<number>(LINKS).fill(0) })), []);
-  const s = useRef({ next: 0, breath: 0, link: 0, any: false });
+  const s = useRef({ next: 0, breath: 0, link: 0, any: false, hot: false });
   const [tip, ahead, lips, tilt, e] = useMemo(() => [new Vector3(), new Vector3(), new Vector3(), new Quaternion(), new Euler()], []);
 
   useFrame(({ clock }, delta) => {
@@ -51,19 +51,22 @@ export function Cigarette() {
     updateSmoke(now, getOutdoors());
     const lit = smoke.at !== null, t = lit ? now - smoke.at! : 0, taking = smoke.taking !== null ? now - smoke.taking : -1;
     if (h) h.visible = lit || taking > 0.3;
-    let pull = 0;
+    let pull = 0; s.current.hot = false;
     if (h?.visible && stick.current && paper.current && ash.current && ember.current) {
-      pull = lit ? drawing(t) : Math.max(0, Math.min(1, (taking - TAKE.lit + 0.3) * 3));
+      const T = lit ? TAKE.lit + t : taking, up2 = raised(T), burning = lit ? 1 : Math.max(0, Math.min(1, (T - TAKE.touch - 0.12) / 0.35));
+      pull = Math.max(lit ? drawing(t) : 0, drawn(T));
       const left = LONG * (lit ? 1 - 0.72 * (t / LASTS) : 1), up = lit ? Math.min(1, (LASTS - t) / 0.5) : 1;
       h.position.copy(camera.position); h.quaternion.copy(camera.quaternion);
-      lips.copy(LIPS); lips.y -= 0.06 * (1 - up) - 0.004 * pull;
-      tilt.setFromEuler(e.set(-0.16 + 0.05 * pull + Math.sin(now * 1.6) * 0.012, -0.42, 0));
+      lips.copy(LIPS); lips.y += 0.022 * up2 - 0.06 * (1 - up) + 0.004 * pull * (1 - up2);
+      tilt.setFromEuler(e.set(-0.16 + 0.3 * up2 + 0.05 * pull * (1 - up2) + Math.sin(now * 1.6) * 0.012, -0.42, 0));
       if (lit) { stick.current.position.copy(lips); stick.current.quaternion.copy(tilt); } else stickAt(taking, lips, tilt, stick.current.position, stick.current.quaternion);
-      const glow = lit || pull > 0.5;
+      tipAt.set(0, 0, -FILTER - left).applyQuaternion(tilt).add(lips);
+      const glow = burning > 0;
       paper.current.scale.y = left; paper.current.position.z = -FILTER - left / 2;
-      ash.current.visible = lit; ember.current.visible = glow;
+      ash.current.visible = lit && t > 1.2; ash.current.scale.setScalar(Math.min(1, t / 5 + 0.3)); ember.current.visible = glow;
       ash.current.position.z = -FILTER - left - 0.003; ember.current.position.z = -FILTER - left - 0.0005;
-      (ember.current.material as MeshBasicMaterial).color.setRGB(0.75 + 1.6 * pull, 0.16 + 0.5 * pull, 0.03 + 0.08 * pull);
+      (ember.current.material as MeshBasicMaterial).color.setRGB(0.75 * burning + 1.6 * pull * burning, (0.16 + 0.5 * pull) * burning, (0.03 + 0.08 * pull) * burning);
+      s.current.hot = burning > 0.3;
       h.updateMatrixWorld(true);
       ember.current.getWorldPosition(tip);
       ahead.set(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -92,7 +95,7 @@ export function Cigarette() {
     // the thread from the tip: each link rises by itself, straight at first, then swaying more and more
     s.current.link += dt; const add = s.current.link > THREAD / LINKS; if (add) s.current.link = 0;
     links.forEach((l, n) => {
-      if (add) { const p = l.p.pop()!, a = l.age.pop()!, k = l.strong.pop()!; void a; void k; p.copy(tip); l.p.unshift(p); l.age.unshift(0); l.strong.unshift(lit ? (1 - pull) * (n ? 0.55 : 1) : 0); }
+      if (add) { const p = l.p.pop()!, a = l.age.pop()!, k = l.strong.pop()!; void a; void k; p.copy(tip); l.p.unshift(p); l.age.unshift(0); l.strong.unshift(lit || (s.current.hot && n === 0) ? (1 - pull * 0.8) * (n ? 0.55 : 1) : 0); }
       let shown = 0;
       for (let i = 0; i < LINKS; i++) {
         const age = (l.age[i] += dt), p = l.p[i], k = Math.min(1, age / THREAD), loose = Math.max(0, k - 0.05) ** 1.15, a = now * 2.6 + n * 2.3;
@@ -101,7 +104,7 @@ export function Cigarette() {
         // where the visitor has walked on, the thread is pulled thin
         if (i && l.p[i - 1].distanceToSquared(p) > 0.004) l.strong[i] *= 1 - Math.min(1, dt * 14);
       }
-      if (lit) l.p[0].copy(tip);
+      if (lit || s.current.hot) l.p[0].copy(tip);
       if (shown > 0.01) line[n].write(l.p, l.age, l.strong, THREAD, camera.position);
       line[n].geometry.setDrawRange(0, shown > 0.01 ? Infinity : 0);
       line[n].material.uniforms.time.value = now; line[n].material.uniforms.seed.value = n * 0.37; line[n].material.uniforms.shade.value.set(shade, shade * 1.01, shade * 1.05);

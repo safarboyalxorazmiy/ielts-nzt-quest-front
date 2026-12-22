@@ -42,11 +42,11 @@ export const kfcSign = () => paint('kfc', 1024, 384, (g) => {
 });
 export const stripes = () => paint('stripes', 512, 64, (g) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fff' : '#e4002b'; g.fillRect(i * 32, 0, 32, 64); } });
 
-/** The lit boards over a counter. `rows`: name and price in thousands. */
-const BOARDS: { back: string; ink: string; accent: string; heads: string[]; rows: [string, string][] }[] = [
-  { back: '#1d2b25', ink: '#f3efe6', accent: '#7fc4a3', heads: ['Espresso', 'Brewed', 'Cold', 'Bakery'], rows: [['Caffè latte', '38 000'], ['Cappuccino', '38 000'], ['Flat white', '40 000'], ['Americano', '30 000'], ['Mocha', '44 000'], ['Hot chocolate', '42 000']] },
-  { back: '#2a2a2c', ink: '#ffffff', accent: '#ffc72c', heads: ['Burgers', 'Menus', 'Fries', 'Desserts'], rows: [['Big Mac', '42 000'], ['Cheeseburger', '24 000'], ['Chicken burger', '34 000'], ['Nuggets', '36 000'], ['Fries', '18 000'], ['Ice cream', '12 000']] },
-  { back: '#8e0f22', ink: '#ffffff', accent: '#ffd9b0', heads: ['Buckets', 'Chicken', 'Wraps', 'Sides'], rows: [['Fried chicken', '36 000'], ['Hot wings', '39 000'], ['Bucket', '120 000'], ['Wrap', '34 000'], ['Fries', '18 000'], ['Coleslaw', '14 000']] },
+/** The lit boards over a counter. `columns`: what stands under each heading, and its price in som. */
+const BOARDS: { back: string; ink: string; accent: string; heads: string[]; columns: [string, string][][] }[] = [
+  { back: '#1d2b25', ink: '#f3efe6', accent: '#7fc4a3', heads: ['Espresso', 'Brewed', 'Cold', 'Bakery'], columns: [[['Caffè latte', '38 000'], ['Cappuccino', '38 000'], ['Flat white', '40 000'], ['Mocha', '44 000'], ['Espresso', '24 000']], [['Americano', '30 000'], ['Filter coffee', '28 000'], ['Black tea', '22 000'], ['Green tea', '22 000'], ['Hot chocolate', '42 000']], [['Iced latte', '42 000'], ['Cold brew', '40 000'], ['Iced tea', '30 000'], ['Lemonade', '32 000'], ['Still water', '10 000']], [['Croissant', '26 000'], ['Muffin', '28 000'], ['Cinnamon roll', '32 000'], ['Cheesecake', '44 000'], ['Cookie', '18 000']]] },
+  { back: '#2a2a2c', ink: '#ffffff', accent: '#ffc72c', heads: ['Burgers', 'Menus', 'Fries', 'Desserts'], columns: [[['Big Mac', '42 000'], ['Cheeseburger', '24 000'], ['Hamburger', '20 000'], ['Chicken burger', '34 000'], ['Fish burger', '38 000']], [['Big Mac menu', '66 000'], ['Cheeseburger menu', '48 000'], ['Chicken menu', '58 000'], ['Nuggets menu', '60 000'], ['Kids’ menu', '45 000']], [['Fries, small', '14 000'], ['Fries, medium', '18 000'], ['Fries, large', '22 000'], ['Nuggets', '36 000'], ['Cheese sauce', '6 000']], [['Ice cream', '12 000'], ['Sundae', '20 000'], ['Apple pie', '16 000'], ['Milkshake', '26 000'], ['Doughnut', '18 000']]] },
+  { back: '#8e0f22', ink: '#ffffff', accent: '#ffd9b0', heads: ['Buckets', 'Chicken', 'Wraps', 'Sides'], columns: [[['Bucket for two', '120 000'], ['Family bucket', '189 000'], ['Wings bucket', '135 000'], ['Party bucket', '249 000'], ['Strips bucket', '129 000']], [['Fried chicken', '36 000'], ['Hot wings', '39 000'], ['Chicken strips', '38 000'], ['Popcorn chicken', '32 000'], ['Chicken burger', '35 000']], [['Classic wrap', '34 000'], ['Spicy wrap', '35 000'], ['Cheese wrap', '37 000'], ['Salad wrap', '34 000'], ['Mini wrap', '20 000']], [['Fries', '18 000'], ['Coleslaw', '14 000'], ['Corn', '16 000'], ['Mashed potato', '17 000'], ['Gravy', '8 000']]] },
 ];
 export const menuBoard = (shop: number) => paint(`menu:${shop}`, 2048, 384, (g) => {
   const b = BOARDS[shop];
@@ -54,7 +54,7 @@ export const menuBoard = (shop: number) => paint(`menu:${shop}`, 2048, 384, (g) 
   b.heads.forEach((head, i) => {
     const x = i * 512 + 6; g.fillStyle = b.back; g.fillRect(x, 6, 500, 372);
     word(g, head, x + 26, 46, 40, b.accent, 800, 'left'); g.fillStyle = b.accent; g.fillRect(x + 26, 76, 448, 3);
-    b.rows.forEach((_, k) => { const [name, price] = b.rows[(k + i * 2) % b.rows.length], y = 112 + k * 44; word(g, name, x + 26, y, 30, b.ink, 500, 'left'); word(g, price, x + 474, y, 30, b.ink, 600, 'right'); });
+    b.columns[i].forEach(([name, price], k) => { const y = 116 + k * 52; word(g, name, x + 26, y, 30, b.ink, 500, 'left'); word(g, price, x + 474, y, 30, b.ink, 600, 'right'); });
   });
 });
 export const plate = (text: string) => paint(`plate:${text}`, 1024, 200, (g) => { g.fillStyle = '#1556a6'; g.fillRect(0, 0, 1024, 200); g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(14, 14, 996, 172); word(g, text, 512, 104, 88, '#fff', 600); });

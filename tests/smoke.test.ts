@@ -5,7 +5,7 @@ import { breathing, COSTS, drawing, LASTS, lightUp, OUT, PUFFS, smoke, TAKE, tak
 import { useShop } from '../src/three/shop';
 import { useSnacks } from '../src/three/snacks';
 
-beforeEach(() => { smoke.at = smoke.taking = null; useShop.setState({ brand: 0, left: 2, spare: [] }); useSnacks.setState({ level: 0.6, at: Date.now() }); });
+beforeEach(() => { smoke.at = smoke.taking = null; useShop.setState({ brand: 0, left: 2, spare: [], lighter: 0 }); useSnacks.setState({ level: 0.6, at: Date.now() }); });
 
 describe('a cigarette', () => {
   it('is taken out of the packet, and lit a moment later', () => {

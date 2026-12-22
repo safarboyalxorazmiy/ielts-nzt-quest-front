@@ -212,8 +212,13 @@ export const sfx = {
   /** A snowball leaving the hand, and one bursting. */
   toss(): void { noise(0.2, 'bandpass', 700, 0.8, 0.07, 1800, 0.08); },
   splat(): void { noise(0.16, 'lowpass', 1700, 0.7, 0.26, 350, 0.006); },
-  /** A lighter's wheel and flame; smoke breathed out; a cough. */
-  lighter(): void { noise(0.05, 'highpass', 3600, 1, 0.16, 5200, 0.004); setTimeout(() => noise(0.7, 'bandpass', 900, 0.6, 0.05, 500, 0.08), 90); },
+  /** A lighter's wheel; its flame; smoke breathed out; a cough. */
+  flint(): void { noise(0.045, 'highpass', 4200, 1, 0.2, 6200, 0.002); noise(0.03, 'bandpass', 1900, 2, 0.12, 1200, 0.002); },
+  flame(): void { noise(0.09, 'lowpass', 500, 0.7, 0.2, 260, 0.02); noise(1.5, 'bandpass', 760, 0.5, 0.035, 520, 0.12); },
+  /** Paper and tobacco catching. */
+  sizzle(): void { noise(0.7, 'highpass', 5200, 0.6, 0.03, 3600, 0.1); [90, 210, 260, 420].forEach((ms) => setTimeout(() => noise(0.012, 'highpass', 5600, 1, 0.07, 4200, 0.001), ms)); },
+  /** A steel lid: a ring as it opens, a clack as it shuts. */
+  flipLid(open: boolean): void { noise(0.16, 'bandpass', open ? 5200 : 2600, 24, 0.5, open ? 5000 : 2300, 0.001); noise(0.03, 'bandpass', open ? 2400 : 1100, 3, 0.25, 900, 0.001); },
   /** A cardboard lid flipped open, a cigarette drawn out, and the lid shut again. */
   packet(): void { ([[600, 0.05, 1500, 0.2], [980, 0.3, 3200, 0.05], [1980, 0.045, 1200, 0.22]] as const).forEach(([ms, long, f, loud]) => setTimeout(() => noise(long, 'bandpass', f, 0.9, loud, f * 0.7, 0.006), ms)); },
   exhale(): void { noise(1.3, 'bandpass', 900, 0.6, 0.07, 480, 0.3); },

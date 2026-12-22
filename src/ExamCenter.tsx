@@ -149,7 +149,7 @@ export default function ExamCenter() {
       // A walking key while the mouse is free captures it, so the next mouse movement turns the view without limit.
       if (MOVE.has(e.code) && !modalNow.current && useRoom.getState().phase === 'walking') capturePointer();
       if (e.code === 'KeyE' && !e.repeat) input.interact = true;
-      if (e.code === 'KeyC' && !e.repeat) input.light = true;
+      if (e.code === 'KeyC' && !e.repeat && !modalNow.current) input.light = true;
       input.keys.add(e.code);
       if (e.code.startsWith('Arrow')) e.preventDefault();
     };

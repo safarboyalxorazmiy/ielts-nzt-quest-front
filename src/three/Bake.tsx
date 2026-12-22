@@ -12,6 +12,8 @@ function plain(m: Mesh, to: Matrix4): BufferGeometry {
   g.morphAttributes = {}; g.clearGroups();
   return g.applyMatrix4(to);
 }
+/** Plain meshes only. An InstancedMesh also calls itself a 'Mesh', but it is many things drawn at once already, each with a place of its own. */
+export const joinable = (q: Object3D) => { const m = q as Mesh & { isInstancedMesh?: boolean }; return !!m.isMesh && m.type === 'Mesh' && !m.isInstancedMesh && !Array.isArray(m.material); };
 export function Bake({ children }: { children: ReactNode }) {
   const root = useRef<Group>(null), out = useRef<Group>(null);
   useLayoutEffect(() => {
@@ -21,8 +23,8 @@ export function Bake({ children }: { children: ReactNode }) {
     const visit = (q: Object3D, lit: boolean) => {
       if (q.userData.live || !q.visible) return;
       const inner = lit || !!q.userData.lit, m = q as Mesh;
-      if (m.isMesh && m.type === 'Mesh' && !Array.isArray(m.material)) {
-        const key = `${m.material.uuid}:${inner}:${!!m.userData.flat}`, set = sets.get(key) ?? { material: m.material, lit: inner, flat: !!m.userData.flat, meshes: [] };
+      if (joinable(q)) {
+        const material = m.material as Material, key = `${material.uuid}:${inner}:${!!m.userData.flat}`, set = sets.get(key) ?? { material, lit: inner, flat: !!m.userData.flat, meshes: [] };
         set.meshes.push(m); sets.set(key, set);
       }
       q.children.forEach((c) => visit(c, inner));

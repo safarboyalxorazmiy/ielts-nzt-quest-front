@@ -10,6 +10,7 @@ export function MobileControls() {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const id = useRef<number | null>(null);
   const hovered = useRoom((s) => s.hovered);
+  const state = useRoom((s) => (s.hovered ? s.room?.seats[s.hovered - 1]?.state : undefined));
   const phase = useRoom((s) => s.phase);
   const spot = useRoom((s) => s.spot);
 
@@ -44,7 +45,7 @@ export function MobileControls() {
           <i style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
         </div>
       )}
-      {phase === 'walking' && hovered && (
+      {phase === 'walking' && hovered && (state === 'available' || state === 'mine') && (
         <button className="action" onClick={() => { input.interact = true; }}>Take {label(hovered)}</button>
       )}
       {phase === 'walking' && !hovered && (spot === 'cooler' || spot === 'stall' || spot === 'basin') && (

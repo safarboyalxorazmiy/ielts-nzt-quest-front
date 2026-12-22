@@ -35,6 +35,7 @@ function smokeOne(now: number, outside: boolean) {
   const { say } = useRoom.getState();
   if (smoke.at !== null || smoke.taking !== null) return;
   if (!cigarettes(useShop.getState())) say('You have no cigarettes. The kiosk by the road sells them.');
+  else if (useShop.getState().lighter === null) say('You have no lighter. The kiosk by the road sells them.');
   else if (!outside) say('No smoking inside. Go out first.');
   else takeOut(now);
 }
@@ -92,6 +93,9 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (tap) input.click = true;   // click / tap selects what the crosshair is on
     };
     const onLeave = () => { edge.inside = false; };
+    // A tap is answered as the finger lifts. The click the browser would send after it must not land on whatever that tap has just opened.
+    const noClick = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); };
+    el.addEventListener('touchend', noClick, { passive: false });
     el.addEventListener('pointerleave', onLeave);
     window.addEventListener('blur', onLeave);
     el.addEventListener('pointerdown', onDown);
@@ -99,6 +103,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onUp);
     return () => {
+      el.removeEventListener('touchend', noClick);
       el.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
       el.removeEventListener('pointerdown', onDown);
@@ -247,7 +252,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       }
       if (s === 'fireworks') { light(pose.level, clock.elapsedTime); return; }
       if (s === 'ashtray') { smokeOne(clock.elapsedTime, outside); return; }
-      if (s === 'kiosk') { useShop.getState().ask(); return; }
+      if (s === 'kiosk') { if (smoke.taking === null) useShop.getState().ask(); return; }
       if (s === 'order') { useShop.getState().order(shop); return; }
       if (s === 'cat') { cat.stroked = clock.elapsedTime; sfx.purr(); useRoom.getState().say('Purrr…'); return; }
       if (s === 'snow') { useSnow.getState().throwBall(camera.position.toArray(), dir.current.toArray() as [number, number, number]); return; }

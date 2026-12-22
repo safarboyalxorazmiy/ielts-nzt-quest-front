@@ -183,7 +183,7 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .screensite { width: 1024px; height: 576px; background: #0b1324; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 2px #1e2a44; }
 .speak-ui { position: absolute; inset: 0; z-index: 25; pointer-events: none; font-family: system-ui, Arial, sans-serif; }
 .speak-ui > * { pointer-events: auto; }
-.speak-hint { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: rgb(14 22 36 / .8); color: #fff; font-weight: 600; pointer-events: none; }
+.speak-hint { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: #fff; color: #1b1d22; box-shadow: 0 6px 18px rgb(0 0 0 / .2); font: 600 1rem system-ui; border: 0; cursor: pointer; }
 .speak-hint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .85rem system-ui; margin-right: 4px; }
 .speak-card { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(720px, calc(100% - 28px)); max-height: 62vh; overflow: auto; padding: 18px 22px; border-radius: 16px; background: rgb(11 19 36 / .93); color: #eaf0ff; box-shadow: 0 10px 34px rgb(0 0 0 / .4); display: flex; flex-direction: column; gap: 10px; }
 .speak-card h2 { margin: 0; font-size: 1.5rem; }
@@ -243,13 +243,16 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .certbar .primary { background: var(--red); color: #fff; } .certbar .ghost { background: rgb(255 255 255 / .14); color: #fff; }
 /* The kiosk, and the packet of cigarettes bought there. */
 .kiosk { width: min(22rem, 100%); }
-.kiosk.wide { width: min(35rem, 100%); }
-.packs { list-style: none; margin: .9rem 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.packs button { width: 100%; display: grid; justify-items: center; gap: .1rem; padding: 1rem .4rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: #f3f4f6; color: inherit; font: inherit; cursor: pointer; perspective: 620px; }
+.kiosk.wide { width: min(39rem, 100%); }
+.packs em { font-style: normal; font-size: .75rem; font-weight: 700; color: #1b7a3d; }
+.kiosk .done { position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--paper), 0 16px 0 10px var(--paper); }
+.lighters svg { display: block; width: 37px; height: 64px; } .lighters b span { font-weight: 400; }
+.packs { list-style: none; margin: .9rem 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.packs button { width: 100%; display: grid; justify-items: center; gap: .1rem; padding: .7rem .3rem .55rem; border: 1px solid var(--line); border-radius: 8px; background: #f3f4f6; color: inherit; font: inherit; cursor: pointer; perspective: 620px; }
 .packs button:hover, .packs button:focus-visible { background: #fff; border-color: var(--navy); }
-.packs b { margin-top: .8rem; font-size: .95rem; line-height: 1.2; } .packs small { color: var(--quiet); font-variant-numeric: tabular-nums; }
+.packs b { margin-top: .5rem; font-size: .95rem; line-height: 1.2; } .packs small { color: var(--quiet); font-variant-numeric: tabular-nums; }
 /* a box in three dimensions: 84 by 132 by 34 pixels */
-.pack3d { position: relative; width: 84px; height: 132px; transform-style: preserve-3d; transform: rotateX(-12deg) rotateY(-26deg); transition: transform .35s ease; }
+.pack3d { position: relative; width: 84px; height: 132px; zoom: .64; transform-style: preserve-3d; transform: rotateX(-12deg) rotateY(-26deg); transition: transform .35s ease; }
 .packs button:hover .pack3d, .packs button:focus-visible .pack3d { transform: translateY(-5px) rotateX(-16deg) rotateY(18deg); }
 .pack3d i { position: absolute; left: 50%; top: 50%; background-size: 100% 100%; backface-visibility: hidden; }
 .pack3d .f { width: 84px; height: 132px; margin: -66px 0 0 -42px; transform: translateZ(17px); box-shadow: 0 10px 18px rgb(0 0 0 / .22); }

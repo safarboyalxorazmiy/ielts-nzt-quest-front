@@ -1,3 +1,5 @@
+import { BoxGeometry, InstancedMesh, Mesh, MeshBasicMaterial } from 'three';
+import { joinable } from '../src/three/Bake';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { places, parties, stroll } from '../src/three/crowd';
 import { BINS, BUS_STOPS, CITY, COUNTER_Z, CROSSING, floorAt, GARDEN, GATE, GROUND, inGarden, inStreet, KIOSK, LANES, outdoors, shopAt, SHELTER, SHOP_DOORS, STREET_BENCHES, TRAFFIC, walk } from '../src/three/layout';
@@ -96,7 +98,7 @@ describe('the people outside', () => {
 });
 
 describe('the kiosk and the shops', () => {
-  beforeEach(() => useShop.setState({ brand: 0, left: 0, spare: [], adult: false, kiosk: null }));
+  beforeEach(() => useShop.setState({ brand: 0, left: 0, spare: [], lighter: null, adult: false, kiosk: null }));
   it('asks how old the visitor is before it sells anything', () => {
     useShop.getState().ask(); expect(useShop.getState().kiosk).toBe('age');
     useShop.getState().answer(false); expect(useShop.getState().kiosk).toBe(null); expect(cigarettes(useShop.getState())).toBe(0);
@@ -109,12 +111,20 @@ describe('the kiosk and the shops', () => {
     for (let i = 0; i < 100; i++) useShop.getState().buyPack(i % BRANDS.length);
     expect(cigarettes(useShop.getState())).toBe(101 * PACK);
   });
-  it('opens the next packet when one is finished', () => {
-    useShop.getState().buyPack(0); useShop.getState().buyPack(3);
+  it('smokes from the packet just chosen, and goes back to the one put away', () => {
+    useShop.getState().buyPack(0); useShop.getState().takeOne(); useShop.getState().buyPack(2);
+    expect(useShop.getState()).toMatchObject({ brand: 2, left: PACK, spare: [{ brand: 0, left: PACK - 1 }] });
     for (let i = 0; i < PACK; i++) expect(useShop.getState().takeOne()).toBe(true);
-    expect(useShop.getState()).toMatchObject({ brand: 0, left: 0 });
-    useShop.getState().takeOne(); expect(useShop.getState()).toMatchObject({ brand: 3, left: PACK - 1, spare: [] });
+    useShop.getState().takeOne(); expect(useShop.getState()).toMatchObject({ brand: 0, left: PACK - 2, spare: [] });
     useShop.setState({ left: 0 }); expect(useShop.getState().takeOne()).toBe(false);
   });
+  it('sells lighters, and the last one bought is the one to use', () => { useShop.getState().buyLighter(0); useShop.getState().buyLighter(3); expect(useShop.getState().lighter).toBe(3); });
   it('has a price for each shop, written the local way', () => { expect(MENU).toHaveLength(SHOP_DOORS.length); expect(som(38000)).toBe('38 000 som'); expect(som(100000)).toBe('100 000 som'); });
+});
+
+describe('joining meshes', () => {
+  it('leaves alone what is drawn many times over: benches, bins, doors', () => {
+    const g = new BoxGeometry(), m = new MeshBasicMaterial();
+    expect(joinable(new Mesh(g, m))).toBe(true); expect(joinable(new InstancedMesh(g, m, 3))).toBe(false); expect(joinable(new Mesh(g, [m]))).toBe(false);
+  });
 });

@@ -73,13 +73,13 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       {phase === 'walking' && at && (
         <p className="hint">
           <b>{label(at.seat)}</b> {STATUS[at.state].word}
-          {(at.state === 'available' || at.state === 'mine') && !touch && <span> · click or press E</span>}
+          {(at.state === 'available' || at.state === 'mine') && <span> · {touch ? 'tap' : 'click or press E'}</span>}
         </p>
       )}
       {phase === 'walking' && !at && spot && !(spot === 'snow' && thrown >= 3) && (   /* once they know how, the view is left clear */
         <p className={spot === 'lift' ? 'hint low' : 'hint'}>
           <b>{spot === 'order' ? shop?.name : SPOT[spot][0]}</b> {spot === 'order' ? shop && `Buy ${MENU[SHOPS.indexOf(shop)].what}, ${som(MENU[SHOPS.indexOf(shop)].price)}` : spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : SPOT[spot][1]}
-          {!touch && spot !== 'lift' && <span> · click or press E</span>}
+          {spot !== 'lift' && <span> · {touch ? 'tap' : 'click or press E'}</span>}
         </p>
       )}
       {phase !== 'inExam' && <><WaterBar /><EnergyBar />{cigarettes > 0 && phase === 'walking' && <button className="packet" onClick={() => { input.light = true; }} aria-label={`Light a cigarette: ${cigarettes} left`}><i aria-hidden /> {cigarettes} {!touch && <kbd>C</kbd>}</button>}</>}
@@ -95,6 +95,6 @@ function LiftHint({ touch }: { touch: boolean }) {
   const read = () => { const c = cabAt(pose.x, pose.z); return liftWords(c >= 0 ? c : liftFaced({ x: -Math.sin(pose.yaw), z: -Math.cos(pose.yaw) }), pose); };
   const [words, setWords] = useState(read);
   useEffect(() => { const t = setInterval(() => setWords(read()), 150); return () => clearInterval(t); }, []);
-  const press = !touch && !['Going up', 'Going down', 'Step in', 'On its way'].includes(words);
-  return <>{words}{press && <span> · click or press E</span>}</>;
+  const press = !['Going up', 'Going down', 'Step in', 'On its way'].includes(words);
+  return <>{words}{press && <span> · {touch ? 'tap' : 'click or press E'}</span>}</>;
 }

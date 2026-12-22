@@ -12,6 +12,7 @@ export const BRANDS: Brand[] = [
   { name: 'Newport', kind: 'Menthol', price: 30_000, tip: '#f1ede4', back: '#00857a' },
   { name: 'Lucky Strike', kind: 'Original', price: 26_000, tip: '#c98a4a', back: '#f4f1ea' },
   { name: 'Pall Mall', kind: 'Red', price: 24_000, tip: '#c98a4a', back: '#9c1b2a' },
+  { name: 'Claude', kind: 'Original', price: 29_000, tip: '#c98a4a', back: '#d9593d' },
 ];
 export type Face = 'front' | 'side' | 'top';
 const PX = 7000, SIZE: Record<Face, [number, number]> = { front: [BOX.w, BOX.h], side: [BOX.d, BOX.h], top: [BOX.w, BOX.d] };
@@ -58,13 +59,30 @@ const front: ((g: CanvasRenderingContext2D, w: number, h: number) => void)[] = [
     g.fillStyle = '#e6d3a1'; g.beginPath(); g.moveTo(w * 0.5, h * 0.1); g.lineTo(w * 0.6, h * 0.12); g.lineTo(w * 0.58, h * 0.19); g.lineTo(w * 0.5, h * 0.225); g.lineTo(w * 0.42, h * 0.19); g.lineTo(w * 0.4, h * 0.12); g.fill();
     text(g, 'PALL', w / 2, h * 0.34, `400 112px ${SERIF}`, '#fff', w * 0.74, 0.9); text(g, 'MALL', w / 2, h * 0.47, `400 112px ${SERIF}`, '#fff', w * 0.74, 0.9); text(g, 'FAMOUS CIGARETTES', w / 2, h * 0.595, `600 19px ${FONT}`, '#e6d3a1');
   },
+  (g, w, h) => {   // the joke packet: a coral top with two peaks of white, a starburst, and a warning of its own
+    peaks(g, w, h);
+    g.fillStyle = '#f0e9e2'; g.beginPath(); g.roundRect(w * 0.2, h * 0.06, w * 0.6, h * 0.058, 40); g.fill(); text(g, 'A N T H R O P I C', w / 2, h * 0.0905, `700 24px ${FONT}`, '#1b1715', w * 0.52);
+    g.strokeStyle = '#f0e9e2'; g.lineWidth = 11; g.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 8, h * 0.215 + Math.sin(a) * 8); g.lineTo(w / 2 + Math.cos(a) * 46, h * 0.215 + Math.sin(a) * 46); g.stroke(); }
+    text(g, 'Claude', w / 2, h * 0.475, `400 128px Didot, "Bodoni 72", ${SERIF}`, '#14110f', w * 0.84, 0.92);
+    g.fillStyle = '#121010'; g.fillRect(w * 0.035, h * 0.575, w * 0.93, h * 0.4); g.fillStyle = '#f0e9e2'; g.fillRect(w * 0.1, h * 0.615, w * 0.8, h * 0.32);
+    text(g, 'AI is', w / 2, h * 0.715, `700 74px ${FONT}`, '#121010'); text(g, 'dangerous', w / 2, h * 0.835, `700 66px ${FONT}`, '#121010', w * 0.74);
+  },
 ];
+function peaks(g: CanvasRenderingContext2D, w: number, h: number) {
+  g.fillStyle = '#f0e9e2'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9593d'; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0);
+  for (const [x, y] of [[1, 0.39], [0.72, 0.283], [0.5, 0.365], [0.28, 0.283], [0, 0.39]]) g.lineTo(w * x, h * y); g.fill();
+}
 const made = new Map<string, HTMLCanvasElement>(), links = new Map<string, string>();
 export function packFace(brand: number, face: Face): HTMLCanvasElement {
   const key = `${brand}:${face}`, have = made.get(key); if (have) return have;
   const c = document.createElement('canvas'), [w, h] = SIZE[face].map((m) => Math.round(m * PX)); c.width = w; c.height = h;
   const g = c.getContext('2d')!, b = BRANDS[brand], pale = brand === 4, ink = pale || brand === 1 || brand === 2 ? '#241c14' : '#fff';
-  if (face === 'front') {
+  if (face === 'front' && brand === 6) front[6](g, w, h);
+  else if (face === 'side' && brand === 6) {
+    g.fillStyle = '#f0e9e2'; g.fillRect(0, 0, w, h); g.fillStyle = b.back; g.fillRect(0, 0, w, h * 0.39); g.fillRect(w * 0.1, h * 0.95, w * 0.8, h * 0.012);
+    g.save(); g.translate(w / 2, h * 0.55); g.rotate(-Math.PI / 2); text(g, 'Claude', 0, 0, `400 74px Didot, "Bodoni 72", ${SERIF}`, '#14110f', h * 0.28); g.restore();
+    g.strokeStyle = '#121010'; g.lineWidth = 8; g.strokeRect(w * 0.16, h * 0.73, w * 0.68, h * 0.18); for (let i = 0; i < 6; i++) { g.fillStyle = '#4a4440'; g.fillRect(w * 0.25, h * (0.752 + i * 0.024), w * (i % 3 === 2 ? 0.32 : 0.5), 4); }
+  } else if (face === 'front') {
     front[brand](g, w, h);
     g.fillStyle = '#fff'; g.fillRect(0, h * 0.7, w, h * 0.3); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(3, h * 0.7 + 3, w - 6, h * 0.3 - 6);
     text(g, 'WARNING', w / 2, h * 0.76, `900 40px ${FONT}`, '#111'); ['Smoking causes', 'lung cancer and', 'heart disease.'].forEach((l, i) => text(g, l, w / 2, h * (0.823 + i * 0.056), `700 31px ${FONT}`, '#111', w * 0.9));
