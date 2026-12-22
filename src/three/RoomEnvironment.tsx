@@ -1,19 +1,19 @@
 /** The shell of the room: tiles, walls, ceiling lights, glass partitions, curtains, a supervisor's booth. */
 import { useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo } from 'react';
+import { lazy, useEffect, useMemo } from 'react';
 import { DoubleSide, PlaneGeometry, PMREMGenerator } from 'three';
 import { RoomEnvironment as Studio } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { BOOTH, DOORS, GLASS, ROOM, WINDOW } from './layout';
 import { WallWithDoor } from './Doors';
-import { Cat } from './Cat';
 import { Fireworks } from './Fireworks';
-import { Upstairs } from './Upstairs';
-import { Garden } from './Garden';
-import { Hall } from './Hall';
-import { Restroom } from './Restroom';
-import { SpeakingRoom } from './SpeakingRoom';
+import { Sun, UnderSun } from './Sun';
 import { ChristmasTree, DayClock, WindowFrame, WindowLight, WinterView } from './Winter';
+import { After, SEEN, STAGE, Zone } from './stage';
 import { boothSign, floorTiles, sign } from './textures';
+
+const Cat = lazy(() => import('./Cat').then((m) => ({ default: m.Cat }))), Hall = lazy(() => import('./Hall').then((m) => ({ default: m.Hall }))), Upstairs = lazy(() => import('./Upstairs').then((m) => ({ default: m.Upstairs })));
+const Garden = lazy(() => import('./Garden').then((m) => ({ default: m.Garden }))), City = lazy(() => import('./City').then((m) => ({ default: m.City })));
+const Restroom = lazy(() => import('./Restroom').then((m) => ({ default: m.Restroom }))), SpeakingRoom = lazy(() => import('./SpeakingRoom').then((m) => ({ default: m.SpeakingRoom })));
 
 const W = ROOM.halfWidth * 2;
 const D = ROOM.front - ROOM.back;
@@ -88,19 +88,7 @@ export function RoomEnvironment({ touch }: { touch: boolean }) {
   return (
     <group>
       <Reflections />
-      <hemisphereLight args={['#eaf2ff', '#77767a', 0.4]} />
-      <directionalLight
-        position={[1.2, 7, 2]}
-        intensity={1.45}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
-        shadow-camera-top={12}
-        shadow-camera-bottom={-12}
-      />
+      <Sun touch={touch} />
 
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, MID]} receiveShadow>
         <planeGeometry args={[W, D]} />
@@ -143,18 +131,23 @@ export function RoomEnvironment({ touch }: { touch: boolean }) {
       ))}
       <WindowFrame />
       <WinterView />
-      <Garden />
+      <UnderSun>
+        <Zone seen={SEEN.outside}>
+          <After n={STAGE.garden}><Garden /></After>
+          <After n={STAGE.city}><City touch={touch} /></After>
+        </Zone>
+      </UnderSun>
       <Fireworks />
-      <Upstairs />
-      <Suspense fallback={null}><Cat /></Suspense>
+      <After n={STAGE.hall}><Zone seen={SEEN.upstairs}><Upstairs /></Zone></After>
+      <After n={STAGE.rest}><Zone seen={SEEN.outside}><Cat /></Zone></After>
       <ChristmasTree />
       <WindowLight position={[(WINDOW.x0 + WINDOW.x1) / 2, 2.2, ROOM.back + 1.4]} />
       <DayClock />
       {/* the near wall, with the door to the hall and the speaking room beyond */}
       <WallWithDoor flat door={DOORS[0]} x0={-ROOM.halfWidth} x1={ROOM.halfWidth} height={H} />
-      <Hall />
-      <Restroom touch={touch} />
-      <Suspense fallback={null}><SpeakingRoom /></Suspense>
+      <After n={STAGE.hall}><Zone seen={SEEN.hall}><Hall /></Zone></After>
+      <After n={STAGE.rest}><Restroom touch={touch} /></After>
+      <After n={STAGE.rest}><Zone seen={SEEN.speaking}><SpeakingRoom /></Zone></After>
 
       <Curtain x={-3.4} z={ROOM.front - 0.08} width={1.6} />
       <Curtain x={3.4} z={ROOM.front - 0.08} width={1.6} />

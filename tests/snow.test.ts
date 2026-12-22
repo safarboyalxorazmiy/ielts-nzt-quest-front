@@ -15,11 +15,11 @@ describe('the snowy garden', () => {
     expect(go({ x: 0, z: ROOM.back + 0.6 }, 0, -0.05).z).toBeGreaterThan(ROOM.back);        // the big window
     expect(go({ x: -10, z: -2 }, 0.05, 0).x).toBeLessThan(EXAM_SHELL.minX);                 // the exam room's side
   });
-  it('goes round to the street in front of the big window, and is fenced in', () => {
+  it('goes round to the street in front of the big window, and can be left over the fence', () => {
     const corner = go({ x: -6.2, z: 5 }, 0, -0.05, 380), front = go(corner, 0.05, 0, 130);
     expect(front.x).toBeGreaterThan(-1); expect(front.z).toBeLessThan(ROOM.back);
-    expect(go({ x: -11, z: -14 }, -0.05, 0).x).toBeGreaterThan(GARDEN.x0);
-    expect(go({ x: -8, z: -18 }, 0, -0.05).z).toBeGreaterThan(GARDEN.z0);
+    expect(go({ x: -11, z: -14 }, -0.05, 0).x).toBeLessThan(GARDEN.x0 - 1);   // over the fence and away
+    expect(go({ x: -8, z: -18 }, 0, -0.05).z).toBeLessThan(GARDEN.z0 - 1);
   });
   it('leaves nothing standing in the way out', () => {
     expect(OBSTACLES.some((o) => EXIT.x > o.minX - 0.6 && EXIT.x < o.maxX + 0.6 && EXIT.z > o.minZ - 1.5 && EXIT.z < o.maxZ + 1.5)).toBe(false);

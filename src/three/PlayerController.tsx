@@ -6,7 +6,7 @@ import { useCertificate } from '../exam/certificate';
 import { useRoom } from '../exam/store';
 import { input } from './input';
 import type { Spot } from '../exam/store';
-import { BASINS, cabAt, CERTIFICATE, COFFEE_BAR, COOLER, DOORS, FIREWORKS, floorAt, LIFTS, nearStation, onTerrace, pickStation, inGarden, REST, ROOM, SHAFT, SNOWMAN, SPEAK_CHAIR, STALLS, UP, VENDING, walk } from './layout';
+import { ASHTRAY, BASINS, cabAt, CERTIFICATE, COFFEE_BAR, COOLER, DOORS, FIREWORKS, floorAt, LIFTS, nearStation, onRoad, onTerrace, outdoors, inStreet, KIOSK, COUNTER_Z, shopAt, SHOP_DOORS, pickStation, inGarden, REST, ROOM, SHAFT, SNOWMAN, SPEAK_CHAIR, STALLS, UP, VENDING, walk } from './layout';
 import { useToilet, VISITOR_STALLS, washing } from './toilet';
 import { walkers } from './Invigilator';
 import { pose } from './pose';
@@ -15,6 +15,8 @@ import { cat } from './catState';
 import { rush, useCoffee } from './coffee';
 import { aimed, buttonAt, callLift, liftFaced, pressButton, rideLift } from './lifts';
 import { light, showing } from './rockets';
+import { takeOut, smoke } from './smoke';
+import { cigarettes, useShop } from './shop';
 import { snackAt, useSnacks } from './snacks';
 import { SNOWMAN_STAGES, useSnow } from './snow';
 import { useWater } from './water';
@@ -27,6 +29,15 @@ const FREE = 1.8;
 /** Holding the free cursor in the outer part of the view turns it steadily, up to this many radians a second. */
 const EDGE = 0.78, EDGE_TURN = 2.2;
 const edge = { x: 0, inside: false };
+
+/** Takes out and lights one of the cigarettes in the visitor's packet, if they have any and are out of doors. */
+function smokeOne(now: number, outside: boolean) {
+  const { say } = useRoom.getState();
+  if (smoke.at !== null || smoke.taking !== null) return;
+  if (!cigarettes(useShop.getState())) say('You have no cigarettes. The kiosk by the road sells them.');
+  else if (!outside) say('No smoking inside. Go out first.');
+  else takeOut(now);
+}
 
 export function PlayerController({ paused, touch }: { paused: boolean; touch: boolean }) {
   const gl = useThree((s) => s.gl);
@@ -151,10 +162,13 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const floor = floorAt(pose.x, pose.z, pose.level), cabin = cabAt(pose.x, pose.z);
     pose.y = cabin >= 0 ? floor : pose.y + (floor - pose.y) * Math.min(1, dt * 14);
     if (cabin >= 0 || (floor > 0.01 && floor < UP - 0.01)) pose.level = floor > UP / 2 ? 1 : 0;
-    const outside = pose.level ? onTerrace(pose.x, pose.z) : inGarden(pose.x, pose.z);
+    const outside = pose.level ? onTerrace(pose.x, pose.z) : outdoors(pose.x, pose.z);
+    const snowy = outside && (pose.level > 0 || inGarden(pose.x, pose.z));
     const spd = Math.hypot(velocity.current.x, velocity.current.z);
     pose.speed = spd / SPEED;   // 0 standing, 1 walking, 1.5 running: drives the head bob
-    if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.56) { step.current = 0; if (outside) sfx.snowStep(); else sfx.footstep(); } } else step.current = 0.3;
+    if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.56) { step.current = 0; if (snowy) sfx.snowStep(); else sfx.footstep(); } } else step.current = 0.3;
+
+    if (input.light) { input.light = false; smokeOne(clock.elapsedTime, outside); }
 
     // What is being looked or pointed at: a few times a second is plenty, and every click.
     since.current += dt;
@@ -175,9 +189,15 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       const dx = o.x - pose.x, dz = o.z - pose.z, d = Math.hypot(dx, dz) || 1, f = dir.current;
       return d < reach && (dx * f.x + dz * f.z) / (d * (Math.hypot(f.x, f.z) || 1)) > dot;
     };
-    if (outside) {
+    const shop = pose.level ? -1 : shopAt(pose.x, pose.z);
+    if (shop >= 0) {
+      if (ahead({ x: SHOP_DOORS[shop].x, z: COUNTER_Z - 0.6 }, 2.1, 0.6)) spot = 'order';
+    } else if (!pose.level && inStreet(pose.x, pose.z)) {
+      if (!onRoad(pose.z) && ahead({ x: KIOSK.maxX - 0.2, z: (KIOSK.minZ + KIOSK.maxZ) / 2 }, 2.3, 0.7) && pose.x > KIOSK.maxX) spot = 'kiosk';
+    } else if (outside) {
       const box = FIREWORKS.findIndex((b, i) => i === pose.level && ahead(b, 1.7, 0.8));
       spot = box >= 0 && !showing() ? 'fireworks' : !pose.level && ahead(cat, 1.7, 0.75) ? 'cat'
+        : !pose.level && smoke.at === null && ahead(ASHTRAY, 1.5, 0.8) ? 'ashtray'
         : !pose.level && ahead(SNOWMAN, 1.9, 0.8) && useSnow.getState().stage < SNOWMAN_STAGES ? 'snowman' : 'snow';
     } else if (cabin >= 0 || LIFTS.some((l) => ahead({ x: SHAFT.minX, z: l.z }, 1.9, 0.8))) {
       spot = 'lift';
@@ -226,6 +246,9 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
         return;
       }
       if (s === 'fireworks') { light(pose.level, clock.elapsedTime); return; }
+      if (s === 'ashtray') { smokeOne(clock.elapsedTime, outside); return; }
+      if (s === 'kiosk') { useShop.getState().ask(); return; }
+      if (s === 'order') { useShop.getState().order(shop); return; }
       if (s === 'cat') { cat.stroked = clock.elapsedTime; sfx.purr(); useRoom.getState().say('Purrr…'); return; }
       if (s === 'snow') { useSnow.getState().throwBall(camera.position.toArray(), dir.current.toArray() as [number, number, number]); return; }
       if (s === 'snowman') { useSnow.getState().build(); return; }

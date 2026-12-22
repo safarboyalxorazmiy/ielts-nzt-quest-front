@@ -4,19 +4,19 @@ import { useLoader } from '@react-three/fiber';
 import { useMemo } from 'react';
 import { Color, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, ShaderMaterial, TextureLoader, Vector3 } from 'three';
 import { ASSETS } from './assets';
-import { FIRS, GROUND } from './layout';
+import { CITY_FIRS, FIRS, GROUND } from './layout';
 
 /** Width to height of the three trees, as photographed. */
 const SHAPES = [0.6747, 0.6211, 0.8353];
 /** Seen from afar over the fence: the edge of a wood. */
-const WOOD = [[-16.5, 7.5, 7.5], [-18.5, 3, 8.4], [-17, -1.5, 6.4], [-19.5, -6, 8.8], [-17.2, -9, 7], [-18.6, -14, 8.2], [-16.8, -19, 6.8], [-13, -26, 7.8]].map(([x, z, h]) => ({ x, z, h }));
+const WOOD = [[-16.5, 7.5, 7.5], [-18.5, 3, 8.4], [-17, -1.5, 6.4], [-19.5, -6, 8.8], [-17.2, -9, 7], [-18.6, -14, 8.2], [-16.8, -19, 6.8]].map(([x, z, h]) => ({ x, z, h }));
 export const firTint = { value: new Color('#ffffff') };
 
 export function Firs() {
   const map = useLoader(TextureLoader, ASSETS.firs);
   const mesh = useMemo(() => {
     map.anisotropy = 4;   // read as raw numbers: the colours are stored already multiplied by how solid the tree is there
-    const all = [...FIRS, ...WOOD], g = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
+    const all = [...FIRS, ...WOOD, ...CITY_FIRS], g = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
     g.setAttribute('tree', new InstancedBufferAttribute(new Float32Array(all.flatMap((_, i) => [i % 3, (i * 2.4) % 6.283])), 2));
     const m = new InstancedMesh(g, new ShaderMaterial({
       uniforms: { map: { value: map }, tint: firTint },

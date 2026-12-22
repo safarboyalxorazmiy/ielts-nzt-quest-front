@@ -9,12 +9,15 @@ const tile = (url: string, colour: boolean): Texture => {
   if (colour) t.colorSpace = SRGBColorSpace;
   return t;
 };
-const surface = (name: 'brick' | 'planks', roughness: number) => new MeshStandardMaterial({ map: tile(ASSETS.surface(name, 'color'), true), normalMap: tile(ASSETS.surface(name, 'normal'), false), roughness });
+const surface = (name: 'brick' | 'planks' | 'asphalt' | 'paving', roughness: number) => new MeshStandardMaterial({ map: tile(ASSETS.surface(name, 'color'), true), normalMap: tile(ASSETS.surface(name, 'normal'), false), roughness });
 
 /** One tile is this many metres of wall. */
 export const BRICK = 1.5;
 export const brick = surface('brick', 0.95);
 export const planks = surface('planks', 0.9);
+
+export const asphalt = surface('asphalt', 0.82);
+export const paving = surface('paving', 0.88);
 
 const relief = { value: tile(ASSETS.surface('snow', 'normal'), false) };
 /** How much the snow glitters: a lot in the sun, little at night. */

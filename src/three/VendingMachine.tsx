@@ -6,6 +6,7 @@ import { BoxGeometry, type BufferGeometry, CylinderGeometry, DoubleSide, type Gr
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M } from './finishes';
 import { SHELVES, VENDING } from './layout';
+import { meals } from './meals';
 import { Box, FLAT, Sheet } from './shapes';
 import { BITES, DROP_SECONDS, EAT_SECONDS, GLASS_X, type Shape, type Snack, SNACKS, useSnacks } from './snacks';
 import { snackWrapper, vendingPanel, vendingSign } from './textures';
@@ -82,7 +83,7 @@ export function VendingMachine() {
   useFrame(() => {
     const m = falling.current, { having } = useSnacks.getState();
     if (!m) return;
-    const t = having ? (performance.now() - having.at) / 1000 / DROP_SECONDS : 2;
+    const t = having && having.snack < SNACKS.length ? (performance.now() - having.at) / 1000 / DROP_SECONDS : 2;
     m.visible = t < 1;
     if (!having || t >= 1) return;
     const top = SHELVES[having.snack >> 1] + 0.09, fall = Math.max(0, (t - 0.5) / 0.28);
@@ -122,17 +123,19 @@ export function VendingMachine() {
 
 /** The snack being eaten: it comes up into view, to the mouth and away for each bite, and gets shorter. Drawn after the camera
  *  is placed and over a cleared depth buffer, like the paper cup (DrinkCup). */
+const inHand = () => [...SNACKS.map((s) => { const material = wrapper(s); [material].flat().forEach((m) => { m.transparent = true; }); return { geometry: shape(s.shape), material }; }), ...meals()];
+
 export function SnackInHand() {
   const camera = useThree((s) => s.camera);
   const holder = useRef<Group>(null), piece = useRef<Mesh>(null);
-  const parts = useMemo(() => SNACKS.map((s) => { const material = wrapper(s); [material].flat().forEach((m) => { m.transparent = true; }); return { geometry: shape(s.shape), material }; }), []);
+  const parts = useMemo(inHand, []);
   useFrame(() => {
     const h = holder.current, m = piece.current, { having } = useSnacks.getState();
     if (!h || !m) return;
     const t = having ? ((performance.now() - having.at) / 1000 - DROP_SECONDS) / EAT_SECONDS : -1;
     h.visible = !!having && t > 0 && t < 1;
     if (!having || !h.visible) return;
-    const drink = SNACKS[having.snack].shape === 'can', up = Math.min(smooth(t / 0.16), smooth((1 - t) / 0.16));
+    const drink = SNACKS[having.snack]?.shape === 'can', up = Math.min(smooth(t / 0.16), smooth((1 - t) / 0.16));
     const bite = Math.max(...BITES.map((b) => 1 - smooth(Math.abs(t - b) / 0.085)));
     const left = drink ? 1 : 1 - 0.27 * BITES.filter((b) => t > b).length;
     h.position.copy(camera.position); h.quaternion.copy(camera.quaternion);

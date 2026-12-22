@@ -1,0 +1,3 @@
+# Every file under /assets is asked for by a name or a ?v= that changes with its contents, so a browser may keep it for good.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

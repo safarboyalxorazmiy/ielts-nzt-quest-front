@@ -10,7 +10,7 @@ import { ASSETS } from './assets';
 import { DoorLeaf, wallPieces } from './Doors';
 import { M, slab, textures } from './finishes';
 import { Invigilator, walkers } from './Invigilator';
-import { BASINS, COUNTER_DEPTH, COUNTERS, DOORS, HALL, LOBBY, LOBBY_BENCH, LOBBY_PLANTER, POWDER_BENCH, REST, RESTROOMS, STALLS, TOWERS, URINALS, type Restroom as RoomDef } from './layout';
+import { BASINS, COUNTER_DEPTH, COUNTERS, DOORS, HALL, LOBBY, LOBBY_BENCH, LOBBY_PLANTER, POWDER_BENCH, REST, RESTROOMS, STALLS, TOWERS, URINALS, type Restroom as RoomDef, outdoors } from './layout';
 import { Box, Corners, FLAT, Sheet, type P3 } from './shapes';
 import { Mirror, Reflection } from './Mirror';
 import { pose } from './pose';
@@ -27,7 +27,7 @@ const near = (x: number, z: number, r: number, visitor = true) => {
   for (const w of walkers) if (Math.hypot(w.x - x, w.z - z) < r) return true;
   return false;
 };
-const inRoom = (i: number) => pose.z > REST.z0 - 0.1 && pose.x > RESTROOMS[i].x0 && pose.x < RESTROOMS[i].x1;
+const inRoom = (i: number) => pose.z > REST.z0 - 0.1 && pose.z < REST.z1 + 0.1 && pose.x > RESTROOMS[i].x0 && pose.x < RESTROOMS[i].x1;
 
 const Rod = ({ at, r, len, mat, turn }: { at: P3; r: number; len: number; mat: Material; turn?: P3 }) =>
   <mesh position={at} rotation={turn} material={mat}><cylinderGeometry args={[r, r, len, 14]} /></mesh>;
@@ -432,7 +432,7 @@ export function Restroom({ touch }: { touch: boolean }) {
     return () => setEcho(0);
   }, [gl, scene, camera]);
   useFrame(() => {
-    const now = performance.now(), inside = pose.z > HALL.z1;
+    const now = performance.now(), inside = pose.z > HALL.z1 && !outdoors(pose.x, pose.z);
     if (inside || near(ENTRY.x, ENTRY.z + 0.15, 1.3)) seen.current = Math.max(seen.current, now + 1600);   // until the door has swung shut
     rest.shown = now < seen.current;
     if (lobby.current) lobby.current.visible = rest.shown;

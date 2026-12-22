@@ -1,0 +1,6 @@
+Cars by Quaternius, released under CC0 1.0 Universal (public domain dedication).
+https://creativecommons.org/publicdomain/zero/1.0/ — no attribution required; credited here anyway.
+
+Used in public/assets/exam-center:
+  props/car-sedan.glb   "Sports Car"   https://poly.pizza/m/1mkmFkAz5v
+  props/car-hatch.glb   "Car"          https://poly.pizza/m/unqqkULtRU

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const KEY = 'nzt.quest.intro';
 /** About how many files the room asks for. Early on the loader only knows of a few, which would read as nearly done. */
-const FILES = 30;
+const FILES = 4;
 /** What is on its way, by the folder it comes from. */
 const STAGES: [string, string][] = [
   ['furniture/', 'Setting out the desks'], ['computers/', 'Switching on the computers'], ['headphones/', 'Testing the headphones'],
@@ -16,9 +16,9 @@ const STAGES: [string, string][] = [
 /** The number on the board only ever goes up, also when the sign is drawn anew once the visitor's session is known. */
 let reached = 0;
 
-/** The room is complete when it says it is ready and no file has been on its way for this long (one file often asks for the
- *  next); on a very slow line the visitor is let in after a while, and the last people and props appear as they come. */
-const QUIET = 0.4, PATIENCE = 40;
+/** The visitor is let in this long after the exam room says it is ready. The people, the hall and the street outside go on arriving
+ *  behind the sign and after it (three/stage.tsx). */
+const QUIET = 0.12;
 
 /** Counts to 100 with the room's files; `done` is when the room itself has started drawing. `full` once 100 has been shown. */
 function useCount(done: boolean) {
@@ -28,20 +28,19 @@ function useCount(done: boolean) {
   const finished = useRef(done);
   finished.current = done;
   useEffect(() => {
-    let frame = 0, last = performance.now(), hold = 0, quiet = 0, waited = 0;
+    let frame = 0, last = performance.now(), hold = 0, quiet = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
-      const { loaded, total, item, active } = useProgress.getState();
-      quiet = finished.current && !active ? quiet + dt : 0;
-      if (finished.current) waited += dt;
-      const complete = quiet > QUIET || waited > PATIENCE;
+      const { loaded, total, item } = useProgress.getState();
+      quiet = finished.current ? quiet + dt : 0;
+      const complete = quiet > QUIET;
       const goal = complete ? 100 : total ? Math.min(97, 8 + (90 * loaded) / Math.max(FILES, total)) : 8;
       // Quick to catch up; while a big file is on its way it still creeps on a little, so it never looks stuck.
-      if (reached < goal) reached = Math.min(goal, reached + Math.max(14, (goal - reached) * 5) * dt * (complete ? 3 : 1));
+      if (reached < goal) reached = Math.min(goal, reached + Math.max(14, (goal - reached) * 5) * dt * (complete ? 6 : 1));
       else if (!complete && reached < Math.min(97, goal + 6)) reached += 0.7 * dt;
       setPercent(Math.floor(reached));
       setStage(reached >= 99 ? 'Ready' : STAGES.find(([folder]) => item.includes(folder))?.[1] ?? 'Opening the building');
-      if (reached >= 100 && (hold += dt) > 0.25) { setFull(true); return; }
+      if (reached >= 100 && (hold += dt) > 0.08) { setFull(true); return; }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

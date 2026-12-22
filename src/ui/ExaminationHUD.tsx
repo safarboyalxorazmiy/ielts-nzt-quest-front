@@ -4,10 +4,12 @@ import { signInWithNzt, useSession } from '../auth/session';
 import { useCertificate } from '../exam/certificate';
 import { useRoom } from '../exam/store';
 import { label, STATUS } from '../three/textures';
-import { cabAt } from '../three/layout';
+import { cabAt, shopAt, SHOPS } from '../three/layout';
 import { liftFaced, liftWords } from '../three/lifts';
+import { input } from '../three/input';
 import { pose } from '../three/pose';
 import { NEXT_PIECE, useSnow } from '../three/snow';
+import { cigarettes as countOf, MENU, som, useShop } from '../three/shop';
 import { SNACKS, useSnacks } from '../three/snacks';
 import { EnergyBar } from './EnergyBar';
 import { WaterBar } from './WaterBar';
@@ -19,7 +21,7 @@ const SPOT = {
   cooler: ['Water cooler', 'Have a drink'], stall: ['Toilet', 'Go in and sit down'], basin: ['Washbasin', 'Wash your hands'],
   certificate: ['Your certificate', 'Look at it'], snacks: ['Snack machine', 'Have something'], coffee: ['Coffee machine', 'Make a coffee'],
   snow: ['Snow', 'Throw a snowball'], snowman: ['Snowman', ''],
-  cat: ['Cat', 'Stroke it'], fireworks: ['Fireworks', 'Light the fuse'], lift: ['Lift', ''],
+  cat: ['Cat', 'Stroke it'], fireworks: ['Fireworks', 'Light the fuse'], ashtray: ['Ashtray', 'Light a cigarette'], kiosk: ['Kiosk', 'Buy cigarettes'], order: ['', ''], lift: ['Lift', ''],
 } as const;
 
 interface Props { touch: boolean; three: boolean; canThree: boolean; onSeats(): void; onHelp(): void; onView(): void }
@@ -35,6 +37,9 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
   const snack = useSnacks((s) => s.aim);
   const { thrown, stage } = useSnow();
   const mock = useCertificate((s) => s.mock);
+
+  const cigarettes = useShop(countOf);
+  const shop = spot === 'order' ? SHOPS[shopAt(pose.x, pose.z)] : undefined;
 
   const free = room?.seats.filter((s) => s.state === 'available').length;
   const at = hovered && room ? room.seats[hovered - 1] : null;
@@ -73,11 +78,11 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       )}
       {phase === 'walking' && !at && spot && !(spot === 'snow' && thrown >= 3) && (   /* once they know how, the view is left clear */
         <p className={spot === 'lift' ? 'hint low' : 'hint'}>
-          <b>{SPOT[spot][0]}</b> {spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : SPOT[spot][1]}
+          <b>{spot === 'order' ? shop?.name : SPOT[spot][0]}</b> {spot === 'order' ? shop && `Buy ${MENU[SHOPS.indexOf(shop)].what}, ${som(MENU[SHOPS.indexOf(shop)].price)}` : spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : SPOT[spot][1]}
           {!touch && spot !== 'lift' && <span> · click or press E</span>}
         </p>
       )}
-      {phase !== 'inExam' && <><WaterBar /><EnergyBar /></>}
+      {phase !== 'inExam' && <><WaterBar /><EnergyBar />{cigarettes > 0 && phase === 'walking' && <button className="packet" onClick={() => { input.light = true; }} aria-label={`Light a cigarette: ${cigarettes} left`}><i aria-hidden /> {cigarettes} {!touch && <kbd>C</kbd>}</button>}</>}
       <ToiletOverlay touch={touch} />
       {notice && <p className="toast" role="status">{notice}</p>}
       {error && <p className="toast error" role="alert">{error}</p>}

@@ -2,6 +2,7 @@
  *  room is never silent if a file is slow to load. One AudioContext, shared buffers, mute + volume
  *  persisted to localStorage, autoplay rules respected (the context unlocks on the first click or key).
  */
+import { at } from './assets';
 const KEY = 'nzt.quest.audio';
 type Setting = { muted: boolean; volume: number };
 const defaults: Setting = { muted: false, volume: 0.6 };
@@ -62,7 +63,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', unlock, { once: true });
 }
 
-const AT = (import.meta.env.BASE_URL + 'assets/exam-center/audio/');
 
 async function fetchBuffer(name: string): Promise<AudioBuffer | null> {
   const c = ac(); if (!c) return null;
@@ -72,7 +72,7 @@ async function fetchBuffer(name: string): Promise<AudioBuffer | null> {
   if (!pending) {
     pending = (async () => {
       try {
-        const r = await fetch(AT + name);
+        const r = await fetch(at(`audio/${name}`));
         if (!r.ok) return null;
         const data = await r.arrayBuffer();
         const buf = await c.decodeAudioData(data);
@@ -212,6 +212,15 @@ export const sfx = {
   /** A snowball leaving the hand, and one bursting. */
   toss(): void { noise(0.2, 'bandpass', 700, 0.8, 0.07, 1800, 0.08); },
   splat(): void { noise(0.16, 'lowpass', 1700, 0.7, 0.26, 350, 0.006); },
+  /** A lighter's wheel and flame; smoke breathed out; a cough. */
+  lighter(): void { noise(0.05, 'highpass', 3600, 1, 0.16, 5200, 0.004); setTimeout(() => noise(0.7, 'bandpass', 900, 0.6, 0.05, 500, 0.08), 90); },
+  /** A cardboard lid flipped open, a cigarette drawn out, and the lid shut again. */
+  packet(): void { ([[600, 0.05, 1500, 0.2], [980, 0.3, 3200, 0.05], [1980, 0.045, 1200, 0.22]] as const).forEach(([ms, long, f, loud]) => setTimeout(() => noise(long, 'bandpass', f, 0.9, loud, f * 0.7, 0.006), ms)); },
+  exhale(): void { noise(1.3, 'bandpass', 900, 0.6, 0.07, 480, 0.3); },
+  cough(): void { [0, 330, 760].forEach((ms, i) => setTimeout(() => { noise(0.2, 'bandpass', 620 - i * 60, 1.4, 0.4, 260, 0.012); noise(0.1, 'highpass', 1800, 0.7, 0.07, 1200, 0.006); }, ms)); },
+  /** A shop's till; a car that has waited long enough. */
+  till(): void { noise(0.05, 'highpass', 4200, 1, 0.12, 5200, 0.004); play('kz-beep0.mp3', { gain: 0.25, rate: 1.7 }); },
+  horn(): void { [430, 540].forEach((f) => { noise(0.38, 'bandpass', f, 26, 0.9, f, 0.02); }); },
   /** A lift arriving. */
   ding(): void { play('kz-beep0.mp3', { gain: 0.45, rate: 1.25 }); },
   /** A fuse hissing; a rocket going up; and its burst: a thump, then the sparks crackling. `loud` 0 to 1. */

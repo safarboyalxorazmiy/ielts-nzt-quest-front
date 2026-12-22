@@ -10,19 +10,22 @@ const OUT = join(ROOT, 'manifest.json');
 
 const ROCKETBOX = 'https://github.com/microsoft/Microsoft-Rocketbox';
 const AVATARS = ['Female_Adult_01', 'Female_Adult_02', 'Female_Adult_08', 'Female_Adult_12', 'Male_Adult_01', 'Male_Adult_08', 'Male_Adult_12', 'Male_Adult_16', 'Male_Adult_10'];
+const WALKERS = ['Female_Adult_04', 'Female_Adult_07', 'Female_Adult_15', 'Female_Adult_06', 'Male_Adult_03', 'Male_Adult_07', 'Male_Adult_17', 'Male_Adult_05'];
 const ORIGINAL = { source: 'Original model for NZT48, built in Blender by scripts/build_furniture.py', license: 'Original work, same terms as this repository', author: 'NZT48' };
 const rocketbox = (what) => ({ source: `${ROCKETBOX}: ${what}`, license: 'MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt', author: 'Microsoft Rocketbox library' });
 
 function describe(path) {
   let m;
   if ((m = path.match(/^characters\/avatar-(\d)\.glb$/))) return { ...rocketbox(`Avatars/Adults/${AVATARS[+m[1]]}, converted by scripts/build_avatars.py`), note: 'Stylised stock avatar, not a likeness of any real person' };
+  if ((m = path.match(/^characters\/walker-(\d)\.glb$/))) return { ...rocketbox(`Avatars/Adults/${WALKERS[+m[1]]}, converted by scripts/build_avatars.py (STREET=1)`), note: 'Stylised stock avatar, not a likeness of any real person' };
+  if ((m = path.match(/^props\/car-(sedan|hatch)\.glb$/))) return { source: `https://poly.pizza/m/${{ sedan: '1mkmFkAz5v', hatch: 'unqqkULtRU' }[m[1]]}`, license: 'CC0 1.0 (public domain), see LICENSES/Quaternius-CC0.txt', author: 'Quaternius' };
   if ((m = path.match(/^animations\/sit-([mf])\.glb$/))) return { ...rocketbox(`Animations, ${m[1]}_sit_table_breathe_01, _idle_neutral_01, _idle_look_around, converted by scripts/build_avatars.py`), note: 'Seated motion capture, skeleton only' };
   if (path === 'characters/cat.glb') return { source: 'https://poly.pizza/m/DJ9rpAhrh3', license: 'CC BY 3.0, see LICENSES/Cat-CC-BY.txt', author: 'J-Toastie', note: 'Smoothed and reshaped by scripts/build_cat.py; its fur is drawn in code' };
   if (/^audio\/kz-/.test(path)) return { source: 'Korzinka 3D open-source demo, https://korzinka.visage.my', license: 'Open-source demo by the same team, reused with permission', author: 'Korzinka 3D demo' };
-  const ph = { 'props/armchair.glb': 'modern_arm_chair_01', 'props/plant.glb': 'potted_plant_02', 'props/wall-clock.glb': 'wall_clock', 'props/covered-car.glb': 'covered_car', 'props/street-lamp.glb': 'street_lamp_01', 'environment/winter-town.jpg': 'blaubeuren_church_square' }[path];
-  if (ph) return { source: `https://polyhaven.com/a/${ph}`, license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: path.endsWith('.jpg') ? 'Tone-mapped panorama, resized to 4096 x 2048' : 'glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)' };
-  const scan = path.match(/^environment\/(brick|planks|snow)-(color|normal)\.webp$/);
-  if (scan) return { source: `https://polyhaven.com/a/${{ brick: 'factory_brick', planks: 'weathered_brown_planks', snow: 'snow_02' }[scan[1]]}`, license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: '1k, converted to WebP' };
+  const ph = { 'props/armchair.glb': 'modern_arm_chair_01', 'props/plant.glb': 'potted_plant_02', 'props/wall-clock.glb': 'wall_clock', 'props/covered-car.glb': 'covered_car', 'props/street-lamp.glb': 'street_lamp_01' }[path];
+  if (ph) return { source: `https://polyhaven.com/a/${ph}`, license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: 'glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)' };
+  const scan = path.match(/^environment\/(brick|planks|snow|asphalt|paving)-(color|normal)\.webp$/);
+  if (scan) return { source: `https://polyhaven.com/a/${{ brick: 'factory_brick', planks: 'weathered_brown_planks', snow: 'snow_02', asphalt: 'clean_asphalt', paving: 'concrete_pavement' }[scan[1]]}`, license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: '1k, converted to WebP' };
   if (path === 'environment/firs.webp') return { source: 'https://polyhaven.com/a/fir_sapling_medium', license: 'CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt', author: 'Poly Haven', note: 'Three trees, snowed on and rendered from eight sides by scripts/build_firs.py' };
   if (/^audio\//.test(path)) return path === 'audio/KENNEY_CC0_LICENSE.txt'
     ? { source: 'https://kenney.nl/assets/interface-sounds', license: 'CC0 1.0 (public domain, see this file)', author: 'Kenney' }
@@ -50,13 +53,16 @@ const manifest = {
 };
 manifest.totalBytes = manifest.files.reduce((sum, f) => sum + f.bytes, 0);
 const text = JSON.stringify(manifest, null, 2) + '\n';
+/** The start of each file's checksum, asked for along with it (?v=), so that browsers can keep files for good and still get new ones. */
+const VERSIONS = new URL('../src/three/assetVersions.json', import.meta.url).pathname;
+const versions = JSON.stringify(Object.fromEntries(manifest.files.map((f) => [f.path, f.sha256.slice(0, 8)])), null, 1) + '\n';
 
 if (process.argv.includes('--check')) {
   let now = '';
-  try { now = readFileSync(OUT, 'utf8'); } catch { /* missing */ }
+  try { now = readFileSync(OUT, 'utf8'); if (readFileSync(VERSIONS, 'utf8') !== versions) now = ''; } catch { /* missing */ }
   if (now !== text) { console.error('manifest.json is out of date: run `npm run assets:manifest`'); process.exit(1); }
   console.log('manifest.json is up to date');
 } else {
-  writeFileSync(OUT, text);
+  writeFileSync(VERSIONS, versions); writeFileSync(OUT, text);
   console.log(`wrote ${manifest.files.length} files, ${(manifest.totalBytes / 1048576).toFixed(1)} MB`);
 }

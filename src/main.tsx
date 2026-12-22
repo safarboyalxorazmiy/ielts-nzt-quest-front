@@ -6,6 +6,9 @@ import { useRoom } from './exam/store';
 import { IntroScreen } from './ui/IntroScreen';
 import './styles.css';
 
+// The room's own code is fetched at once, while the visitor's session is still being looked up.
+if (!signInWindow) void import('./three/ExamRoom');
+
 function App() {
   // The small sign-in window has done its job: it closes by itself, and never loads the room.
   if (signInWindow) return <main className="gate"><p className="quiet">Signed in. You can close this window.</p></main>;

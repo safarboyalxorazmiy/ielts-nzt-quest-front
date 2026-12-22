@@ -1,4 +1,7 @@
-const at = (p: string) => `${import.meta.env.BASE_URL}assets/exam-center/${p}`;
+import versions from './assetVersions.json';
+
+/** A file's address. `?v=` changes with its contents, so browsers may keep it for good (public/_headers). */
+export const at = (p: string) => `${import.meta.env.BASE_URL}assets/exam-center/${p}?v=${(versions as Record<string, string>)[p] ?? 0}`;
 
 /** Characters 0 to 7 are everyone else: candidates, invigilators, examiners, people in the restroom. */
 export const OTHERS = 8;
@@ -15,14 +18,16 @@ export const ASSETS = {
   wallClock: at('props/wall-clock.glb'),
   coveredCar: at('props/covered-car.glb'),
   streetLamp: at('props/street-lamp.glb'),
-  /** A snowy town square at night: Poly Haven's "Blaubeuren Church Square" (CC0), tone-mapped, seen through the window. */
-  winterTown: at('environment/winter-town.jpg'),
+  /** The cars that drive by: Quaternius (CC0). */
+  car: (kind: 0 | 1) => at(`props/car-${kind ? 'hatch' : 'sedan'}.glb`),
   /** Photographed brick, boards and snow, and the fir trees: Poly Haven (CC0). */
-  surface: (name: 'brick' | 'planks' | 'snow', what: 'color' | 'normal') => at(`environment/${name}-${what}.webp`),
+  surface: (name: 'brick' | 'planks' | 'snow' | 'asphalt' | 'paving', what: 'color' | 'normal') => at(`environment/${name}-${what}.webp`),
   firs: at('environment/firs.webp'),
   /** "Cat" by J-Toastie (CC BY 3.0, see LICENSES/Cat-CC-BY.txt). */
   cat: at('characters/cat.glb'),
   avatar: (i: number) => at(`characters/avatar-${i}.glb`),
+  /** People out on the street, dressed for winter: 0–3 women, 4–7 men. */
+  walker: (i: number) => at(`characters/walker-${i}.glb`),
   /** Avatars 0–3 are women, 4–7 men; each sex has its own seated motion capture. */
   sitting: (i: number) => at(`animations/sit-${i < 4 ? 'f' : 'm'}.glb`),
 };

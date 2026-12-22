@@ -18,13 +18,19 @@ Study the reference site (https://korzinka.visage.my/) and the two supplied phot
 | The garden's cat (`characters/cat.glb`) | "Cat" by J-Toastie, https://poly.pizza/m/DJ9rpAhrh3, smoothed, recoloured and animated in code | CC BY 3.0 (credited in the controls guide), see `LICENSES/Cat-CC-BY.txt` |
 | Garden brick, boards, snow and fir trees (`environment/{brick,planks,snow}-*.webp`, `environment/firs.webp`) | **Poly Haven**, https://polyhaven.com (factory_brick, weathered_brown_planks, snow_02, fir_sapling_medium), the firs rendered from eight sides by `scripts/build_firs.py` | CC0 1.0, see `LICENSES/PolyHaven-CC0.txt` |
 | Hall armchairs, potted plants, wall clocks, covered cars and street lamps outside (`props/*.glb`) | **Poly Haven**, https://polyhaven.com (modern_arm_chair_01, potted_plant_02, wall_clock, covered_car, street_lamp_01), glTF 1k, textures to WebP with @gltf-transform/cli | CC0 1.0, see `LICENSES/PolyHaven-CC0.txt` |
-| The winter town seen through the big window (`environment/winter-town.jpg`) | **Poly Haven** HDRI "Blaubeuren Church Square", tone-mapped JPG resized to 4096 × 2048, on an inside-out sphere | CC0 1.0 |
+| The street over the fence, after Tashkent City: road, crossing, shops, kiosk, towers, sky | **Original**, built in code (`src/three/City.tsx`, `Shops.tsx`, `Towers.tsx`, `Winter.tsx`); the shop signs are drawn in code (`shopSigns.ts`). Starbucks, McDonald's and KFC are their owners' trademarks and are used here without permission | Original work for NZT48, except the brand names |
+| Bare street trees, snow banks, air conditioners, number plates, knitted wool, slush and wet reflections, breath | **Original**, built in code (`src/three/StreetTrees.tsx`, `City.tsx`, `Traffic.tsx`, `Citizens.tsx`, `roadLook.ts`, `Vapour.tsx`) | Original work for NZT48 |
+| Road and paving (`environment/{asphalt,paving}-*.webp`) | **Poly Haven** (clean_asphalt, concrete_pavement) | CC0 1.0 |
+| Cars driving by (`props/car-sedan.glb`, `car-hatch.glb`) | Quaternius, https://poly.pizza/m/1mkmFkAz5v and https://poly.pizza/m/unqqkULtRU | CC0 1.0, see `LICENSES/Quaternius-CC0.txt` |
+| People outside (`characters/walker-0…7.glb`) | **Microsoft Rocketbox** (`Female_Adult_04/07/15/06`, `Male_Adult_03/07/17/05`), hats and scarves added in code | MIT, see `LICENSES/Microsoft-Rocketbox.txt` |
 | Floor tiles, wall number plates, monitor screens, sign | Painted on canvas at runtime (`src/three/textures.ts`) | Original |
 | Reflections | three.js built-in `RoomEnvironment` | MIT (three.js) |
 
 The Rocketbox people are stock avatars; they are not modelled on anyone in the reference photographs, and nobody's name appears next to a seat.
 
 `public/assets/exam-center/manifest.json` lists every shipped file (path, size, SHA-256, source, licence). `npm run assets:manifest` regenerates it, and CI fails if it is stale. Total about 7.2 MB, most of it the eight avatars (about 0.55–0.75 MB each) and two animation files.
+
+**The street people's clothes, and what loads when.** The people are Rocketbox figures; their winter coats, gloves and skirts are cut in code from each figure's own surface (`src/three/coats.ts`), and their hats, scarves, bags, phones and cups are drawn in code. The cigarette packets (`src/three/packs.ts`) are drawn by hand after real American brands and carry a health warning; the names and designs belong to their owners, like those of the snacks and the shops. The buses, bus stop, benches and pigeons are drawn in code too. `scripts/optimize.mjs` packs the models (run it once, on the models as built). Only the exam room is loaded before the visitor goes in; the rest follows in stages (`src/three/stages.ts`). Every file's address carries a checksum (`src/three/assetVersions.json`, written by `scripts/manifest.mjs`), so browsers keep it for good: run `npm run assets:manifest` after changing any asset.
 
 ## What is not there, and why
 

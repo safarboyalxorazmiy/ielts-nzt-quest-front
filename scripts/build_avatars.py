@@ -10,6 +10,10 @@ SRC, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(f"{OUT}/characters", exist_ok=True); os.makedirs(f"{OUT}/animations", exist_ok=True)
 AVATARS = ["Female_Adult_01","Female_Adult_02","Female_Adult_08","Female_Adult_12","Male_Adult_01","Male_Adult_08","Male_Adult_12","Male_Adult_16",
            "Male_Adult_10"]   # 8: the player's own character
+# The people out on the street, dressed for winter: seen from further off, so with smaller textures. STREET=1 builds only these.
+WALKERS = ["Female_Adult_04","Female_Adult_07","Female_Adult_15","Female_Adult_06","Male_Adult_03","Male_Adult_07","Male_Adult_17","Male_Adult_05"]
+STREET = bool(os.environ.get("STREET")); KIND = "walker" if STREET else "avatar"; SIZE = 512 if STREET else 1024
+if STREET: AVATARS = WALKERS
 ONLY = os.environ.get("ONLY")   # ONLY=8: build that one avatar and no animation
 
 def tex(folder, suffix, size, alpha=False):
@@ -43,8 +47,8 @@ for i, name in enumerate(AVATARS if not os.environ.get('ANIM_ONLY') else []):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = f"{SRC}/{name}"
     bpy.ops.import_scene.fbx(filepath=f"{folder}/{name}.fbx", use_anim=False)
-    body_c, body_n = tex(folder,"body_color",1024), tex(folder,"body_normal",512)
-    head_c, head_n = tex(folder,"head_color",1024), tex(folder,"head_normal",512)
+    body_c, body_n = tex(folder,"body_color",SIZE), tex(folder,"body_normal",SIZE//2 if STREET else 512)
+    head_c, head_n = tex(folder,"head_color",SIZE), tex(folder,"head_normal",SIZE//2 if STREET else 512)
     hair = tex(folder,"opacity_color",512,True)
     for m in bpy.data.materials:
         low = m.name.lower()
@@ -53,10 +57,10 @@ for i, name in enumerate(AVATARS if not os.environ.get('ANIM_ONLY') else []):
         elif "body" in low: material(m, body_c, body_n, False, 0.8)
     for o in list(bpy.data.objects):
         if o.type == "EMPTY": bpy.data.objects.remove(o)
-    export(f"{OUT}/characters/avatar-{i}.glb", False)
-    print("DONE", name, os.path.getsize(f"{OUT}/characters/avatar-{i}.glb")//1024, "KB")
+    export(f"{OUT}/characters/{KIND}-{i}.glb", False)
+    print("DONE", name, os.path.getsize(f"{OUT}/characters/{KIND}-{i}.glb")//1024, "KB")
 
-for g in "" if ONLY else "mf":
+for g in "" if ONLY or STREET else "mf":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 30
     arm = None; clips = []

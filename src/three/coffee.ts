@@ -28,12 +28,19 @@ function beat() {
   on();
 }
 
-interface Coffee { at: number | null; make(): boolean }   // at: performance.now() when the current cup was asked for
+interface Coffee { at: number | null; bought: boolean; make(): boolean; serve(): void }   // at: performance.now() when the current cup was asked for
 export const useCoffee = create<Coffee>((set, get) => ({
-  at: null,
+  at: null, bought: false,
+  /** A cup made by somebody else, handed over ready to drink. */
+  serve() {
+    const wait = 500;
+    set({ at: performance.now() + wait - BREW_SECONDS * 1000, bought: true });
+    setTimeout(() => sfx.sip(), wait + 700);
+    setTimeout(() => { set({ at: null }); useSnacks.getState().feed(COFFEE); warn(drank()); }, wait + SIP_SECONDS * 1000);
+  },
   make() {
     if (get().at !== null || useSnacks.getState().having || useWater.getState().sipping !== null) return false;   // one thing at a time
-    set({ at: performance.now() });
+    set({ at: performance.now(), bought: false });
     sfx.grind();
     setTimeout(() => sfx.pour(), 1100);
     setTimeout(() => sfx.pour(), 1800);

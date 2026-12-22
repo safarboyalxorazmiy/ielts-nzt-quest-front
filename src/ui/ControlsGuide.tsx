@@ -1,7 +1,7 @@
 export function ControlsGuide({ touch, onClose }: { touch: boolean; onClose(): void }) {
   const rows: [string, string][] = touch
     ? [['Left stick', 'Walk'], ['Drag', 'Look around'], ['Tap a station', 'Take it'], ['Action button', 'Sit at the nearest station, or stand up'], ['Seats', 'Pick a station from the plan']]
-    : [['W A S D or arrows', 'Walk (Shift to hurry)'], ['Mouse', 'Look around. Click the room to capture the mouse'], ['Click a station', 'Take it'], ['E', 'Sit at the station you face, or stand up'], ['Esc', 'Release the mouse']];
+    : [['W A S D or arrows', 'Walk (Shift to hurry)'], ['Mouse', 'Look around. Click the room to capture the mouse'], ['Click a station', 'Take it'], ['E', 'Sit at the station you face, or stand up'], ['C', 'Outside: light a cigarette, if you bought any'], ['Esc', 'Release the mouse']];
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-label="How to move">
       <section className="card">

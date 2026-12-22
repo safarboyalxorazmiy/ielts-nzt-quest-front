@@ -7,4 +7,5 @@ Used in public/assets/exam-center:
   props/wall-clock.glb      wall_clock               https://polyhaven.com/a/wall_clock
   props/covered-car.glb     covered_car              https://polyhaven.com/a/covered_car
   props/street-lamp.glb     street_lamp_01           https://polyhaven.com/a/street_lamp_01
-  environment/winter-town.jpg  blaubeuren_church_square (HDRI, tone-mapped JPG)  https://polyhaven.com/a/blaubeuren_church_square
+  environment/asphalt-*.webp clean_asphalt          https://polyhaven.com/a/clean_asphalt
+  environment/paving-*.webp  concrete_pavement      https://polyhaven.com/a/concrete_pavement

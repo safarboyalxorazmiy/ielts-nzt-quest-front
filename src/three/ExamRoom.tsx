@@ -6,6 +6,7 @@ import { PCFShadowMap } from 'three';
 import type { Seat } from '../api/types';
 import { useRoom } from '../exam/store';
 import { CameraController } from './CameraController';
+import { Cigarette } from './Cigarette';
 import { DrinkCup } from './DrinkCup';
 import { ExaminationStations } from './ExaminationStations';
 import { SnackInHand } from './VendingMachine';
@@ -18,6 +19,7 @@ import { STATIONS } from './layout';
 import { PlayerController } from './PlayerController';
 import { RoomEnvironment } from './RoomEnvironment';
 import { GL_TIERS } from './glTiers';
+import { After, SEEN, STAGE, Stages, Zone } from './stage';
 
 const EMPTY: Seat[] = STATIONS.map((s) => ({ seat: s.seat, state: 'available' }));
 
@@ -40,10 +42,11 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       frameloop={phase === 'inExam' ? 'demand' : 'always'}
       dpr={dpr}
       shadows={touch ? false : { type: PCFShadowMap }}
-      camera={{ fov: 65, near: 0.05, far: 140, position: [0, 1.65, 5.8] }}
+      camera={{ fov: 65, near: 0.05, far: 900, position: [0, 1.65, 5.8] }}
       gl={GL_TIERS[Math.max(0, tier)]}
       onCreated={({ gl }) => {
         gl.shadowMap.autoUpdate = false;
+        if (import.meta.env.DEV) Object.assign(window, { __gl: gl });   // lets a test script count what is drawn
         gl.domElement.addEventListener('webglcontextlost', onLost);
       }}
       style={{ touchAction: 'none' }}
@@ -54,25 +57,27 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       <PlayerController paused={paused} touch={touch} />
       <DrinkCup />
       <SnackInHand />
+      <After n={STAGE.details}><Cigarette /></After>
       <RoomEnvironment touch={touch} />
       <Suspense fallback={null}>
-        <ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} />
+        <Zone seen={SEEN.exam}><ExaminationStations seats={seats} hot={phase === 'walking' ? hovered : null} wearing={wearing} /></Zone>
         <Ready done={onReady} />
+        <Stages />
       </Suspense>
-      <Suspense fallback={null}>
+      <After n={STAGE.people}><Zone seen={SEEN.exam}>
         <Invigilator avatar={6} route={[
           { x: 0.7, z: 4.4 }, { x: 0.7, z: 1.2, look: Math.PI / 2, wait: 3.5 }, { x: 0.7, z: -2.4, look: -Math.PI / 2, wait: 4 },
           { x: 0.7, z: -7.5, look: Math.PI / 2, wait: 3 }, { x: -0.7, z: -7.5 }, { x: -0.7, z: -3.4, look: -Math.PI / 2, wait: 3.5 },
           { x: -0.7, z: 0.2, look: Math.PI / 2, wait: 3 }, { x: -0.7, z: 4.4 },
         ]} />
-      </Suspense>
-      <Suspense fallback={null}>
+      </Zone></After>
+      <After n={STAGE.people}><Zone seen={SEEN.exam}>
         <Invigilator avatar={1} start={4} route={[
           { x: -0.7, z: 4.4 }, { x: -0.7, z: 0.2, look: Math.PI / 2, wait: 3 }, { x: -0.7, z: -3.4, look: -Math.PI / 2, wait: 3.5 },
           { x: -0.7, z: -7.5 }, { x: 0.7, z: -7.5, look: Math.PI / 2, wait: 3 }, { x: 0.7, z: -2.4, look: -Math.PI / 2, wait: 4 },
           { x: 0.7, z: 1.2, look: Math.PI / 2, wait: 3.5 }, { x: 0.7, z: 4.4 },
         ]} />
-      </Suspense>
+      </Zone></After>
       {activeSeat && (
         <MonitorPanel station={activeSeat} wide>
           <InMonitorExamPicker />
@@ -80,9 +85,9 @@ export default function ExamRoom({ tier, paused, touch, onReady, onLost }: { tie
       )}
       {/* Each sitter loads on their own, after the room. */}
       {seats.map((s, i) => s.state === 'occupied' && (
-        <Suspense key={`${s.seat}:${s.avatar}`} fallback={null}>
-          <HumanAvatar station={STATIONS[i]} avatar={(s.avatar ?? s.seat) % OTHERS} />
-        </Suspense>
+        <After key={`${s.seat}:${s.avatar}`} n={STAGE.people}>
+          <Zone seen={SEEN.exam}><HumanAvatar station={STATIONS[i]} avatar={(s.avatar ?? s.seat) % OTHERS} /></Zone>
+        </After>
       ))}
     </Canvas>
   );

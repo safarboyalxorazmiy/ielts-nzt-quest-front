@@ -39,7 +39,7 @@ export function DrinkCup() {
     c.position.set(...pos);
     c.rotation.set(...rot);
     if (water.current) { water.current.visible = t < 0.62; (water.current.material as MeshStandardMaterial).color.set(brew !== null ? '#5a331c' : '#8fc8ef'); }
-    if (band.current) (band.current.material as MeshStandardMaterial).color.set(brew !== null ? '#6b4226' : '#c4141d');
+    if (band.current) (band.current.material as MeshStandardMaterial).color.set(brew === null ? '#c4141d' : useCoffee.getState().bought ? '#0a6b45' : '#6b4226');
   }, 0);
   // Drawn after everything else and over a cleared depth buffer, so a wall the visitor stands close to never cuts through it.
   useLayoutEffect(() => { holder.current?.traverse((o) => { if ((o as Mesh).isMesh) { const m = o as Mesh; m.renderOrder = m.userData.clear ? 1000 : 1001; (m.material as Material).transparent = true; } }); }, []);

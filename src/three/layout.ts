@@ -134,8 +134,38 @@ export const TERRACE_DOOR = { x: ENTRANCE.x0, z: 5.68, width: 1.1, height: 2.25 
 export const SOFAS = [{ x: 7, z: -0.1, turn: Math.PI / 2 }, { x: 8.8, z: -0.1, turn: -Math.PI / 2 }];
 /** Boxes of fireworks to light: one in the garden, one on the roof. */
 export const FIREWORKS = [{ x: -11.4, z: -7, y: GROUND }, { x: 3.4, z: EXAM_SHELL.minZ + 4, y: UP }];
+/** By the front door, out on the street. */
+export const ASHTRAY = { x: 9.9, z: ENTRY_SHELL.minZ - 0.5 };
 export const CAT_HOUSE = { x: -7.6, z: 5.75, turn: Math.PI - 0.25 };
 export const CAFE_SHELL = { minX: CAFE.x0 - 0.16, maxX: CAFE.x1, minZ: EXIT.z - 0.04, maxZ: CAFE.z1 + 0.2, height: 3.3 };
+/** The city over the fence, after Tashkent City: out through the garden's gate to a pavement, a four-lane road with a crossing, and
+ *  a row of shops on the far side. The road lies a kerb's height below the pavements. */
+export const GATE = { x: FRONT_DOOR.x, width: 3 };
+export const CITY = { kerb: GARDEN.z0 - 5.8, farKerb: GARDEN.z0 - 18.6, shops: GARDEN.z0 - 24.4, road: GROUND - 0.12 };
+export const CROSSING = { x: GATE.x, width: 4 };
+/** The middle of each lane, and which way it drives (on the right). */
+export const LANES = [0, 1, 2, 3].map((i) => ({ z: CITY.kerb - 1.6 - i * 3.2, dir: i < 2 ? 1 : -1 }));
+export interface Shop { name: 'Starbucks' | 'McDonald’s' | 'KFC'; x0: number; x1: number }
+export const SHOPS: Shop[] = [{ name: 'Starbucks', x0: -19, x1: -5 }, { name: 'McDonald’s', x0: 0.5, x1: 14.9 }, { name: 'KFC', x0: 20.4, x1: 33 }];
+export const SHOP_DEPTH = 7, SHOP_WALL = 0.3;
+export const SHOP_DOORS: Door[] = SHOPS.map((s) => ({ x: (s.x0 + s.x1) / 2, z: CITY.shops - SHOP_WALL, width: 2.2, height: 2.5, open: true }));
+/** The counter runs from wall to wall; the staff are behind it. `z` is its front. */
+export const COUNTER_Z = CITY.shops - 4.6;
+export const SHOP_TABLES = SHOPS.flatMap((s) => [s.x0 + 1.7, s.x0 + 4.2, s.x1 - 4.2, s.x1 - 1.7].map((x) => ({ x, z: CITY.shops - 1.75 })));
+/** The kiosk on the near pavement, open towards the gate. */
+export const KIOSK: Box = { minX: 1.1, maxX: 3.1, minZ: GARDEN.z0 - 2.9, maxZ: GARDEN.z0 - 0.5 };
+export const CITY_LAMPS = [-28, -14, 0, 14, 28].flatMap((x) => [{ x, z: CITY.kerb + 0.5 }, { x: x + 3, z: CITY.farKerb - 0.5 }]);
+export const CITY_FIRS = [{ x: -2.3, z: CITY.shops + 1.1, h: 4.6 }, { x: 17.6, z: CITY.shops + 1.3, h: 7.4 }, { x: -21.5, z: CITY.shops + 1.1, h: 4.2 }, { x: 34.6, z: CITY.shops + 1.1, h: 4.8 }];
+export const STREET_TREES = [-119, -105, -91, -77, -63, -49, -35, -21, -7, 21, 35, 49, 63, 77, 91, 105, 119].flatMap((x) => [{ x, z: CITY.kerb + 0.95 }, { x: x + 3.4, z: CITY.farKerb - 0.95 }]);
+/** Where each bus pulls in (the middle of the bus), and the shelter on the near pavement. */
+export const BUS_STOPS = [{ lane: 0, x: 24 }, { lane: 3, x: -23 }];
+export const SHELTER: Box = { minX: 22.4, maxX: 26.6, minZ: CITY.kerb + 0.6, maxZ: CITY.kerb + 1.5 };
+/** Benches with their backs to the garden's fence or to the shops; `turn`: the way they face. */
+export const STREET_BENCHES = [{ x: 13.6, z: GARDEN.z0 - 1.05, turn: Math.PI }, { x: -10.5, z: GARDEN.z0 - 1.05, turn: Math.PI }, { x: 17.6, z: CITY.farKerb - 0.95, turn: Math.PI }];
+export const BINS = [{ x: 15, z: GARDEN.z0 - 1 }, { x: -9.1, z: GARDEN.z0 - 1 }, { x: 21.7, z: CITY.kerb + 1.25 }, { x: 15.4, z: CITY.shops + 0.5 }, { x: -4.6, z: CITY.shops + 0.3 }];
+export const MANHOLES = [{ x: 14.5, z: CITY.kerb - 3.2, y: CITY.road }, { x: -6, z: CITY.farKerb + 3.3, y: CITY.road }, { x: 29, z: CITY.farKerb + 6.2, y: CITY.road }, { x: -20, z: CITY.kerb - 6.2, y: CITY.road }, { x: 11.5, z: GARDEN.z0 - 3.4, y: GROUND }, { x: -3, z: CITY.shops + 3.1, y: GROUND }];
+/** The cars on the road right now: roadRules.ts keeps these where they are. */
+export const TRAFFIC: Box[] = [];
 const STREET = (WINDOW.x0 + WINDOW.x1) / 2;
 export const CARS = [{ x: STREET - 3.2, z: ROOM.back - 8.5, rot: Math.PI / 2 + 0.08 }, { x: STREET + 2.6, z: ROOM.back - 10.5, rot: -Math.PI / 2 - 0.05 }];
 export const LAMPS = [{ x: STREET - 6.5, z: ROOM.back - 5.5 }, { x: STREET + 5.5, z: ROOM.back - 6 }];
@@ -170,12 +200,22 @@ export const UP_OBSTACLES: Box[] = [
   { minX: FIREWORKS[1].x - 0.28, maxX: FIREWORKS[1].x + 0.28, minZ: FIREWORKS[1].z - 0.22, maxZ: FIREWORKS[1].z + 0.22 },
 ];
 export const OBSTACLES: Box[] = [
+  { minX: ASHTRAY.x - 0.17, maxX: ASHTRAY.x + 0.17, minZ: ASHTRAY.z - 0.17, maxZ: ASHTRAY.z + 0.17 },
   { minX: FIREWORKS[0].x - 0.28, maxX: FIREWORKS[0].x + 0.28, minZ: FIREWORKS[0].z - 0.22, maxZ: FIREWORKS[0].z + 0.22 },
   { minX: CAT_HOUSE.x - 0.4, maxX: CAT_HOUSE.x + 0.4, minZ: CAT_HOUSE.z - 0.4, maxZ: CAT_HOUSE.z + 0.4 },
   ...CARS.map((c) => ({ minX: c.x - 2.3, maxX: c.x + 2.3, minZ: c.z - 0.95, maxZ: c.z + 0.95 })),
   ...LAMPS.map((l) => ({ minX: l.x - 0.15, maxX: l.x + 0.15, minZ: l.z - 0.15, maxZ: l.z + 0.15 })),
   ...FIRS.map((f) => ({ minX: f.x - f.h * 0.13, maxX: f.x + f.h * 0.13, minZ: f.z - f.h * 0.13, maxZ: f.z + f.h * 0.13 })),
   { minX: SNOWMAN.x - 0.45, maxX: SNOWMAN.x + 0.45, minZ: SNOWMAN.z - 0.45, maxZ: SNOWMAN.z + 0.45 },
+  KIOSK,
+  { ...SHELTER, minZ: SHELTER.maxZ - 0.5 },
+  ...STREET_BENCHES.map((b) => ({ minX: b.x - 0.85, maxX: b.x + 0.85, minZ: b.z - 0.3, maxZ: b.z + 0.3 })),
+  ...BINS.map((b) => ({ minX: b.x - 0.22, maxX: b.x + 0.22, minZ: b.z - 0.22, maxZ: b.z + 0.22 })),
+  ...CITY_LAMPS.map((l) => ({ minX: l.x - 0.12, maxX: l.x + 0.12, minZ: l.z - 0.12, maxZ: l.z + 0.12 })),
+  ...STREET_TREES.map((t) => ({ minX: t.x - 0.14, maxX: t.x + 0.14, minZ: t.z - 0.14, maxZ: t.z + 0.14 })),
+  ...CITY_FIRS.map((f) => ({ minX: f.x - 0.95, maxX: f.x + 0.95, minZ: f.z - 0.95, maxZ: f.z + 0.95 })),
+  ...SHOPS.map((s) => ({ minX: s.x0, maxX: s.x1, minZ: CITY.shops - SHOP_DEPTH, maxZ: COUNTER_Z })),
+  ...SHOP_TABLES.map((t) => ({ minX: t.x - 0.4, maxX: t.x + 0.4, minZ: t.z - 0.4, maxZ: t.z + 0.4 })),
   BOOTH,
   { minX: SPEAK_DESK.x - 0.75, maxX: SPEAK_DESK.x + 0.75, minZ: SPEAK_DESK.z - 0.42, maxZ: SPEAK_DESK.z + 0.42 },
   { minX: SPEAK_DESK.x - 0.4, maxX: SPEAK_DESK.x + 0.4, minZ: SPEAK_DESK.z + 0.42, maxZ: SPEAK_DESK.z + 1.05 },
@@ -197,9 +237,33 @@ export const OBSTACLES: Box[] = [
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),
 ];
 
+/** How far out the visitor may wander, any way they like: as far as the haze. */
+export const WORLD = 400;
+/** What stands on the ground as seen from outside. The skyline (Towers.tsx) adds its own buildings. */
+export const REAR_SHELL = { minX: RESTROOMS[0].x0 - 0.3, maxX: SPEAK.x1 + 0.3, minZ: ROOM.front, maxZ: REST.z1 + 0.3, height: 3.3 };
+export const BUILDINGS: Box[] = [EXAM_SHELL, ENTRY_SHELL, CAFE_SHELL, REAR_SHELL, { minX: -24.6, maxX: 38.4, minZ: CITY.shops - SHOP_DEPTH - 0.3, maxZ: CITY.shops }];
+/** Open ground: anywhere that nothing is built on, at least `r` from a wall. */
+const open = (x: number, z: number, r = 0) => Math.abs(x) < WORLD && Math.abs(z) < WORLD && !BUILDINGS.some((b) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r);
+/** The garden's fences, from one end to the other. They are low, and stepped over. */
+export const FENCES: [number, number, number, number][] = [
+  [GARDEN.x0, GARDEN.z1, GARDEN.x0, GARDEN.z0], [GARDEN.x0, GARDEN.z0, GATE.x - GATE.width / 2, GARDEN.z0], [GATE.x + GATE.width / 2, GARDEN.z0, GARDEN.x1, GARDEN.z0],
+  [GARDEN.x1, GARDEN.z0, GARDEN.x1, ENTRY_SHELL.minZ], [ENTRY_SHELL.maxX, ENTRY_SHELL.minZ, GARDEN.x1, ENTRY_SHELL.minZ], [GARDEN.x0, GARDEN.z1, CAFE_SHELL.minX, GARDEN.z1],
+];
+/** How high a step takes the visitor there. */
+const overFence = (x: number, z: number) => Math.max(0, ...FENCES.map(([ax, az, bx, bz]) => {
+  const px = Math.max(Math.min(ax, bx), Math.min(Math.max(ax, bx), x)), pz = Math.max(Math.min(az, bz), Math.min(Math.max(az, bz), z)), k = 1 - Math.hypot(x - px, z - pz) / 0.7;
+  return k > 0 ? 0.62 * k * k * (3 - 2 * k) : 0;
+}));
 /** Outside, in the snow. */
 export const inGarden = (x: number, z: number) =>
   x > GARDEN.x0 && x < GARDEN.x1 && z > GARDEN.z0 && z < GARDEN.z1 && !(x > EXAM_SHELL.minX && z > (x > EXAM_SHELL.maxX ? ENTRY_SHELL.minZ : EXAM_SHELL.minZ));
+/** Out of the gate, on the pavements or the road. */
+export const inStreet = (x: number, z: number) => Math.abs(x) < WORLD && z > CITY.shops && z <= GARDEN.z0;
+export const onRoad = (z: number) => z < CITY.kerb && z > CITY.farKerb;
+/** Under the open sky, downstairs. */
+export const outdoors = (x: number, z: number) => open(x, z);
+/** Which shop a spot is in, or -1. */
+export const shopAt = (x: number, z: number) => (z > CITY.shops || z < CITY.shops - SHOP_DEPTH ? -1 : SHOPS.findIndex((s) => x > s.x0 && x < s.x1));
 /** On the roof, when upstairs. */
 export const onTerrace = (x: number, z: number) => x > EXAM_SHELL.minX && x < EXAM_SHELL.maxX && z > EXAM_SHELL.minZ && z < EXAM_SHELL.maxZ;
 /** Which lift's cabin a spot is in, or -1. */
@@ -232,7 +296,7 @@ export function floorAt(x: number, z: number, level: number): number {
   if (x > STAIRS.x0 && x < STAIRS.x1 && z > STAIRS.z0 && z < STAIRS.z1) return (UP * (z - STAIRS.z0)) / (STAIRS.z1 - STAIRS.z0);
   const c = cabAt(x, z);
   if (c >= 0) return LIFTS[c].pos * UP;
-  return level ? UP : inGarden(x, z) ? GROUND : 0;
+  return level ? UP : inStreet(x, z) && onRoad(z) ? CITY.road : outdoors(x, z) || shopAt(x, z) >= 0 ? GROUND + (z < CITY.shops ? 0 : overFence(x, z)) : 0;
 }
 
 /** Inside the main room, the hall, the restrooms or the speaking room, or passing through an open door between them. */
@@ -248,15 +312,15 @@ const inside = (x: number, z: number) => {
     || RESTROOMS.some((m) => (x >= m.x0 + r && x <= m.x1 - r && z >= REST.z0 + r && z <= REST.z1 - r) || doorway(DOORS[m.door])));
   const cafe = toHall.open && ((x >= CAFE.x0 + r && x <= CAFE.x1 - r && z >= CAFE.z0 + r && z <= CAFE.z1 - r)
     || (x > CAFE.x1 - r - 0.05 && x < HALL.x0 + r + 0.05 && Math.abs(z - ARCH.z) <= ARCH.width / 2 - r));
-  // outside, a body's width off the fence and the building's walls
-  const garden = x >= GARDEN.x0 + r && x <= GARDEN.x1 - r && z >= GARDEN.z0 + r && z <= GARDEN.z1 - r - 0.05 && !(x > EXAM_SHELL.minX - r && x < EXAM_SHELL.maxX + r && z > EXAM_SHELL.minZ - r) && !(x > ENTRY_SHELL.minX - r && z > ENTRY_SHELL.minZ - r);
+  const outside = open(x, z, r);   // a body's width off the walls
+  const shop = SHOPS.some((s, i) => (x >= s.x0 + SHOP_WALL + r && x <= s.x1 - SHOP_WALL - r && z >= COUNTER_Z && z <= CITY.shops - SHOP_WALL - r) || doorway(SHOP_DOORS[i]));
   const lobbyIn = lobbyFloor(x, z, ENTRANCE.z1) || between(x, z, 0) || doorway(PORTAL) || doorway(FRONT_DOOR);
-  return main || hall || cafe || garden || lobbyIn || doorway(EXIT) || room || rest || doorway(toHall) || doorway(toRoom);
+  return main || hall || cafe || outside || shop || lobbyIn || doorway(EXIT) || room || rest || doorway(toHall) || doorway(toRoom);
 };
 
 const blocked = (x: number, z: number, level: number) =>
   !(level ? upstairs(x, z) : inside(x, z)) ||
-  (level ? UP_OBSTACLES : OBSTACLES).some((o) => x > o.minX - PLAYER_RADIUS && x < o.maxX + PLAYER_RADIUS && z > o.minZ - PLAYER_RADIUS && z < o.maxZ + PLAYER_RADIUS);
+  [...(level ? UP_OBSTACLES : OBSTACLES), ...(level ? [] : TRAFFIC)].some((o) => x > o.minX - PLAYER_RADIUS && x < o.maxX + PLAYER_RADIUS && z > o.minZ - PLAYER_RADIUS && z < o.maxZ + PLAYER_RADIUS);
 
 /** Move, sliding along whatever is in the way. Long steps are cut up so nothing is jumped over. */
 export function walk(from: { x: number; z: number }, dx: number, dz: number, level = 0): { x: number; z: number } {

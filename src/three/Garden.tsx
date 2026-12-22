@@ -6,7 +6,7 @@ import { type BufferAttribute, CanvasTexture, Color, ConeGeometry, CylinderGeome
 import { sky, useDay } from './day';
 import { wallPieces } from './Doors';
 import { M } from './finishes';
-import { CAFE, CAFE_SHELL, CAFE_WINDOW, ENTRY_SHELL, EXAM_SHELL, EXIT, FIRS, FRONT_DOOR, GARDEN, GROUND, HALL, inGarden, onTerrace, REST, SNOWMAN, SPEAK, TERRACE_DOOR, UP, WINDOW } from './layout';
+import { CAFE, CAFE_SHELL, CAFE_WINDOW, CITY, CITY_FIRS, ENTRY_SHELL, EXAM_SHELL, EXIT, FENCES, FIRS, FRONT_DOOR, GARDEN, GROUND, HALL, inGarden, REAR_SHELL, outdoors, onTerrace, REST, SNOWMAN, SPEAK, TERRACE_DOOR, UP, WINDOW } from './layout';
 import { flash } from './Fireworks';
 import { Firs, firTint } from './Firs';
 import { BRICK, brick, glitter, planks, snowy } from './photo';
@@ -26,7 +26,7 @@ function paint(w: number, h: number, draw: (g: CanvasRenderingContext2D, r: () =
 }
 
 export const snowMat = snowy(new MeshStandardMaterial({ color: '#f4f6fb', roughness: 0.95 }));
-const snowGround = new MeshStandardMaterial({ roughness: 1, transparent: true, map: paint(512, 512, (g, r) => {
+export const snowGround = new MeshStandardMaterial({ roughness: 1, map: paint(512, 512, (g, r) => {
   g.fillStyle = '#f3f4f8'; g.fillRect(0, 0, 512, 512);
   for (let i = 0; i < 240; i++) {   // soft hollows and humps, drawn again across each edge so that the pattern joins up
     const x = r() * 512, y = r() * 512, s = 14 + r() * 50, c = r() > 0.5 ? '255,255,255' : '176,188,214', a = 0.1 + r() * 0.12;
@@ -37,11 +37,6 @@ const snowGround = new MeshStandardMaterial({ roughness: 1, transparent: true, m
     }
   }
 }, true) });
-snowGround.map!.repeat.set(18, 18);
-snowGround.alphaMap = paint(256, 256, (g) => {
-  const f = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  f.addColorStop(0, '#fff'); f.addColorStop(0.62, '#fff'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, 256, 256);
-});
 snowy(snowGround);
 const wood = planks;
 
@@ -56,7 +51,7 @@ function useDusk() {
 }
 
 /** Many copies of one shape in one draw. */
-function Many({ geometry, material, at }: { geometry: ConstructorParameters<typeof InstancedMesh>[0]; material: ConstructorParameters<typeof InstancedMesh>[1]; at: { p: [number, number, number]; s?: [number, number, number]; r?: [number, number, number] }[] }) {
+export function Many({ geometry, material, at }: { geometry: ConstructorParameters<typeof InstancedMesh>[0]; material: ConstructorParameters<typeof InstancedMesh>[1]; at: { p: [number, number, number]; s?: [number, number, number]; r?: [number, number, number] }[] }) {
   const mesh = useMemo(() => {
     const m = new InstancedMesh(geometry, material, at.length), o = new Object3D();
     at.forEach(({ p, s = [1, 1, 1], r = [0, 0, 0] }, i) => { o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
@@ -66,17 +61,14 @@ function Many({ geometry, material, at }: { geometry: ConstructorParameters<type
   return <primitive object={mesh} />;
 }
 
-const ball = new SphereGeometry(1, 40, 24), post = new CylinderGeometry(0.05, 0.06, 1, 10), bulb = new SphereGeometry(0.03, 8, 6);
+const ball = new SphereGeometry(1, 40, 24), small = new SphereGeometry(1, 14, 8), heap = new SphereGeometry(1, 20, 7, 0, Math.PI * 2, 0, Math.PI * 0.6), post = new CylinderGeometry(0.05, 0.06, 1, 10), bulb = new SphereGeometry(0.03, 8, 6);
 const bulbMat = new MeshBasicMaterial({ color: '#ffd98a', toneMapped: false }), wire = new MeshStandardMaterial({ color: '#1d2422' });
 
 /** Snow heaped at the foot of each fir, round the trunk. */
 const mounds = FIRS.map((f) => ({ p: [f.x, GROUND - 0.02, f.z] as [number, number, number], s: [f.h * 0.09, 0.08, f.h * 0.08] as [number, number, number] }));
 
 /** The fence's straight runs, from corner to corner. */
-const RUNS: [number, number, number, number][] = [
-  [GARDEN.x0, GARDEN.z1, GARDEN.x0, GARDEN.z0], [GARDEN.x0, GARDEN.z0, GARDEN.x1, GARDEN.z0],
-  [GARDEN.x1, GARDEN.z0, GARDEN.x1, ENTRY_SHELL.minZ], [ENTRY_SHELL.maxX, ENTRY_SHELL.minZ, GARDEN.x1, ENTRY_SHELL.minZ], [GARDEN.x0, GARDEN.z1, CAFE_SHELL.minX, GARDEN.z1],
-];
+const RUNS = FENCES;
 const posts = RUNS.flatMap(([ax, az, bx, bz]) => { const n = Math.round(Math.hypot(bx - ax, bz - az) / 1.8); return Array.from({ length: n + 1 }, (_, i) => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n]); });
 const postAt = posts.map(([x, z]) => ({ p: [x, 0.47, z] as [number, number, number] }));
 const postCaps = posts.map(([x, z]) => ({ p: [x, 0.98, z] as [number, number, number], s: [0.085, 0.05, 0.085] as [number, number, number] }));
@@ -109,6 +101,22 @@ const lights = (() => {
 })();
 const bulbAt = lights.map((p) => ({ p }));
 
+/** The back of the building, for whoever walks round it: brick, with a row of frosted windows, under one snowy roof. */
+const pane = new MeshStandardMaterial({ color: '#7d8b96', roughness: 0.25, metalness: 0.2 });
+function Rear() {
+  const R = REAR_SHELL, C = CAFE_SHELL, H = R.height, along = (z: number, a: number, b: number, h = H) => <Box at={[(a + b) / 2, h / 2 - 0.05, z]} size={[b - a, h + 0.1, 0.05]} mat={brick} u={BRICK} />, down = (x: number, a: number, b: number) => <Box at={[x, H / 2 - 0.05, (a + b) / 2]} size={[0.05, H + 0.1, b - a]} mat={brick} u={BRICK} />;
+  return (
+    <>
+      {along(R.maxZ, R.minX, R.maxX)}{along(C.maxZ, C.minX, R.minX, C.height)}{along(R.minZ, ENTRY_SHELL.maxX - 0.1, R.maxX)}{down(R.minX, C.maxZ - 0.1, R.maxZ)}{down(R.maxX, R.minZ, R.maxZ)}
+      <Box at={[(R.minX + R.maxX) / 2, H + 0.06, (HALL.z0 + R.maxZ) / 2 + 0.1]} size={[R.maxX - R.minX + 0.3, 0.14, R.maxZ - HALL.z0 + 0.3]} mat={snowMat} />
+      {[-3, 0.2, 3.4, 6.6, 9.8].map((x) => (
+        <group key={x} position={[x, 2.1, R.maxZ + 0.03]}>
+          <Box at={[0, 0, 0]} size={[1.5, 0.8, 0.05]} mat={M.black} /><Box at={[-0.36, 0, 0.01]} size={[0.66, 0.68, 0.05]} mat={pane} /><Box at={[0.36, 0, 0.01]} size={[0.66, 0.68, 0.05]} mat={pane} /><Box at={[0, -0.41, 0.07]} size={[1.56, 0.06, 0.14]} mat={snowMat} />
+        </group>
+      ))}
+    </>
+  );
+}
 function Shell() {
   // the café's outer wall, with the door and the window cut out of it
   const front = useMemo(() => wallPieces([EXIT, CAFE_WINDOW], CAFE_SHELL.minX, EXAM_SHELL.minX, CAFE_SHELL.height), []);
@@ -128,6 +136,7 @@ function Shell() {
       {/* the other roofs, seen from the terrace: the café, the hall, the restrooms and the speaking room */}
       {[[C.minX, C.maxX, C.minZ, C.maxZ], [C.maxX, HALL.x1 + 0.1, HALL.z0, SPEAK.z0], [-4.6, 7.7, SPEAK.z0, REST.z1 + 0.2], [7.7, SPEAK.x1 + 0.2, SPEAK.z0, SPEAK.z1 + 0.2]].map(([a, b, c, d]) => <Box key={a} at={[(a + b) / 2, C.height - 0.03, (c + d) / 2]} size={[b - a, 0.16, d - c]} mat={snowMat} />)}
       <Box at={[(HALL.x1 + SPEAK.x1) / 2 + 0.2, C.height / 2, HALL.z0 + 2]} size={[1.6, C.height, 0.05]} mat={brick} u={BRICK} />
+      <Rear />
       <Box at={[(C.minX + E.minX) / 2 - 0.05, C.height + 0.05, C.minZ + 0.12]} size={[E.minX - C.minX, 0.14, 0.42]} mat={snowMat} />
       <Box at={[C.minX + 0.12, C.height + 0.05, (C.minZ + C.maxZ) / 2]} size={[0.42, 0.14, C.maxZ - C.minZ]} mat={snowMat} />
       {/* a canopy over the door */}
@@ -168,29 +177,28 @@ export function SlidingDoor({ door, inside, turned = false, y = 0 }: { door: { x
 
 /** What the snow lands on: the ground, or the roofs. */
 const lands = (x: number, z: number) =>
-  x < EXAM_SHELL.minX || z < EXAM_SHELL.minZ ? GROUND : x < EXAM_SHELL.maxX ? UP : z > ENTRY_SHELL.minZ && x < ENTRY_SHELL.maxX ? ENTRY_SHELL.height : GROUND;
+  z < CITY.shops ? 6 : x < EXAM_SHELL.minX && z < GARDEN.z1 ? GROUND : z < EXAM_SHELL.minZ ? GROUND : z > GARDEN.z1 ? (x > -9 && x < 14 ? UP : GROUND) : x < EXAM_SHELL.maxX ? UP : z > ENTRY_SHELL.minZ && x < ENTRY_SHELL.maxX ? ENTRY_SHELL.height : GROUND;
 
-/** Snow falling over the garden and the terrace; a flake that reaches the ground, a roof or a wall starts again at the top. */
+/** Snow falling all round the visitor, wherever they go: a flake left behind comes in again on the other side, and one that reaches
+ *  the ground, a roof or a wall starts again at the top. */
 function GardenSnow() {
   const ref = useRef<Points>(null);
-  const N = 3000, TOP = 9.5, X0 = GARDEN.x0 - 4, X1 = GARDEN.x1 + 3, Z0 = GARDEN.z0 - 2, Z1 = GARDEN.z1 - 0.1;
+  const N = 3000, TOP = 9.5, R = 17;
   const { positions, speed, phase, dot } = useMemo(() => {
     const r = rng(9), p = new Float32Array(N * 3), s = new Float32Array(N), ph = new Float32Array(N);
-    for (let i = 0; i < N; i++) {
-      const x = X0 + r() * (X1 - X0), z = Z0 + r() * (Z1 - Z0), y = lands(x, z);
-      p[i * 3] = x; p[i * 3 + 2] = z; p[i * 3 + 1] = y + r() * (TOP - y); s[i] = 0.45 + r() * 0.6; ph[i] = r() * 6.28;
-    }
+    for (let i = 0; i < N; i++) { p[i * 3] = (r() * 2 - 1) * R; p[i * 3 + 2] = (r() * 2 - 1) * R; p[i * 3 + 1] = r() * TOP; s[i] = 0.45 + r() * 0.6; ph[i] = r() * 6.28; }
     return { positions: p, speed: s, phase: ph, dot: paint(32, 32, (g) => { const f = g.createRadialGradient(16, 16, 0, 16, 16, 16); f.addColorStop(0, '#fff'); f.addColorStop(0.55, 'rgba(255,255,255,.6)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 32, 32); }) };
-  }, [X0, X1, Z0, Z1]);
+  }, []);
   useFrame(({ clock }, delta) => {
     const pts = ref.current; if (!pts) return;
-    const t = clock.elapsedTime, dt = Math.min(delta, 0.05);
+    const t = clock.elapsedTime, dt = Math.min(delta, 0.05), near = (v: number, c: number) => v - 2 * R * Math.round((v - c) / (2 * R));
     for (let i = 0; i < N; i++) {
       const j = i * 3;
       positions[j + 1] -= speed[i] * dt;
-      positions[j] += (Math.sin(t * 0.7 + phase[i]) * 0.3 + 0.12) * dt;
-      if (positions[j] > X1) positions[j] = X0;
-      if (positions[j + 1] < lands(positions[j] + 0.1, positions[j + 2] + 0.1)) positions[j + 1] = TOP;
+      positions[j] = near(positions[j] + (Math.sin(t * 0.7 + phase[i]) * 0.3 + 0.12) * dt, pose.x);
+      positions[j + 2] = near(positions[j + 2], pose.z);
+      if (Math.hypot(positions[j] - pose.x, positions[j + 2] - pose.z) < 0.9) positions[j] += 1.8;   // none right in front of the eye
+      if (positions[j + 1] < lands(positions[j] + 0.1, positions[j + 2] + 0.1)) positions[j + 1] = TOP - speed[i];
     }
     (pts.geometry.attributes.position as BufferAttribute).needsUpdate = true;
   });
@@ -232,13 +240,14 @@ function Traces() {
     };
   }, []);
   const bits = useMemo(() => Array.from({ length: 80 }, () => ({ p: new Vector3(), v: new Vector3(), life: 0 })), []);
-  const at = useRef({ x: 0, z: 0, foot: 0, print: 0, blot: 0, bit: 0, out: false });
+  const at = useRef({ x: 0, z: 0, foot: 0, print: 0, blot: 0, bit: 0, out: false, air: false });
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05), s = at.current;
-    const roof = pose.level === 1 && onTerrace(pose.x, pose.z), out = roof || (pose.level === 0 && inGarden(pose.x, pose.z));
+    const roof = pose.level === 1 && onTerrace(pose.x, pose.z), air = roof || (pose.level === 0 && outdoors(pose.x, pose.z)), out = roof || (pose.level === 0 && inGarden(pose.x, pose.z));
     snowGround.emissive.copy(flash); snowMat.emissive.copy(flash);
-    if (out !== s.out) { s.out = out; setOutdoors(out); s.x = pose.x; s.z = pose.z; }
+    if (air !== s.air) { s.air = air; setOutdoors(air); }
+    if (out !== s.out) { s.out = out; s.x = pose.x; s.z = pose.z; }
     const dx = pose.x - s.x, dz = pose.z - s.z, gone = Math.hypot(dx, dz);
     if (out && gone > 0.45) {
       s.foot ^= 1; s.x = pose.x; s.z = pose.z;
@@ -344,17 +353,39 @@ function Snowman() {
   );
 }
 
+/** Snow as far as the haze, from the street back; its pattern repeats every five metres. */
+export const snowfield = (x0: number, x1: number, z0: number, z1: number) => {
+  const g = new PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, GROUND, (z0 + z1) / 2), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5.1, -p.getZ(i) / 5.1);
+  return g;
+};
+const southGround = snowfield(-460, 460, GARDEN.z0, 460);
+
+/** Seen by the sun alone: the buildings and the fir trees as plain solids, to throw their shadows. */
+const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const cone = new ConeGeometry(1, 1, 14).translate(0, 0.5, 0);
+function Shades() {
+  const solids = [EXAM_SHELL, ENTRY_SHELL, CAFE_SHELL, { minX: HALL.x0, maxX: SPEAK.x1, minZ: HALL.z0, maxZ: REST.z1, height: 3 }];
+  return (
+    <>
+      {solids.map((b, i) => <mesh key={i} material={unseen} userData={{ caster: true }} position={[(b.minX + b.maxX) / 2, b.height / 2 - 0.1, (b.minZ + b.maxZ) / 2]}><boxGeometry args={[b.maxX - b.minX - 0.12, b.height, b.maxZ - b.minZ - 0.12]} /></mesh>)}
+      {[...FIRS, ...CITY_FIRS].flatMap((f) => [0.1, 0.36, 0.62].map((y, i) => <mesh key={`${f.x}:${f.z}:${i}`} geometry={cone} material={unseen} userData={{ caster: true }} position={[f.x, GROUND + f.h * y, f.z]} scale={[f.h * (0.25 - i * 0.065), f.h * 0.38, f.h * (0.25 - i * 0.065)]} />))}
+    </>
+  );
+}
+
 export function Garden() {
   useDusk();
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[(GARDEN.x0 + GARDEN.x1) / 2, GROUND, (GARDEN.z0 + GARDEN.z1) / 2]} material={snowGround} renderOrder={-1}><circleGeometry args={[46, 64]} /></mesh>
+      <mesh geometry={southGround} material={snowGround} userData={{ flat: true }} />
+      <Shades />
       <Shell />
       <SlidingDoor door={EXIT} inside={CAFE.z0 + 0.05} />
       <Suspense fallback={null}><Firs /></Suspense>
-      <Many geometry={ball} material={snowMat} at={mounds} />
+      <Many geometry={small} material={snowMat} at={mounds} />
       <Many geometry={post} material={wood} at={postAt} />
-      <Many geometry={ball} material={snowMat} at={postCaps} />
+      <Many geometry={small} material={snowMat} at={postCaps} />
       {RUNS.map(([ax, az, bx, bz], i) => {
         const len = Math.hypot(bx - ax, bz - az), alongX = az === bz, c: [number, number] = [(ax + bx) / 2, (az + bz) / 2];
         const size = (h: number, t: number): [number, number, number] => (alongX ? [len, h, t] : [t, h, len]);
@@ -365,7 +396,7 @@ export function Garden() {
           </group>
         );
       })}
-      <Many geometry={ball} material={snowMat} at={drifts} />
+      <Many geometry={heap} material={snowMat} at={drifts} />
       <Many geometry={bulb} material={bulbMat} at={bulbAt} />
       <Box at={[EXAM_SHELL.minX - 0.02, 3.24, -2.5]} size={[0.02, 0.02, 17.4]} mat={wire} />
       <GardenSnow />

@@ -14,6 +14,8 @@ export const SNACKS: Snack[] = [
   { brand: 'Oreo', shape: 'box', fills: 0.35 }, { brand: 'Pringles', shape: 'tube', fills: 0.3 },
   { brand: 'Coca-Cola', shape: 'can', fills: 0.25 }, { brand: 'Fanta', shape: 'can', fills: 0.25 },
 ];
+/** What the street's kitchens serve, numbered on from the machine's snacks (meals.ts draws them); and how much each fills. */
+export const MEALS = [0.6, 0.5];
 /** A snack takes this long to drop, and then this long to eat, in this many bites. */
 export const DROP_SECONDS = 1.1, EAT_SECONDS = 2.7, BITES = [0.28, 0.48, 0.68];
 /** A full bar lasts forty minutes in the room. */
@@ -48,6 +50,7 @@ interface Snacks {
   tick(): void;
   feed(amount: number): void;
   take(): boolean;
+  serve(meal: number): void;
 }
 export const useSnacks = create<Snacks>((set, get) => ({
   level: load(), at: Date.now(), aim: 0, having: null, eaten: 0,
@@ -61,6 +64,12 @@ export const useSnacks = create<Snacks>((set, get) => ({
     const level = clamp(get().level + amount);
     set({ level, eaten: get().eaten + 1 });
     save(level);
+  },
+  serve(meal) {
+    const wait = 350;
+    set({ having: { snack: SNACKS.length + meal, at: performance.now() + wait - DROP_SECONDS * 1000 } });
+    BITES.forEach((b) => setTimeout(() => sfx.crunch(), wait + b * EAT_SECONDS * 1000));
+    setTimeout(() => { set({ having: null }); get().feed(MEALS[meal]); }, wait + EAT_SECONDS * 1000);
   },
   take() {
     if (get().having) return false;

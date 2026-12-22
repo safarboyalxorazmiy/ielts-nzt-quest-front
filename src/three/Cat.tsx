@@ -66,7 +66,7 @@ function build(scene: Group) {
     m.geometry = m.geometry.clone();
     m.geometry.setAttribute('pink', new BufferAttribute(markPink(m.geometry), 1));
     m.material = coatLayer(0); m.frustumCulled = false;
-    for (let i = 1; i <= LAYERS; i++) { const l = new SkinnedMesh(m.geometry, coatLayer(i / LAYERS)); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; m.parent!.add(l); l.position.copy(m.position); l.quaternion.copy(m.quaternion); l.scale.copy(m.scale); }
+    for (let i = 1; i <= LAYERS; i++) { const l = new SkinnedMesh(m.geometry, coatLayer(i / LAYERS)); l.bind(m.skeleton, m.bindMatrix); l.frustumCulled = false; m.parent!.add(l); l.userData.layer = i; l.position.copy(m.position); l.quaternion.copy(m.quaternion); l.scale.copy(m.scale); }
     const i = m.skeleton.bones.findIndex((b) => b.name === 'Head'); if (i < 0) continue;
     const f = face(); f.matrixAutoUpdate = false; f.matrix.multiplyMatrices(m.skeleton.boneInverses[i], m.bindMatrix);
     m.skeleton.bones[i].add(f);
@@ -81,7 +81,7 @@ export function Cat() {
   const { scene } = useGLTF(ASSETS.cat);
   const model = useMemo(() => build(scene as Group), [scene]);
   const outer = useRef<Group>(null), tilt = useRef<Group>(null);
-  const me = useRef({ goal: 0, wait: 3, step: 0, amp: 0, sit: 0, still: 0, met: -99 });
+  const me = useRef({ goal: 0, wait: 3, step: 0, amp: 0, sit: 0, still: 0, met: -99, every: 1 });
   useEffect(() => { cat.stroked = -99; }, []);
   const h = useDay((d) => d.h);
   useEffect(() => { dusk.value.set('#ffffff').lerp(new Color('#7f8bb0'), sky(h).dark); }, [h]);
@@ -90,6 +90,9 @@ export function Cat() {
     const g = outer.current, body = tilt.current; if (!g || !body) return;
     const dt = Math.min(delta, 0.05), t = clock.elapsedTime, s = me.current;
     const dx = pose.x - cat.x, dz = pose.z - cat.z, d = Math.hypot(dx, dz);
+    // its fur is layers: fewer are drawn from further off, and none of the cat from very far
+    const every = d < 5 ? 1 : d < 9 ? 2 : d < 16 ? 3 : 6; g.visible = d < 45;
+    if (every !== s.every) { s.every = every; model.body.traverse((o) => { const l = o.userData.layer as number | undefined; if (l) o.visible = l % every === 0; }); }
     const company = pose.level === 0 && inGarden(pose.x, pose.z) && d < 4.5;
     if (company && t - s.met > 25) sfx.meow();
     if (company) s.met = t;

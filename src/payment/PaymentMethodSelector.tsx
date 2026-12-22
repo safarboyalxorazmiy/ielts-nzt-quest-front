@@ -10,7 +10,7 @@ export const methods = (b: Billing) => (Object.keys(NAMES) as Method[]).filter((
 
 export function price(b: Billing, plan: PlanName, method: Method): string {
   if (PROVIDER[method] === 'dodo') return b.usd[plan] ? `$${b.usd[plan]}` : '—';
-  return `${b.prices[plan].toLocaleString('en-US').replaceAll(',', ' ')} so‘m`;
+  return `${b.prices[plan].toLocaleString('en-US').replaceAll(',', ' ')} som`;
 }
 
 interface Props { billing: Billing; plan: PlanName; method: Method; onPlan(p: PlanName): void; onMethod(m: Method): void }

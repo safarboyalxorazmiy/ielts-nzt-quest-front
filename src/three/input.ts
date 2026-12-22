@@ -5,7 +5,7 @@ const fresh = () => ({
   look: { dx: 0, dy: 0 },     // pixels of look movement not yet applied
   pointer: { x: 0, y: 0 },    // normalised device coordinates of the mouse, or the last tap
   click: false,               // a click or tap waiting to be handled
-  interact: false,            // E, or the touch button
+  interact: false, light: false,            // E, or the touch button
 });
 /** On globalThis so a hot reload in development keeps one copy. */
 const live = globalThis as unknown as { __nztInput?: ReturnType<typeof fresh> };

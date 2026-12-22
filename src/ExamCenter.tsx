@@ -4,6 +4,7 @@ import { MAIN_URL } from './api/client';
 import { signInWithNzt, useSession } from './auth/session';
 import { useCertificate } from './exam/certificate';
 import { CertificateCard } from './ui/CertificateCard';
+import { KioskCard } from './ui/KioskCard';
 import { useGameReturn } from './exam/sections';
 import { ExamStartInterface } from './exam/ExamStartInterface';
 import { SpeakingExam } from './exam/SpeakingExam';
@@ -12,6 +13,7 @@ import { useRoom } from './exam/store';
 import { GL_TIERS } from './three/glTiers';
 import { PaymentGate } from './payment/PaymentGate';
 import { capturePointer, input, resetInput } from './three/input';
+import { useShop } from './three/shop';
 import { useToilet } from './three/toilet';
 import { ControlsGuide } from './ui/ControlsGuide';
 import { ExaminationHUD } from './ui/ExaminationHUD';
@@ -19,6 +21,7 @@ import { MobileControls } from './ui/MobileControls';
 import { ResultCard } from './ui/ResultCard';
 import { IntroScreen } from './ui/IntroScreen';
 import { preloadSounds, sfx } from './three/sound';
+import { useStage } from './three/stages';
 import { Icon } from './ui/Icon';
 import { SeatSelector } from './ui/SeatSelector';
 
@@ -26,7 +29,7 @@ const ExamRoom = lazy(() => import('./three/ExamRoom'));
 const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 // Development only: lets a test script read and move the visitor (never in a production build).
-if (import.meta.env.DEV) void Promise.all([import('./three/pose'), import('./three/layout')]).then(([p, l]) => Object.assign(window, { __quest: { pose: p.pose, layout: l, room: useRoom } }));
+if (import.meta.env.DEV) void Promise.all([import('./three/pose'), import('./three/layout'), import('./three/crowd')]).then(([p, l, c]) => Object.assign(window, { __quest: { pose: p.pose, layout: l, room: useRoom, parties: c.parties } }));
 const SEEN = 'nzt.quest.controls';
 
 
@@ -76,8 +79,9 @@ export default function ExamCenter() {
   // The certificate in the hall's frame is the visitor's own once they are signed in.
   useEffect(() => { if (user) void useCertificate.getState().load(user); else useCertificate.getState().clear(); }, [user]);
   useEffect(() => { if (certificate) useRoom.getState().say(null); }, [certificate]);
+  const kiosk = useShop((s) => s.kiosk !== null);
   const three = canThree && !flat && !broken;
-  const modal = help || plan || !!payGate || !!result || certificate || loginGate !== null;
+  const modal = help || plan || !!payGate || !!result || certificate || kiosk || loginGate !== null;
   const modalNow = useRef(modal);
   modalNow.current = modal;
 
@@ -113,7 +117,8 @@ export default function ExamCenter() {
   const retry = () => { setBroken(false); setRetries(0); setReady(false); setTier(webgl()); setFlat(false); };
 
   // Without a camera there is nothing to walk: arriving and leaving happen at once.
-  useEffect(() => { preloadSounds(); }, []);
+  const started = useStage((s) => s.stage > 0);
+  useEffect(() => { if (started) preloadSounds(); }, [started]);
 
   useEffect(() => {
     if (three) return;
@@ -144,6 +149,7 @@ export default function ExamCenter() {
       // A walking key while the mouse is free captures it, so the next mouse movement turns the view without limit.
       if (MOVE.has(e.code) && !modalNow.current && useRoom.getState().phase === 'walking') capturePointer();
       if (e.code === 'KeyE' && !e.repeat) input.interact = true;
+      if (e.code === 'KeyC' && !e.repeat) input.light = true;
       input.keys.add(e.code);
       if (e.code.startsWith('Arrow')) e.preventDefault();
     };
@@ -217,6 +223,7 @@ export default function ExamCenter() {
       {payGate && <PaymentGate seat={payGate} />}
       <ResultCard />
       <CertificateCard />
+      <KioskCard />
     </main>
   );
 }

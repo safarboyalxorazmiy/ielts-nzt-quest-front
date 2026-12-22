@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "animations/sit-f.glb",
-      "bytes": 668420,
-      "sha256": "493b316c9e361b087a41d607abda990231591e700cdce58191b445ed39c73eb2",
+      "bytes": 216352,
+      "sha256": "8f415d9a22c10b88cdbcb8164fde6a7b0376834dc36402c7c46fb54bdf6190d4",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Animations, f_sit_table_breathe_01, _idle_neutral_01, _idle_look_around, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -12,8 +12,8 @@
     },
     {
       "path": "animations/sit-m.glb",
-      "bytes": 953924,
-      "sha256": "0b7c151f71020f84f90024b56a1be59b234038c0562c281890e57e7f52185b36",
+      "bytes": 275556,
+      "sha256": "7888c381d6ea0b1a098e65359c5bb9c2b573ea462dd0ad105246871df791f2f9",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Animations, m_sit_table_breathe_01, _idle_neutral_01, _idle_look_around, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -290,8 +290,8 @@
     },
     {
       "path": "characters/avatar-0.glb",
-      "bytes": 761576,
-      "sha256": "f19aacd65f42350d391b463132e210d4f017a60df3adb5b8dee4af61424c5996",
+      "bytes": 461992,
+      "sha256": "f16af38d25574f51e59688f79abc80e429f84974ea36162888c330ebdb55145d",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_01, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -299,8 +299,8 @@
     },
     {
       "path": "characters/avatar-1.glb",
-      "bytes": 710484,
-      "sha256": "0ea7b3c8c36d5688f9d85be3ef3d33f34370b029cd929d76c6c4635edc310005",
+      "bytes": 473084,
+      "sha256": "4351377ebc7d87f0470baf77c3bea92411b1dd15b0283f11cef7a0aaa7a7e4b4",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_02, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -308,8 +308,8 @@
     },
     {
       "path": "characters/avatar-2.glb",
-      "bytes": 734480,
-      "sha256": "fac94cc198ef8b45498857518da56d62abc01cbe0f5a31e4b70a36bbf6ca9140",
+      "bytes": 446140,
+      "sha256": "ae3d5fc9177ce53ce9fe0b445f0980b2499035284a03119e177cc508b8a3c169",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_08, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -317,8 +317,8 @@
     },
     {
       "path": "characters/avatar-3.glb",
-      "bytes": 715352,
-      "sha256": "3e8ca9a9bc16dba3e36c8bc46d41938788cee7926d4a13b1cd863107f422a502",
+      "bytes": 414764,
+      "sha256": "f8f100f953e9f49bddbe1eff069f236673836fa1eab133cf3c64f517dc20d5ce",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_12, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -326,8 +326,8 @@
     },
     {
       "path": "characters/avatar-4.glb",
-      "bytes": 618760,
-      "sha256": "7e315cad0c413aabac8f8f4321f9f8ffad9abdb16196eea44c0075311bfa2ae0",
+      "bytes": 416600,
+      "sha256": "ed065d59d4516b1189b13f3c9308b5aae5375d53af96bcf9917d89c6e37cef75",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_01, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -335,8 +335,8 @@
     },
     {
       "path": "characters/avatar-5.glb",
-      "bytes": 589616,
-      "sha256": "514ce1f9eaf3bd13d3cf6d55298db4a3ea861189b758c63f083a98691f001c84",
+      "bytes": 394448,
+      "sha256": "895251920b824f8d83d1d515f08e67d930bbeccbde3ac7bdd7d66bc6080bf309",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_08, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -344,8 +344,8 @@
     },
     {
       "path": "characters/avatar-6.glb",
-      "bytes": 554300,
-      "sha256": "f22113918e82042ce3e536214b2cb9d8d5c36813aa64879f841d44d59d9e49fe",
+      "bytes": 381896,
+      "sha256": "ff6339504b11d1e2ecd9f82579bfd7d8e2a54bfe5b4e9459d47e2386a0a34220",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_12, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -353,8 +353,8 @@
     },
     {
       "path": "characters/avatar-7.glb",
-      "bytes": 544700,
-      "sha256": "22d5b6a40c8e0380b4bb130838f61de2baf39d19507a815d3ae57ad89aa85f67",
+      "bytes": 313724,
+      "sha256": "534d9474f8b0c832323d9b63967bf91be488a873f858b2fba71ef47b30ae8162",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_16, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -362,8 +362,8 @@
     },
     {
       "path": "characters/avatar-8.glb",
-      "bytes": 557400,
-      "sha256": "301c9828789075b1c380a3619a7d363faf756ef8e3cd05c03f09eb37032838a8",
+      "bytes": 375732,
+      "sha256": "78cf10a3ec9edd130285232b64bf456d8f74804e45aad888ebbdf1710a66b868",
       "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_10, converted by scripts/build_avatars.py",
       "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
       "author": "Microsoft Rocketbox library",
@@ -371,20 +371,110 @@
     },
     {
       "path": "characters/cat.glb",
-      "bytes": 262500,
-      "sha256": "f5e8d9722db0d21eac060db4338079b86e5e0456b7db6456802ac6715a4b7c2f",
+      "bytes": 78912,
+      "sha256": "d83fcbc0578b25e38f279abdde972576f16228c6e11862d1980cb2fe1194416f",
       "source": "https://poly.pizza/m/DJ9rpAhrh3",
       "license": "CC BY 3.0, see LICENSES/Cat-CC-BY.txt",
       "author": "J-Toastie",
       "note": "Smoothed and reshaped by scripts/build_cat.py; its fur is drawn in code"
     },
     {
+      "path": "characters/walker-0.glb",
+      "bytes": 332280,
+      "sha256": "eccd76a2beb4848190bc83343ca80fc99cdd86fe06ab0cbda7c7a8559dec2e27",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_04, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/walker-1.glb",
+      "bytes": 294808,
+      "sha256": "06a6bcb3d0e89163fe262e221ef997b293201a535b143d8fd1f3ed415a0b83c3",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_07, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/walker-2.glb",
+      "bytes": 331636,
+      "sha256": "d89321702d621eef6d14f1f05830b7ad79b6830ffc9638a53b7427ed12210c5f",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_15, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/walker-3.glb",
+      "bytes": 214424,
+      "sha256": "8d9600dde0d5ef81c4e929738472cee410f33411ce207c55abb2c6ebf4bb07ea",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Female_Adult_06, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/walker-4.glb",
+      "bytes": 290380,
+      "sha256": "cc8fc2d5ccbc266ad8322e220418ebe2b84e246d6ae8f5b5a78d348ca2791ef7",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_03, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/walker-5.glb",
+      "bytes": 216800,
+      "sha256": "8738bb9549d63fe1cf3e9f2d6c3a5d86285404224181f080f243d851125637cf",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_07, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/walker-6.glb",
+      "bytes": 175228,
+      "sha256": "5846979db6c806f2ed806e6cfc23478b619d2f3a0ac93b1e5873f0b768569c91",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_17, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
+      "path": "characters/walker-7.glb",
+      "bytes": 291780,
+      "sha256": "9fd73ddf02741052330b6e60f6521fbd53c14f365e852fc75a7a9f2df4242fc2",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox: Avatars/Adults/Male_Adult_05, converted by scripts/build_avatars.py (STREET=1)",
+      "license": "MIT (Copyright (c) 2020 Microsoft), see LICENSES/Microsoft-Rocketbox.txt",
+      "author": "Microsoft Rocketbox library",
+      "note": "Stylised stock avatar, not a likeness of any real person"
+    },
+    {
       "path": "computers/computer.glb",
-      "bytes": 172556,
-      "sha256": "b66b8969256c2157f132fd8f66e9ee14b3c4d000f7f0f90a3b3492dc44f66e40",
+      "bytes": 73968,
+      "sha256": "053b56257ad180d99046a08eccaa8efbb21843f97eed63c7d0951fd912baf630",
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
+    },
+    {
+      "path": "environment/asphalt-color.webp",
+      "bytes": 132796,
+      "sha256": "a1d25799887e2fde28dc880d181cdf2813979724101acc32758e1de0ae494619",
+      "source": "https://polyhaven.com/a/clean_asphalt",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
+    },
+    {
+      "path": "environment/asphalt-normal.webp",
+      "bytes": 37678,
+      "sha256": "1f3c00a6f98b3b2bae920c1dd804ff103d46ed791084cf4cd8508b35956bfd1e",
+      "source": "https://polyhaven.com/a/clean_asphalt",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
     },
     {
       "path": "environment/brick-color.webp",
@@ -397,8 +487,8 @@
     },
     {
       "path": "environment/brick-normal.webp",
-      "bytes": 269524,
-      "sha256": "5aa7ab78457aa8c31ba767f028ad5e7251f1d1df419ab019d410ed64487460d4",
+      "bytes": 194330,
+      "sha256": "b46f6a8cfcf275846ea9bb3e76fb0c6d4260c58ca0b12cb657149f4e84411dac",
       "source": "https://polyhaven.com/a/factory_brick",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
@@ -406,12 +496,30 @@
     },
     {
       "path": "environment/firs.webp",
-      "bytes": 2118900,
-      "sha256": "077811ad2d12f11e807059b78daafbecffd227974e05e534e947cea5f9e694af",
+      "bytes": 1997980,
+      "sha256": "67fa588e68054c5bd7ac1e5c3b0217caf0942b0f4c8b5f000313fbda5c9e7875",
       "source": "https://polyhaven.com/a/fir_sapling_medium",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
       "note": "Three trees, snowed on and rendered from eight sides by scripts/build_firs.py"
+    },
+    {
+      "path": "environment/paving-color.webp",
+      "bytes": 229144,
+      "sha256": "161a5629a8dad92bf43b1054d443158a0770241de0428abdb2151469cfa74b0c",
+      "source": "https://polyhaven.com/a/concrete_pavement",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
+    },
+    {
+      "path": "environment/paving-normal.webp",
+      "bytes": 233978,
+      "sha256": "1f863f6811d237d6c3f8707647de92efb84843fcf1f7417c461bc46524b175bc",
+      "source": "https://polyhaven.com/a/concrete_pavement",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "1k, converted to WebP"
     },
     {
       "path": "environment/planks-color.webp",
@@ -442,51 +550,58 @@
     },
     {
       "path": "environment/snow-normal.webp",
-      "bytes": 302190,
-      "sha256": "3f5ea79a0ffd6851b54b4ad05b6e8c5c01f72ed911f04d2fa1438da370854d72",
+      "bytes": 202626,
+      "sha256": "32bd551cfe2451871ebe06c8c4c6bed12b139e2fe258dffda64829a83c5764c6",
       "source": "https://polyhaven.com/a/snow_02",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
       "note": "1k, converted to WebP"
     },
     {
-      "path": "environment/winter-town.jpg",
-      "bytes": 2639003,
-      "sha256": "3c39d37453cd5c3cc8bee016cb4c8c576d697e31c95aefb4caaf7015aeaf54ed",
-      "source": "https://polyhaven.com/a/blaubeuren_church_square",
-      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
-      "author": "Poly Haven",
-      "note": "Tone-mapped panorama, resized to 4096 x 2048"
-    },
-    {
       "path": "furniture/station.glb",
-      "bytes": 206524,
-      "sha256": "1cfbfc6482e6205e05b2fd0c043bb1650c7c5ea746b51c3906aae3528a42a943",
+      "bytes": 91596,
+      "sha256": "15212a78a1453fa19c59f7400a6b9d8c010e19cbea437082c0ff31a7563245d1",
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
     },
     {
       "path": "headphones/headphones.glb",
-      "bytes": 243432,
-      "sha256": "e5b5e4635de636e02b730e8f702828e4868d55e74edf76b06cb063b446a14991",
+      "bytes": 55948,
+      "sha256": "e99574195992e4f0ea3da5bcd74547171ad88dba816778b75bc4b798ce7b3a9c",
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
     },
     {
       "path": "props/armchair.glb",
-      "bytes": 499396,
-      "sha256": "2363df6d5185404637fb224bbaab37df69a9fa1698f94fc9d7dc7c6730eca5f1",
+      "bytes": 322272,
+      "sha256": "a6fff787f4f421790f1701f8896de6b9e295f348363585c6e5b78340508c2bb3",
       "source": "https://polyhaven.com/a/modern_arm_chair_01",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     },
     {
+      "path": "props/car-hatch.glb",
+      "bytes": 71624,
+      "sha256": "87b97566f0f42827fe953812440e4dcc46bbfa4c379102d39a111e5538154fe3",
+      "source": "https://poly.pizza/m/unqqkULtRU",
+      "license": "CC0 1.0 (public domain), see LICENSES/Quaternius-CC0.txt",
+      "author": "Quaternius"
+    },
+    {
+      "path": "props/car-sedan.glb",
+      "bytes": 70544,
+      "sha256": "a2a59cf4062f5d98579ca12b54add82ca70d5e853e2476873d3698865dedea2b",
+      "source": "https://poly.pizza/m/1mkmFkAz5v",
+      "license": "CC0 1.0 (public domain), see LICENSES/Quaternius-CC0.txt",
+      "author": "Quaternius"
+    },
+    {
       "path": "props/covered-car.glb",
-      "bytes": 638060,
-      "sha256": "51bdd373d75ba4b820317e39f5a1d24904f140bba778807b859afedfb2ea6d6b",
+      "bytes": 331008,
+      "sha256": "c65beae7caf2bb7d95ed33587dc51ab811a3b99cff3f3bab4bae819d65ecb2c0",
       "source": "https://polyhaven.com/a/covered_car",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
@@ -494,8 +609,8 @@
     },
     {
       "path": "props/plant.glb",
-      "bytes": 1523556,
-      "sha256": "290743ae808598211a3a65590eee7ffdbf56ee5ca1007a5689d94a10a2e0d134",
+      "bytes": 645536,
+      "sha256": "2eeca0820ecc7bcc740ab73b1761e88fa40267392432ac344dd8683709f22a60",
       "source": "https://polyhaven.com/a/potted_plant_02",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
@@ -503,8 +618,8 @@
     },
     {
       "path": "props/street-lamp.glb",
-      "bytes": 620220,
-      "sha256": "0fa24adb271581303b6d47ec41307ab944ebd418125ada1e02d55618ae5ed631",
+      "bytes": 222052,
+      "sha256": "a802dfea591917ee72ef9dc456546319c5d0fb7380319d1d35a665f09f51d22a",
       "source": "https://polyhaven.com/a/street_lamp_01",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
@@ -512,13 +627,13 @@
     },
     {
       "path": "props/wall-clock.glb",
-      "bytes": 187312,
-      "sha256": "a2109c50d0db4c4bfc924ceab216ccd8cfb302383d21a57e84f4319a092ae604",
+      "bytes": 109100,
+      "sha256": "3b4bc06d61124754eb893b14b4b58ef3efd6eddbd17962f69acb1cecea0ef5e7",
       "source": "https://polyhaven.com/a/wall_clock",
       "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
       "author": "Poly Haven",
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     }
   ],
-  "totalBytes": 18195764
+  "totalBytes": 12522295
 }
