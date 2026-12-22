@@ -141,6 +141,20 @@ export function setOutdoors(out: boolean): void {
   }
   wind?.gain.setTargetAtTime(out ? 0.16 : 0, ctx.currentTime, 0.6);
 }
+/** The engine of the bus or car the visitor is in. */
+let engine: GainNode | null = null, tone: BiquadFilterNode | null = null;
+const pipes: { o: OscillatorNode; hz: number }[] = [];
+/** `rev`: 1 a bus ticking over; the supercars go up from there. */
+export function setEngine(on: boolean, rev = 1): void {
+  if (!ctx || !master || (!on && !engine)) return;
+  if (!engine) {
+    engine = ctx.createGain(); engine.gain.value = 0;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; tone = f; f.connect(engine); engine.connect(master);
+    ([[41, 'sawtooth', 0.5], [61.5, 'triangle', 0.5], [82.6, 'sine', 0.35]] as const).forEach(([hz, type, much]) => { const o = ctx!.createOscillator(), g = ctx!.createGain(); o.type = type; o.frequency.value = hz; g.gain.value = much; o.connect(g); g.connect(f); o.start(); pipes.push({ o, hz }); });
+  }
+  tone!.frequency.setTargetAtTime(170 * rev ** 1.5, ctx.currentTime, 0.08); pipes.forEach(({ o, hz }) => o.frequency.setTargetAtTime(hz * rev, ctx!.currentTime, 0.06));
+  engine.gain.setTargetAtTime(on ? 0.13 : 0, ctx.currentTime, 0.5);
+}
 export function startAmbient(): void {
   const c = ac(); if (!c || !master || ambient) return;
   const sources: AudioBufferSourceNode[] = [];
@@ -225,6 +239,8 @@ export const sfx = {
   cough(): void { [0, 330, 760].forEach((ms, i) => setTimeout(() => { noise(0.2, 'bandpass', 620 - i * 60, 1.4, 0.4, 260, 0.012); noise(0.1, 'highpass', 1800, 0.7, 0.07, 1200, 0.006); }, ms)); },
   /** A shop's till; a car that has waited long enough. */
   till(): void { noise(0.05, 'highpass', 4200, 1, 0.12, 5200, 0.004); play('kz-beep0.mp3', { gain: 0.25, rate: 1.7 }); },
+  /** A bus's doors: a breath of compressed air, and the leaves folding. */
+  busDoor(): void { noise(0.7, 'highpass', 2600, 0.6, 0.12, 1300, 0.02); setTimeout(() => play('kz-door1.mp3', { gain: 0.45, rate: 0.8 }), 420); },
   horn(): void { [430, 540].forEach((f) => { noise(0.38, 'bandpass', f, 26, 0.9, f, 0.02); }); },
   /** A lift arriving. */
   ding(): void { play('kz-beep0.mp3', { gain: 0.45, rate: 1.25 }); },

@@ -565,20 +565,112 @@
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     },
     {
-      "path": "props/car-hatch.glb",
-      "bytes": 71624,
-      "sha256": "87b97566f0f42827fe953812440e4dcc46bbfa4c379102d39a111e5538154fe3",
-      "source": "https://poly.pizza/m/unqqkULtRU",
-      "license": "CC0 1.0 (public domain), see LICENSES/Quaternius-CC0.txt",
-      "author": "Quaternius"
+      "path": "props/bus.glb",
+      "bytes": 174400,
+      "sha256": "e4c0a47e8fb3706f5fe16769f59b7d64ac4929868a73a9c6987083f91d9c986c",
+      "source": "https://sketchfab.com/3d-models/14fe03d792914d51b6c6250b393c44fd",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "own.guest",
+      "note": "Refinished, wheels simplified by scripts/build_bus.mjs"
     },
     {
-      "path": "props/car-sedan.glb",
-      "bytes": 70544,
-      "sha256": "a2a59cf4062f5d98579ca12b54add82ca70d5e853e2476873d3698865dedea2b",
-      "source": "https://poly.pizza/m/1mkmFkAz5v",
-      "license": "CC0 1.0 (public domain), see LICENSES/Quaternius-CC0.txt",
-      "author": "Quaternius"
+      "path": "props/car-bmw.glb",
+      "bytes": 143884,
+      "sha256": "ef5b103e62eb8f514d1cfaf781026cc83a07688c35f7e99bf8e0309568bed4cd",
+      "source": "https://sketchfab.com/3d-models/6d4ca2cabcee4c6f9980a5b019b01448",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Savelliy 07",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-evoque.glb",
+      "bytes": 108932,
+      "sha256": "5038d477a1e9a73d3aea17fd059074e3fc6586d7624b975e3a6a64a9ed1ee8df",
+      "source": "https://sketchfab.com/3d-models/e0bb09118ab84fe0a0530bd0df2fd74a",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "minghauLoh",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-ghost.glb",
+      "bytes": 90156,
+      "sha256": "b35c9c90dae17ae7aab09df543eca0f388b9b4d88b17008ef12f3bd643f964a1",
+      "source": "https://sketchfab.com/3d-models/1f614e803fc24946b83bdc2dd9926d62",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "kurojishi",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-golf.glb",
+      "bytes": 117760,
+      "sha256": "c99f66e2eb059076d4d8a810107f424ff0b898e73197dbc896804f6de3ae129a",
+      "source": "https://sketchfab.com/3d-models/8171332b39be45e896a7fdf3c3e66354",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Nick Broad",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-kia.glb",
+      "bytes": 146544,
+      "sha256": "362d09738023a8f9f72b12038855b207e155d9033639330249328311c99f8100",
+      "source": "https://sketchfab.com/3d-models/a50e6423aa49488bb1e6936979884748",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Savelliy 07",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-lexus.glb",
+      "bytes": 118452,
+      "sha256": "1d34d3711983c09e9d2b4bbe7b79c248387d3ec397a335757446f0da566ceb6b",
+      "source": "https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Lexyc16",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-mercedes.glb",
+      "bytes": 121816,
+      "sha256": "c15bb6116ec4c823784331fe853064d6c2995088724e0712e41551a9ac19ff46",
+      "source": "https://sketchfab.com/3d-models/148c7b6bf06e44c9ae2bb923ff8b4846",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Ryan.Qin",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-mustang.glb",
+      "bytes": 101096,
+      "sha256": "37006781222fd0dcbd27ac18c74acc878f7505b7e6408759fb6722def4e0bde5",
+      "source": "https://sketchfab.com/3d-models/4223fcc87baa4ac58be2910a5367d7d0",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Nick Broad",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-porsche.glb",
+      "bytes": 126004,
+      "sha256": "d44b6ca3d82723ee3e2df27561208923ab87778a3315db8bb897c60e4f71d0d6",
+      "source": "https://sketchfab.com/3d-models/de1ffd344c41481892511f7fd332c136",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Lexyc16",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-skyline.glb",
+      "bytes": 126048,
+      "sha256": "0e2c74efcb474c4402ca718d9550f0d63e58f1040950722dbb31062894cb32c9",
+      "source": "https://sketchfab.com/3d-models/ff8fb2251dfa4bb9979e7022c5a6666c",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Lexyc16",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
+    },
+    {
+      "path": "props/car-tesla.glb",
+      "bytes": 114352,
+      "sha256": "fc77ade7ffde8fe68977eb66a409807f1c5d958fa2167df18976708b0bc92737",
+      "source": "https://sketchfab.com/3d-models/3a602469d7874d1397efa67182198705",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "wintrez",
+      "note": "Simplified and refinished by scripts/build_traffic.mjs"
     },
     {
       "path": "props/covered-car.glb",
@@ -608,6 +700,24 @@
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     },
     {
+      "path": "props/supercar-ferrari.glb",
+      "bytes": 2897488,
+      "sha256": "42f4e56a9d5f0fe0d6af2388cb30cdaf9313b450baeb2a239792359d0c2d873a",
+      "source": "https://sketchfab.com/3d-models/ferrari-458-italia-57bf6cc56931426e87494f554df1dab6 (web version from the three.js examples)",
+      "license": "CC BY 4.0, see LICENSES/Supercars-CC-BY.txt",
+      "author": "vicent091036",
+      "note": "Finishes redone and simplified by scripts/build_supercars.mjs"
+    },
+    {
+      "path": "props/supercar-lamborghini.glb",
+      "bytes": 3918824,
+      "sha256": "035ff7857b6708c6258a545a633e6af76fb9188dbb2e135da3e8b9896b028504",
+      "source": "https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1",
+      "license": "CC BY 4.0, see LICENSES/Supercars-CC-BY.txt",
+      "author": "BlackCube",
+      "note": "Simplified by scripts/build_supercars.mjs"
+    },
+    {
       "path": "props/wall-clock.glb",
       "bytes": 109100,
       "sha256": "3b4bc06d61124754eb893b14b4b58ef3efd6eddbd17962f69acb1cecea0ef5e7",
@@ -617,5 +727,5 @@
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     }
   ],
-  "totalBytes": 12132643
+  "totalBytes": 20296231
 }

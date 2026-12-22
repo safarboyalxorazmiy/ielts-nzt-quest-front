@@ -9,7 +9,7 @@ const NOISE = `
   float rh(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float rn(vec2 p) { vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u); return mix(mix(rh(i), rh(i + vec2(1, 0)), u.x), mix(rh(i + vec2(0, 1)), rh(i + vec2(1, 1)), u.x), u.y); }
   float rf(vec2 p) { return rn(p) * 0.5 + rn(p * 2.3 + 7.0) * 0.27 + rn(p * 5.1 + 3.0) * 0.15 + rn(p * 11.7) * 0.08; }
-  uniform float night; varying vec3 vRoad;
+  uniform float night; varying vec3 vRoad, vReal; varying float vTurned;   // vRoad: the spot as if on the avenue outside the gate (Grid.tsx)
   vec3 fronts(vec3 at, vec3 r) {   // what the wet shows: the ray followed to the shop fronts
     if (r.z > -0.02) return vec3(0.0);
     float t = (${f(CITY.shops)} - at.z) / r.z; vec3 p = at + r * t; float y = p.y - at.y, e = 0.4 + t * 0.03; vec3 c = vec3(0.0);
@@ -26,7 +26,7 @@ export function wintry(m: MeshStandardMaterial, kind: 'road' | 'pavement') {
   m.customProgramCacheKey = () => `wintry-${kind}`;   // or three takes the two for one and the same
   m.onBeforeCompile = (s) => {
     s.uniforms.night = night;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRoad;').replace('#include <project_vertex>', '#include <project_vertex>\nvRoad = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 lay; varying vec3 vRoad, vReal; varying float vTurned;').replace('#include <project_vertex>', '#include <project_vertex>\nvReal = (modelMatrix * vec4(transformed, 1.0)).xyz; vRoad = vec3(lay.x, vReal.y, lay.y); vTurned = lay.z;');
     const cover = kind === 'road' ? `
         float lane = min(min(abs(vRoad.z - ${f(LANES[0].z)}), abs(vRoad.z - ${f(LANES[1].z)})), min(abs(vRoad.z - ${f(LANES[2].z)}), abs(vRoad.z - ${f(LANES[3].z)})));
         float wander = (rn(vRoad.xx * 0.11 + floor(vRoad.z / 3.2)) - 0.5) * 0.5, track = 1.0 - smoothstep(0.16, 0.5, abs(lane + wander * 0.4 - 0.78));
@@ -56,7 +56,7 @@ export function wintry(m: MeshStandardMaterial, kind: 'road' | 'pavement') {
         vec3 slope = (cross(py, normal) * bx + cross(normal, px) * by) / max(1e-5, dot(cross(px, py), normal));
         normal = normalize(normal - slope * 0.045 * smoothstep(26.0, 4.0, length(vViewPosition)));`)
       .replace('#include <opaque_fragment>', `
-        vec3 look = normalize(vRoad - cameraPosition), wn = normalize(vec3((rn(vRoad.xz * 6.1) - 0.5) * 0.035, 1.0, (rn(vRoad.xz * 6.1 + 50.0) - 0.5) * 0.05)), r = reflect(look, wn);
+        vec3 look = normalize(vReal - cameraPosition), wn = normalize(vec3((rn(vRoad.xz * 6.1) - 0.5) * 0.035, 1.0, (rn(vRoad.xz * 6.1 + 50.0) - 0.5) * 0.05)), r = reflect(look, wn); if (vTurned > 0.5) r = vec3(r.z, r.y, -r.x);
         float sheen = wet * (0.05 + 0.95 * pow(1.0 - max(dot(-look, wn), 0.0), 4.0));
         vec3 glow = fronts(vRoad, r) * mix(0.12, 1.0, night) + vec3(1.0, 0.8, 0.52) * night * 1.5 * (lamps(vRoad, r, ${f(CITY.kerb - 1.2)}, 0.0) + lamps(vRoad, r, ${f(CITY.farKerb + 1.2)}, 3.0));
         outgoingLight += glow * min(1.0, sheen * 1.6 + wet * 0.03) * ${kind === 'road' ? '1.0' : '0.4'};

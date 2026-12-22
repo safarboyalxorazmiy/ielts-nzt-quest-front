@@ -1,5 +1,6 @@
 /** The speaking room behind the door in the near wall: a desk with an examiner on one side and the candidate's
  *  chair on the other, a plant, a clock, a poster. The door itself is built with the main room (RoomEnvironment). */
+import { Lamp } from './Lamps';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
@@ -120,7 +121,7 @@ export function SpeakingRoom() {
           <planeGeometry args={[1.2, 0.6]} /><meshBasicMaterial color="#fff4e0" toneMapped={false} />
         </mesh>
       ))}
-      <pointLight position={[CX, 2.5, SPEAK_DESK.z]} color="#ffe6c0" intensity={4} distance={9} decay={2} />
+      <Lamp position={[CX, 2.5, SPEAK_DESK.z]} color="#ffe6c0" intensity={4} distance={9} />
 
       {/* the desk, with the candidate's chair on one side and the examiner's on the other */}
       <group position={[SPEAK_DESK.x, 0, SPEAK_DESK.z]}><primitive object={parts.desk} /></group>

@@ -1,66 +1,84 @@
-/** The city's green and white buses. roadRules.ts drives them and has them stand at their stops; here they are drawn, full of people. */
+/** The city's green and white buses. roadRules.ts drives them and has them stand at their stops; here they are drawn. The model is made by
+ *  scripts/build_bus.mjs: one shape for each finish, and its wheels apart. */
+import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { CylinderGeometry, type Group, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, type Texture } from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { type BufferGeometry, DoubleSide, type Group, LatheGeometry, type Material, type Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Vector2 } from 'three';
+import { ASSETS } from './assets';
+import { BusInside } from './BusInside';
 import { cityShown } from './Citizens';
 import { reflecting } from './cityAir';
 import { under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
-import { snowMat } from './Garden';
 import { CITY, LANES } from './layout';
+import { pose } from './pose';
+import { useRide } from './ride';
 import { cars } from './roadRules';
-import { Box, FLAT, Sheet } from './shapes';
-import { busEnd, busSide } from './shopSigns';
+import { FLAT, type P3, Sheet } from './shapes';
+import { busNumber } from './shopSigns';
 
-const LONG = 11.2, WIDE = 2.5, HIGH = 2.62, UP = 0.34;
-const shell = new RoundedBoxGeometry(WIDE, HIGH, LONG, 4, 0.14), roof = new RoundedBoxGeometry(WIDE - 0.3, 0.12, LONG - 0.3, 3, 0.06), side = new PlaneGeometry(LONG - 0.26, HIGH - 0.24), end = new PlaneGeometry(WIDE - 0.26, HIGH - 0.24);
-const tyre = new CylinderGeometry(0.47, 0.47, 0.3, 32).rotateZ(Math.PI / 2), hub = new CylinderGeometry(0.25, 0.27, 0.32, 10).rotateZ(Math.PI / 2);
-const rubber = new MeshStandardMaterial({ color: '#141416', roughness: 0.9 });
-const body = reflecting(under(new MeshPhysicalMaterial({ roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.1 }), '#f1f3f2'), 0.7);
+const HALF = 1.25;
+const coat = (color: string) => reflecting(under(new MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.08, side: DoubleSide }), color), 0.8);
+const plain = (color: string, roughness: number, metalness = 0) => under(new MeshStandardMaterial({ roughness, metalness, side: DoubleSide }), color);
+const glass = reflecting(new MeshStandardMaterial({ color: '#10181b', roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.5, depthWrite: false }), 1.3);
+const lamp = new MeshStandardMaterial({ color: '#fff4dd', emissive: '#ffe6b8', emissiveIntensity: 0.2 }), tail = new MeshStandardMaterial({ color: '#6d0a0e', emissive: '#ff1410', roughness: 0.25 });
+const inner = plain('#a9aeac', 0.8), seat = plain('#1f7a4d', 0.8), floor = plain('#4a4f55', 0.85), within = [inner, seat, floor];
+for (const m of within) m.emissive.set('#ffe9c8');
+const FINISH: Record<string, Material> = {
+  white: coat('#eff1f0'), green: coat('#17704a'), dark: coat('#0f5236'), trim: plain('#141517', 0.7), metal: reflecting(plain('#b4b8bb', 0.3, 0.9), 1), glass, lamp, tail, amber: plain('#d9731a', 0.3), inner, seat, floor,
+};
+const tyre = plain('#17181a', 0.9), rim = reflecting(plain('#b9bcbe', 0.5, 0.35), 0.5);
+/** A tyre turned about its axle (x), `wide` across. */
+const tyreOf = (r: number, wide: number) => new LatheGeometry([[0.57, -0.5], [0.6, -0.5], [0.8, -0.52], [0.95, -0.46], [1, -0.36], [1, 0.36], [0.95, 0.46], [0.8, 0.52], [0.6, 0.5], [0.57, 0.5]].map(([a, b]) => new Vector2(a * r, b * wide)), 48).rotateZ(Math.PI / 2);
 
-function useSkins() {
-  const skins = useMemo(() => {
-    const skin = (map: Texture, glow: Texture) => reflecting(under(new MeshStandardMaterial({ map, emissiveMap: glow, emissive: '#ffffff', roughness: 0.22, metalness: 0.1 })), 0.8);
-    return { doors: skin(busSide(true, false), busSide(true, true)), plain: skin(busSide(false, false), busSide(false, true)), front: skin(busEnd(true, false), busEnd(true, true)), back: skin(busEnd(false, false), busEnd(false, true)) };
-  }, []);
-  const h = useDay((d) => d.h);
-  useEffect(() => { const dark = sky(h).dark; Object.values(skins).forEach((m) => { m.emissiveIntensity = 0.12 + 0.95 * dark; }); }, [h, skins]);
-  return skins;
-}
-
+interface Shape { geometry: BufferGeometry; at: P3; turn: Mesh['quaternion']; size: Mesh['scale'] }
+interface Wheel { at: P3; radius: number; wide: number }
 export function Buses() {
-  const skins = useSkins(), buses = useMemo(() => cars.filter((c) => c.kind === 2), []), roots = useRef<(Group | null)[]>([]);
+  const aboard = useRide((s) => s.bus), { scene } = useGLTF(ASSETS.bus), h = useDay((d) => d.h);
+  const buses = useMemo(() => cars.filter((c) => c.kind === 2), []), roots = useRef<(Group | null)[]>([]), hulls = useRef<(Group | null)[]>([]);
+  const number = useMemo(() => new MeshStandardMaterial({ map: busNumber(), emissiveMap: busNumber(), emissive: '#ffffff', emissiveIntensity: 1.1, roughness: 0.4 }), []);
+  const { body, wheels } = useMemo(() => {
+    const shape = (name: string): Shape => { const m = scene.getObjectByName(name) as Mesh; return { geometry: m.geometry, at: m.position.toArray() as P3, turn: m.quaternion, size: m.scale }; };
+    return {
+      body: Object.keys(FINISH).map((name) => ({ name, ...shape(name) })),
+      wheels: ['wheel-front', 'wheel-back'].flatMap((name) => { const { at, radius, wide } = scene.getObjectByName(name)!.userData as Wheel, round = tyreOf(radius, wide); return [1, -1].map((s) => ({ name, s, radius, at: [at[0] * s, at[1], at[2]] as P3, round, rim: shape(name) })); }),
+    };
+  }, [scene]);
+  useEffect(() => { const dark = sky(h).dark; within.forEach((m) => { m.emissiveIntensity = 0.03 + 0.3 * dark; }); lamp.emissiveIntensity = 0.2 + 1.6 * dark; tail.emissiveIntensity = 0.15 + 0.9 * dark; }, [h]);
   useFrame(({ clock }) => {
     if (!cityShown()) return;
     buses.forEach((c, i) => {
-      const g = roots.current[i]; if (!g) return;
+      const g = roots.current[i], hull = hulls.current[i]; if (!g || !hull) return;
       const { z, dir } = LANES[c.lane];
       g.position.set(c.x, CITY.road, z); g.rotation.y = (dir * Math.PI) / 2;
-      const hull = g.children[0]; hull.position.y = Math.sin(clock.elapsedTime * 19 + i) * 0.0016;   // the engine turning over
+      hull.position.y = Math.sin(clock.elapsedTime * 19 + i) * 0.0016;   // the engine turning over
       hull.rotation.z += ((c.stood > 0 ? -0.018 : 0) - hull.rotation.z) * 0.05;   // it kneels to the kerb while people get on
-      for (let k = 1; k <= 4; k++) g.children[k].rotation.x = (c.x * dir) / 0.47;
+      // from a seat in it only BusInside is seen; this one comes back as the visitor steps out
+      hull.visible = !(aboard !== null && cars[aboard] === c && Math.abs(pose.z - z) < HALF && Math.abs(pose.x - c.x) < c.long / 2);
+      wheels.forEach((w, k) => { g.children[k + 1].rotation.x = (c.x * dir) / w.radius; });
     });
   });
   return (
     <>
-      {buses.map((_, i) => (
+      {buses.map((c, i) => (
         <group key={i} ref={(g) => { roots.current[i] = g; }}>
           <group>
-            <mesh geometry={shell} material={body} position={[0, UP + HIGH / 2, 0]} />
-            <mesh geometry={side} material={skins.doors} position={[-WIDE / 2 - 0.004, UP + HIGH / 2, 0]} rotation-y={-Math.PI / 2} />
-            <mesh geometry={side} material={skins.plain} position={[WIDE / 2 + 0.004, UP + HIGH / 2, 0]} rotation-y={Math.PI / 2} />
-            <mesh geometry={end} material={skins.front} position={[0, UP + HIGH / 2, LONG / 2 + 0.004]} />
-            <mesh geometry={end} material={skins.back} position={[0, UP + HIGH / 2, -LONG / 2 - 0.004]} rotation-y={Math.PI} />
-            <mesh geometry={roof} material={snowMat} position={[0, UP + HIGH + 0.02, 0]} />
-            <Box at={[0, UP + HIGH + 0.14, -2.4]} size={[1.5, 0.24, 2.2]} mat={body} />
-            {[-1, 1].map((s) => <group key={s} position={[s * (WIDE / 2 + 0.16), 2.2, LONG / 2 + 0.08]}><Box at={[0, 0, 0]} size={[0.2, 0.42, 0.1]} mat={M.black} /><Box at={[-s * 0.14, 0.24, -0.04]} size={[0.24, 0.04, 0.05]} mat={M.black} /></group>)}
+            <group ref={(g) => { hulls.current[i] = g; }}>
+              {body.map((b) => <mesh key={b.name} geometry={b.geometry} material={FINISH[b.name]} position={b.at} quaternion={b.turn} scale={b.size} />)}
+              <Sheet at={[0, 2.71, 5.83]} size={[1.0, 0.2]} mat={number} />
+            </group>
+            {aboard !== null && cars[aboard] === c && <BusInside />}
           </group>
-          {[[-1, -2.55], [1, -2.55], [-1, 2.9], [1, 2.9]].map(([s, z], k) => <group key={k} position={[s * (WIDE / 2 - 0.12), 0.47, z]}><mesh geometry={tyre} material={rubber} /><mesh geometry={hub} material={M.steel} /></group>)}
-          <Sheet at={[0, 0.013, 0]} size={[3.6, 12.6]} mat={M.contact} turn={FLAT} />
+          {wheels.map((w, k) => (
+            <group key={k} position={w.at}><group rotation-y={w.s > 0 ? 0 : Math.PI}>
+              <mesh geometry={w.round} material={tyre} /><mesh geometry={w.rim.geometry} material={rim} position={w.rim.at} quaternion={w.rim.turn} scale={w.rim.size} />
+            </group></group>
+          ))}
+          <Sheet at={[0, 0.013, 0]} size={[3.7, 13.4]} mat={M.contact} turn={FLAT} />
         </group>
       ))}
     </>
   );
 }
+useGLTF.preload(ASSETS.bus);

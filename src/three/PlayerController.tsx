@@ -7,6 +7,7 @@ import { useRoom } from '../exam/store';
 import { input } from './input';
 import type { Spot } from '../exam/store';
 import { ASHTRAY, BASINS, cabAt, CERTIFICATE, COFFEE_BAR, COOLER, DOORS, FIREWORKS, floorAt, LIFTS, nearStation, onRoad, onTerrace, outdoors, inStreet, KIOSK, COUNTER_Z, shopAt, SHOP_DOORS, pickStation, inGarden, REST, ROOM, SHAFT, SNOWMAN, SPEAK_CHAIR, STALLS, UP, VENDING, walk } from './layout';
+import { inPlot } from './roadPlan';
 import { useToilet, VISITOR_STALLS, washing } from './toilet';
 import { walkers } from './Invigilator';
 import { pose } from './pose';
@@ -17,9 +18,13 @@ import { aimed, buttonAt, callLift, liftFaced, pressButton, rideLift } from './l
 import { light, showing } from './rockets';
 import { takeOut, smoke } from './smoke';
 import { cigarettes, useShop } from './shop';
+import { board, busAt, carry, dropRide, ring, riding } from './ride';
 import { snackAt, useSnacks } from './snacks';
 import { SNOWMAN_STAGES, useSnow } from './snow';
 import { useWater } from './water';
+import { throughDoor } from './doorways';
+import { mind } from './guest';
+import { carAt, driving, driven, drivePlayer, getIn, getOut, leaveCar } from './wheel';
 
 const SPEED = 3.0;
 const MOUSE = 0.0038;   // radians per pixel: a quick turn on a Mac trackpad or mouse
@@ -120,6 +125,35 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const locked = document.pointerLockElement === gl.domElement;
 
     const loo = useToilet.getState();
+    if (phase !== 'walking' && phase !== 'reserving') { dropRide(); leaveCar(); }
+    mind(dt, driven(), phase === 'walking' && !paused);
+    if (riding() || driving()) {
+      // On the bus or at the wheel: they are carried along, whatever else is open on the screen, and can look about and smoke.
+      const free = phase === 'walking' && !paused, k = input.keys, looked = free && (input.look.dx !== 0 || input.look.dy !== 0);
+      if (free) {
+        pose.yaw -= input.look.dx * sensitivity;
+        if (!driving() && !touch && !locked && edge.inside && Math.abs(edge.x) > EDGE) pose.yaw -= Math.sign(edge.x) * ((Math.abs(edge.x) - EDGE) / (1 - EDGE)) ** 2 * EDGE_TURN * dt;
+        pose.pitch = Math.max(-1.1, Math.min(0.9, pose.pitch - input.look.dy * sensitivity));
+      }
+      const f = !free ? 0 : (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - input.stick.y;
+      const s = !free ? 0 : (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.stick.x;
+      if (free && input.interact) { if (driving()) getOut(); else ring(); }
+      else if (free && input.click && !touch && !locked) gl.domElement.requestPointerLock?.();
+      if (free && input.light) smokeOne(clock.elapsedTime, true);
+      input.click = input.interact = input.light = false;
+      input.look.dx = input.look.dy = 0;
+      if (driving()) { velocity.current.x = velocity.current.z = 0; drivePlayer(dt, f, s, looked); }
+      else {
+        const sin = Math.sin(pose.yaw), cos = Math.cos(pose.yaw), slow = (SPEED * 0.5) / Math.max(1, Math.hypot(f, s)), ease = Math.min(1, dt * 10);
+        velocity.current.x += ((-sin * f + cos * s) * slow - velocity.current.x) * ease;
+        velocity.current.z += ((-cos * f - sin * s) * slow - velocity.current.z) * ease;
+        carry(dt, velocity.current.x, velocity.current.z);
+      }
+      pose.speed = 0;
+      if (hovered !== null) useRoom.setState({ hovered: null });
+      if (useRoom.getState().spot) useRoom.setState({ spot: null });
+      return;
+    }
     if (phase === 'walking' && !paused && loo.phase !== 'idle') {
       // In a cubicle: the camera is placed by the toilet's own moves; E stands up again.
       if (input.interact && loo.phase === 'sitting') loo.stand();
@@ -163,12 +197,13 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
     const next = walk(pose, velocity.current.x * dt, velocity.current.z * dt, pose.level);
     pose.x = next.x;
     pose.z = next.z;
+    throughDoor();
     // Up the stairs or in a lift the floor itself rises; past half way they are on the other floor.
     const floor = floorAt(pose.x, pose.z, pose.level), cabin = cabAt(pose.x, pose.z);
     pose.y = cabin >= 0 ? floor : pose.y + (floor - pose.y) * Math.min(1, dt * 14);
     if (cabin >= 0 || (floor > 0.01 && floor < UP - 0.01)) pose.level = floor > UP / 2 ? 1 : 0;
     const outside = pose.level ? onTerrace(pose.x, pose.z) : outdoors(pose.x, pose.z);
-    const snowy = outside && (pose.level > 0 || inGarden(pose.x, pose.z));
+    const snowy = outside && (pose.level > 0 || inGarden(pose.x, pose.z) || inPlot(pose.x, pose.z));
     const spd = Math.hypot(velocity.current.x, velocity.current.z);
     pose.speed = spd / SPEED;   // 0 standing, 1 walking, 1.5 running: drives the head bob
     if (spd > 0.4) { step.current += spd * dt; if (step.current > 0.56) { step.current = 0; if (snowy) sfx.snowStep(); else sfx.footstep(); } } else step.current = 0.3;
@@ -199,6 +234,10 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (ahead({ x: SHOP_DOORS[shop].x, z: COUNTER_Z - 0.6 }, 2.1, 0.6)) spot = 'order';
     } else if (!pose.level && inStreet(pose.x, pose.z)) {
       if (!onRoad(pose.z) && ahead({ x: KIOSK.maxX - 0.2, z: (KIOSK.minZ + KIOSK.maxZ) / 2 }, 2.3, 0.7) && pose.x > KIOSK.maxX) spot = 'kiosk';
+      else if (busAt(pose, dir.current.z)) spot = 'bus';
+      else if (carAt(pose, dir.current) !== null) spot = 'car';
+    } else if (outside && !pose.level && carAt(pose, dir.current) !== null) {
+      spot = 'car';   // left somewhere off the street
     } else if (outside) {
       const box = FIREWORKS.findIndex((b, i) => i === pose.level && ahead(b, 1.7, 0.8));
       spot = box >= 0 && !showing() ? 'fireworks' : !pose.level && ahead(cat, 1.7, 0.75) ? 'cat'
@@ -253,6 +292,12 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       if (s === 'fireworks') { light(pose.level, clock.elapsedTime); return; }
       if (s === 'ashtray') { smokeOne(clock.elapsedTime, outside); return; }
       if (s === 'kiosk') { if (smoke.taking === null) useShop.getState().ask(); return; }
+      if (s === 'bus') {
+        const bus = busAt(pose, dir.current.z);
+        if (bus) board(bus);
+        return;
+      }
+      if (s === 'car') { const car = carAt(pose, dir.current); if (car !== null) getIn(car); return; }
       if (s === 'order') { useShop.getState().order(shop); return; }
       if (s === 'cat') { cat.stroked = clock.elapsedTime; sfx.purr(); useRoom.getState().say('Purrr…'); return; }
       if (s === 'snow') { useSnow.getState().throwBall(camera.position.toArray(), dir.current.toArray() as [number, number, number]); return; }

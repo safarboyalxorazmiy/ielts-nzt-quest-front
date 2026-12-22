@@ -8,6 +8,8 @@ import { WallWithDoor } from './Doors';
 import { Fireworks } from './Fireworks';
 import { Sun, UnderSun } from './Sun';
 import { ChristmasTree, DayClock, WindowFrame, WindowLight, WinterView } from './Winter';
+import { Lamps } from './Lamps';
+import { Warm } from './Warm';
 import { After, SEEN, STAGE, Zone } from './stage';
 import { boothSign, floorTiles, sign } from './textures';
 
@@ -89,6 +91,8 @@ export function RoomEnvironment({ touch }: { touch: boolean }) {
     <group>
       <Reflections />
       <Sun touch={touch} />
+      <Lamps many={touch ? 3 : 5} />
+      <Warm />
 
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, MID]} receiveShadow>
         <planeGeometry args={[W, D]} />

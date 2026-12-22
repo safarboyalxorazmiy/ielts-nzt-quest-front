@@ -13,6 +13,8 @@ import { BRICK, brick, glitter, planks, snowy } from './photo';
 import { pose } from './pose';
 import { Box, FLAT, Sheet } from './shapes';
 import { balls, fly, SNOWMAN_BALLS, useSnow } from './snow';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { plots } from './roadPlan';
 import { setOutdoors, sfx } from './sound';
 
 const rng = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -149,10 +151,11 @@ function Shell() {
 }
 
 /** Two glass leaves that slide apart for whoever comes near, hung on a wall's inner face (`inside`): along x, or along z when `turned`. */
-export function SlidingDoor({ door, inside, turned = false, y = 0 }: { door: { x: number; z: number; width: number; height: number }; inside: number; turned?: boolean; y?: number }) {
+/** `by`: how far the door has been moved from where `door` says, with the building it is in. */
+export function SlidingDoor({ door, inside, turned = false, y = 0, by }: { by?: { dx: number; dz: number }; door: { x: number; z: number; width: number; height: number }; inside: number; turned?: boolean; y?: number }) {
   const left = useRef<Group>(null), right = useRef<Group>(null), k = useRef(0), was = useRef(false);
   useFrame((_, delta) => {
-    const open = pose.level === (y ? 1 : 0) && Math.hypot(pose.x - (turned ? inside : door.x), pose.z - (turned ? door.z : inside)) < 1.9;
+    const open = pose.level === (y ? 1 : 0) && Math.hypot(pose.x - (by?.dx ?? 0) - (turned ? inside : door.x), pose.z - (by?.dz ?? 0) - (turned ? door.z : inside)) < 1.9;
     if (open !== was.current) { was.current = open; if (open) sfx.doorOpen(); else sfx.doorClose(); }
     k.current += ((open ? 1 : 0) - k.current) * Math.min(1, delta * 5);
     const d = (door.width / 2 - 0.04) * k.current;
@@ -359,7 +362,7 @@ export const snowfield = (x0: number, x1: number, z0: number, z1: number) => {
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5.1, -p.getZ(i) / 5.1);
   return g;
 };
-const southGround = snowfield(-460, 460, GARDEN.z0, 460);
+const southGround = mergeGeometries(plots.filter((p) => p.z0 > CITY.farKerb).map((p) => snowfield(p.x0, p.x1, p.z0, p.z1)))!;
 
 /** Seen by the sun alone: the buildings and the fir trees as plain solids, to throw their shadows. */
 const unseen = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });

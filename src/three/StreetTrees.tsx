@@ -7,7 +7,7 @@ import { Many } from './Garden';
 import { GROUND, STREET_TREES } from './layout';
 
 /** `far`: the same tree without its finest twigs, for where they could not be told apart. */
-function grow(seed: number, far = false): BufferGeometry {
+export function grow(seed: number, far = false): BufferGeometry {
   const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), at: number[] = [], normal: number[] = [], colour: number[] = [], index: number[] = [];
   const bark = new Color('#5c5148'), pale = new Color('#8d8478'), snow = new Color('#eef2f8'), c = new Color(), n = new Vector3(), side = new Vector3(), up = new Vector3();
   const limb = (from: Vector3, way: Vector3, long: number, thick: number, depth: number) => {
@@ -40,7 +40,7 @@ function grow(seed: number, far = false): BufferGeometry {
   g.setAttribute('position', new Float32BufferAttribute(at, 3)); g.setAttribute('normal', new Float32BufferAttribute(normal, 3)); g.setAttribute('color', new Float32BufferAttribute(colour, 3)); g.setIndex(index);
   return g;
 }
-const wood = under(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+export const wood = under(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
 const iron = under(new MeshStandardMaterial({ color: '#4a4643', roughness: 1 }), '#4a4643');
 const grille = new RingGeometry(0.12, 0.62, 28, 1).rotateX(-Math.PI / 2);
 

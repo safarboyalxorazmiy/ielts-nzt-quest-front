@@ -12,7 +12,7 @@ const INDOORS = new Vector3(1.2, 7, 2), ROOM_LIGHT = 1.45, ROOM_FILL = 0.4, ROOM
 export const sunward = (h: number, out = new Vector3()) => { const s = sky(h), el = Math.max(0.42, s.el); return out.set(Math.sin(s.az * 1.35) * Math.cos(el), Math.sin(el), Math.cos(s.az * 1.35) * Math.cos(el)); };
 /** Everything put inside takes part: solid things throw shadows and catch them. `userData.flat`: only catches; `userData.lit`: a lit room, neither. */
 export const outside = new Set<Object3D>();
-if (import.meta.env.DEV) Object.assign(window, { __outside: outside });
+if (import.meta.env.DEV && typeof window !== 'undefined') Object.assign(window, { __outside: outside });
 const seen = new WeakSet<Object3D>();
 function prepare() {
   const visit = (o: Object3D, lit: boolean) => {

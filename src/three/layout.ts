@@ -142,6 +142,22 @@ export const CAFE_SHELL = { minX: CAFE.x0 - 0.16, maxX: CAFE.x1, minZ: EXIT.z - 
  *  a row of shops on the far side. The road lies a kerb's height below the pavements. */
 export const GATE = { x: FRONT_DOOR.x, width: 3 };
 export const CITY = { kerb: GARDEN.z0 - 5.8, farKerb: GARDEN.z0 - 18.6, shops: GARDEN.z0 - 24.4, road: GROUND - 0.12 };
+/** The whole city: avenues along x (the one outside the gate is the middle one) and streets along z, all as wide as each other, so many
+ *  metres apart. `WORLD`: how far out the visitor may go, any way they like. */
+export const WORLD = 640;
+export const ROAD_HALF = (CITY.kerb - CITY.farKerb) / 2, AVENUE = (CITY.kerb + CITY.farKerb) / 2;
+export const AVENUES = [-2, -1, 0, 1, 2].map((i) => AVENUE + i * 260), STREETS = [-450, -190, 190, 450];
+/** How wide the pavements are: on an avenue's near (+z) and far (-z) sides, and on both sides of a street. */
+export const PAVEMENT = { near: 5.8, far: CITY.farKerb - CITY.shops + 1, street: 5 };
+export const roadAt = (x: number, z: number) => AVENUES.some((a) => Math.abs(z - a) < ROAD_HALF) || STREETS.some((s) => Math.abs(x - s) < ROAD_HALF);
+/** The other mock exam centers, each on an avenue's near side. They are the same building as the one by the garden, `dx`, `dz` away from it:
+ *  its rooms exist once, and whoever goes in at any of these doors is in them (doorways.ts). */
+export interface Branch { name: string; dx: number; dz: number }
+const branch = (name: string, x: number, avenue: number): Branch => ({ name, dx: x - FRONT_DOOR.x, dz: AVENUES[avenue] + ROAD_HALF + PAVEMENT.near + 4 - ENTRY_SHELL.minZ });
+export const BRANCHES = [branch('Chilonzor', -320, 2), branch('Yunusobod', 330, 1), branch('Sergeli', -70, 3), branch('Mirzo Ulug‘bek', 320, 4), branch('Olmazor', -300, 0)];
+export const CENTER = 'Mock Exam Center';
+/** A branch's wing, beside its lobby (in the main building's place that is the exam room). */
+export const WING = { minX: ENTRY_SHELL.minX - 14, maxX: ENTRY_SHELL.minX, minZ: ENTRY_SHELL.minZ + 0.6, maxZ: ENTRY_SHELL.maxZ, height: ENTRY_SHELL.height - 0.5 };
 export const CROSSING = { x: GATE.x, width: 4 };
 /** The middle of each lane, and which way it drives (on the right). */
 export const LANES = [0, 1, 2, 3].map((i) => ({ z: CITY.kerb - 1.6 - i * 3.2, dir: i < 2 ? 1 : -1 }));
@@ -164,6 +180,18 @@ export const SHELTER: Box = { minX: 22.4, maxX: 26.6, minZ: CITY.kerb + 0.6, max
 export const STREET_BENCHES = [{ x: 13.6, z: GARDEN.z0 - 1.05, turn: Math.PI }, { x: -10.5, z: GARDEN.z0 - 1.05, turn: Math.PI }, { x: 17.6, z: CITY.farKerb - 0.95, turn: Math.PI }];
 export const BINS = [{ x: 15, z: GARDEN.z0 - 1 }, { x: -9.1, z: GARDEN.z0 - 1 }, { x: 21.7, z: CITY.kerb + 1.25 }, { x: 15.4, z: CITY.shops + 0.5 }, { x: -4.6, z: CITY.shops + 0.3 }];
 export const MANHOLES = [{ x: 14.5, z: CITY.kerb - 3.2, y: CITY.road }, { x: -6, z: CITY.farKerb + 3.3, y: CITY.road }, { x: 29, z: CITY.farKerb + 6.2, y: CITY.road }, { x: -20, z: CITY.kerb - 6.2, y: CITY.road }, { x: 11.5, z: GARDEN.z0 - 3.4, y: GROUND }, { x: -3, z: CITY.shops + 3.1, y: GROUND }];
+/** Two supercars, parked at first on the near pavement on either side of the gate; wheel.ts moves them when they are driven. `yaw`: the
+ *  way the nose points; `ready`: whether it has been loaded and drawn. */
+export interface Supercar { name: 'lamborghini' | 'ferrari'; x: number; z: number; y: number; yaw: number; pitch: number; v: number; steer: number; ready: boolean }
+const parked = (name: Supercar['name'], x: number, yaw: number): Supercar => ({ name, x, z: CITY.kerb + 4.35, y: GROUND, yaw, pitch: 0, v: 0, steer: 0, ready: false });
+export const SUPERCARS = [parked('lamborghini', -3.6, Math.PI / 2 - 0.05), parked('ferrari', 18.8, -Math.PI / 2 + 0.05)];
+/** Half of a supercar's width and length. */
+export const CAR_HALF = { x: 0.98, z: 2.42 };
+/** Whether a spot is within `r` of a supercar. */
+export const inCar = (c: { x: number; z: number; yaw: number }, x: number, z: number, r = 0) => {
+  const dx = x - c.x, dz = z - c.z, s = Math.sin(c.yaw), k = Math.cos(c.yaw);
+  return Math.abs(dx * k - dz * s) < CAR_HALF.x + r && Math.abs(dx * s + dz * k) < CAR_HALF.z + r;
+};
 /** The cars on the road right now: roadRules.ts keeps these where they are. */
 export const TRAFFIC: Box[] = [];
 const STREET = (WINDOW.x0 + WINDOW.x1) / 2;
@@ -237,11 +265,10 @@ export const OBSTACLES: Box[] = [
   ...GLASS.map((g) => ({ minX: g.x - g.width / 2, maxX: g.x + g.width / 2, minZ: g.z - 0.04, maxZ: g.z + 0.04 })),
 ];
 
-/** How far out the visitor may wander, any way they like: as far as the haze. */
-export const WORLD = 400;
 /** What stands on the ground as seen from outside. The skyline (Towers.tsx) adds its own buildings. */
 export const REAR_SHELL = { minX: RESTROOMS[0].x0 - 0.3, maxX: SPEAK.x1 + 0.3, minZ: ROOM.front, maxZ: REST.z1 + 0.3, height: 3.3 };
-export const BUILDINGS: Box[] = [EXAM_SHELL, ENTRY_SHELL, CAFE_SHELL, REAR_SHELL, { minX: -24.6, maxX: 38.4, minZ: CITY.shops - SHOP_DEPTH - 0.3, maxZ: CITY.shops }];
+export const BUILDINGS: Box[] = [EXAM_SHELL, ENTRY_SHELL, CAFE_SHELL, REAR_SHELL, { minX: -24.6, maxX: 38.4, minZ: CITY.shops - SHOP_DEPTH - 0.3, maxZ: CITY.shops },
+  ...BRANCHES.flatMap(({ dx, dz }) => [ENTRY_SHELL, WING].map((b) => ({ minX: b.minX + dx, maxX: b.maxX + dx, minZ: b.minZ + dz, maxZ: b.maxZ + dz })))];
 /** Open ground: anywhere that nothing is built on, at least `r` from a wall. */
 const open = (x: number, z: number, r = 0) => Math.abs(x) < WORLD && Math.abs(z) < WORLD && !BUILDINGS.some((b) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r);
 /** The garden's fences, from one end to the other. They are low, and stepped over. */
@@ -296,7 +323,7 @@ export function floorAt(x: number, z: number, level: number): number {
   if (x > STAIRS.x0 && x < STAIRS.x1 && z > STAIRS.z0 && z < STAIRS.z1) return (UP * (z - STAIRS.z0)) / (STAIRS.z1 - STAIRS.z0);
   const c = cabAt(x, z);
   if (c >= 0) return LIFTS[c].pos * UP;
-  return level ? UP : inStreet(x, z) && onRoad(z) ? CITY.road : outdoors(x, z) || shopAt(x, z) >= 0 ? GROUND + (z < CITY.shops ? 0 : overFence(x, z)) : 0;
+  return level ? UP : roadAt(x, z) ? CITY.road : outdoors(x, z) || shopAt(x, z) >= 0 ? GROUND + (z < CITY.shops ? 0 : overFence(x, z)) : 0;
 }
 
 /** Inside the main room, the hall, the restrooms or the speaking room, or passing through an open door between them. */
@@ -314,13 +341,16 @@ const inside = (x: number, z: number) => {
     || (x > CAFE.x1 - r - 0.05 && x < HALL.x0 + r + 0.05 && Math.abs(z - ARCH.z) <= ARCH.width / 2 - r));
   const outside = open(x, z, r);   // a body's width off the walls
   const shop = SHOPS.some((s, i) => (x >= s.x0 + SHOP_WALL + r && x <= s.x1 - SHOP_WALL - r && z >= COUNTER_Z && z <= CITY.shops - SHOP_WALL - r) || doorway(SHOP_DOORS[i]));
-  const lobbyIn = lobbyFloor(x, z, ENTRANCE.z1) || between(x, z, 0) || doorway(PORTAL) || doorway(FRONT_DOOR);
+  const lobbyIn = lobbyFloor(x, z, ENTRANCE.z1) || between(x, z, 0) || doorway(PORTAL) || doorway(FRONT_DOOR) || BRANCHES.some((b) => doorway({ ...FRONT_DOOR, x: FRONT_DOOR.x + b.dx, z: FRONT_DOOR.z + b.dz }));
   return main || hall || cafe || outside || shop || lobbyIn || doorway(EXIT) || room || rest || doorway(toHall) || doorway(toRoom);
 };
 
 const blocked = (x: number, z: number, level: number) =>
-  !(level ? upstairs(x, z) : inside(x, z)) ||
+  !(level ? upstairs(x, z) : inside(x, z)) || (!level && SUPERCARS.some((c) => inCar(c, x, z, PLAYER_RADIUS))) ||
   [...(level ? UP_OBSTACLES : OBSTACLES), ...(level ? [] : TRAFFIC)].some((o) => x > o.minX - PLAYER_RADIUS && x < o.maxX + PLAYER_RADIUS && z > o.minZ - PLAYER_RADIUS && z < o.maxZ + PLAYER_RADIUS);
+
+/** Whether the visitor can stand there, downstairs or out of doors. */
+export const standable = (x: number, z: number) => !blocked(x, z, 0);
 
 /** Move, sliding along whatever is in the way. Long steps are cut up so nothing is jumped over. */
 export function walk(from: { x: number; z: number }, dx: number, dz: number, level = 0): { x: number; z: number } {

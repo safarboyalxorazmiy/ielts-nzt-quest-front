@@ -1,5 +1,6 @@
 /** The hall behind the exam room's near wall. Through the door it runs sideways, 13 m to the right, to the speaking
  *  room's door near its far end: two benches to wait on, a runner, notices, a water cooler, a plant and soft lights. */
+import { Lamp } from './Lamps';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useMemo, useRef } from 'react';
 import type { Group, Mesh } from 'three';
@@ -53,7 +54,7 @@ function WaterCooler({ x, z }: { x: number; z: number }) {
       ))}
       <mesh position={[0, 1.0, 0]}><cylinderGeometry args={[0.1, 0.13, 0.04, 24]} />{white}</mesh>
       <mesh geometry={bottle} position={[0, 1.02, 0]}>
-        <meshPhysicalMaterial color="#8fc8ef" transparent opacity={0.55} roughness={0.08} transmission={0.4} thickness={0.02} depthWrite={false} />
+        <meshPhysicalMaterial color="#8fc8ef" transparent opacity={0.42} roughness={0.08} depthWrite={false} />
       </mesh>
       <BottleWater />
     </group>
@@ -130,7 +131,7 @@ export function Hall() {
           <planeGeometry args={[0.55, 0.55]} /><meshBasicMaterial color="#fff6e6" toneMapped={false} />
         </mesh>
       ))}
-      {[CX - 4.4, CX + 4.4].map((x) => <pointLight key={x} position={[x, 2.4, CZ]} color="#ffe8c8" intensity={2.5} distance={8} decay={2} />)}
+      {[CX - 4.4, CX + 4.4].map((x) => <Lamp key={x} position={[x, 2.4, CZ]} color="#ffe8c8" intensity={2.5} distance={8} />)}
 
       <Suspense fallback={null}>
         {BENCHES.flatMap((b) => [b.minX + 0.42, b.maxX - 0.42]).map((x) => (

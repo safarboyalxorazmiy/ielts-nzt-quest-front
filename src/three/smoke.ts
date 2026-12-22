@@ -1,4 +1,4 @@
-/** A cigarette from the packet bought at the kiosk (shop.ts): it is taken out of the box, then lit. Outside only: it is put out at any door, and it costs a cough
+/** A cigarette from the packet bought at the kiosk (shop.ts): it is taken out of the box, then lit. Outside, on the bus or in a car: it is put out at any other door, and it costs a cough
  *  and some energy. Rules only; Cigarette.tsx draws it. */
 import { useRoom } from '../exam/store';
 import { LIGHTERS } from './Lighter';

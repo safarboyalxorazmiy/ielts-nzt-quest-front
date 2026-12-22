@@ -3,12 +3,13 @@
  *  basins under a backlit mirror that really reflects, four full-height walnut cubicles with wall-hung toilets, and a light
  *  over each cubicle door, green when it is free and red when it is bolted. The men's has urinals, the women's a powder bench.
  *  Other candidates come and go, each to their own. Nothing past the hall is drawn while its door is shut. */
-import { useFrame, useThree } from '@react-three/fiber';
+import { Lamp } from './Lamps';
+import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, ExtrudeGeometry, type Group, LatheGeometry, type Material, type Mesh, MeshBasicMaterial, Shape, SRGBColorSpace, Vector2 } from 'three';
 import { ASSETS } from './assets';
 import { DoorLeaf, wallPieces } from './Doors';
-import { M, slab, textures } from './finishes';
+import { M, slab } from './finishes';
 import { Invigilator, walkers } from './Invigilator';
 import { BASINS, COUNTER_DEPTH, COUNTERS, DOORS, HALL, LOBBY, LOBBY_BENCH, LOBBY_PLANTER, POWDER_BENCH, REST, RESTROOMS, STALLS, TOWERS, URINALS, type Restroom as RoomDef, outdoors } from './layout';
 import { Box, Corners, FLAT, Sheet, type P3 } from './shapes';
@@ -418,19 +419,13 @@ function route(stall: number, basin: number, outside: Stop[]): Stop[] {
 }
 
 export function Restroom({ touch }: { touch: boolean }) {
-  const { gl, scene, camera } = useThree();
   const lobby = useRef<Group>(null), rooms = useRef<(Group | null)[]>([]);
   const seen = useRef(performance.now() + 2500);   // drawn for the first moments, so nothing has to be prepared at the door
   const signs = useMemo(() => {
     const lit = (map: CanvasTexture, transparent = false) => new MeshBasicMaterial({ map, transparent, toneMapped: false });
     return { rooms: RESTROOMS.map((r) => lit(roomSign(r.name))), figures: [lit(doorFigure(false), true), lit(doorFigure(true), true)], entry: lit(entrySign()), flag: lit(flagSign()), notice: lit(washNotice()) };
   }, []);
-  useEffect(() => {
-    // Shaders and textures are made ready now rather than with a stutter as the door first opens.
-    textures.forEach((t) => gl.initTexture(t));
-    void gl.compileAsync(scene, camera).catch(() => undefined);
-    return () => setEcho(0);
-  }, [gl, scene, camera]);
+  useEffect(() => () => setEcho(0), []);
   useFrame(() => {
     const now = performance.now(), inside = pose.z > HALL.z1 && !outdoors(pose.x, pose.z);
     if (inside || near(ENTRY.x, ENTRY.z + 0.15, 1.3)) seen.current = Math.max(seen.current, now + 1600);   // until the door has swung shut
@@ -456,8 +451,8 @@ export function Restroom({ touch }: { touch: boolean }) {
       </group>
 
       {/* The lamps stay on whatever is drawn: a change in their number would make every material in the building rebuild. */}
-      <pointLight position={[(LOBBY.x0 + LOBBY.x1) / 2, 1.9, (LOBBY.z0 + LOBBY.z1) / 2]} color="#ffdcb0" intensity={5} distance={5} decay={2} />
-      {RESTROOMS.map((r) => <pointLight key={r.name} position={[(r.x0 + r.x1) / 2, 1.95, REST.z0 + 2.2]} color="#ffe6c8" intensity={6} distance={8} decay={2} />)}
+      <Lamp position={[(LOBBY.x0 + LOBBY.x1) / 2, 1.9, (LOBBY.z0 + LOBBY.z1) / 2]} color="#ffdcb0" intensity={5} distance={5} />
+      {RESTROOMS.map((r) => <Lamp key={r.name} position={[(r.x0 + r.x1) / 2, 1.95, REST.z0 + 2.2]} color="#ffe6c8" intensity={6} distance={8} />)}
 
       <group ref={lobby}><Lobby signs={signs} /></group>
       {RESTROOMS.map((r, i) => <group key={r.name} ref={(g) => { rooms.current[i] = g; }}><Room room={r} index={i} touch={touch} notice={signs.notice} /></group>)}

@@ -1,14 +1,16 @@
 /** The entrance lobby off the hall, with glass doors to the street, a staircase and two lifts; the lounge above it; and the roof
  *  terrace over the exam room, deep in snow, looking out on the town. */
+import { Lamp } from './Lamps';
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useMemo, useRef, useState } from 'react';
-import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, type Group, type Material, type Mesh, MeshStandardMaterial, SRGBColorSpace } from 'three';
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, type Group, type Material, type Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace } from 'three';
 import { ASSETS } from './assets';
 import { wallPieces } from './Doors';
 import { M } from './finishes';
 import { SlidingDoor, snowMat } from './Garden';
 import { BRICK, brick } from './photo';
-import { cabAt, ENTRANCE, ENTRY_SHELL, EXAM_SHELL, FRONT_DOOR, LIFT_BUTTONS, LIFT_PANEL, type LiftButton, LIFTS, SHAFT, SOFAS, STAIRS, TERRACE, TERRACE_DOOR, UP } from './layout';
+import { cabAt, CENTER, ENTRANCE, ENTRY_SHELL, EXAM_SHELL, FRONT_DOOR, LIFT_BUTTONS, LIFT_PANEL, type LiftButton, LIFTS, SHAFT, SOFAS, STAIRS, TERRACE, TERRACE_DOOR, UP } from './layout';
+import { lettering } from './shopSigns';
 import { aimed, updateLifts } from './lifts';
 import { pose } from './pose';
 import { Prop } from './Prop';
@@ -266,8 +268,10 @@ function Terrace() {
   );
 }
 
-export function Upstairs() {
-  useFrame((_, delta) => updateLifts(Math.min(delta, 0.05), pose), -3);
+/** What everything out on the street is lettered with. */
+const nameSign = new MeshBasicMaterial({ map: lettering(CENTER.toUpperCase(), '#f3e6d3', 6), transparent: true, toneMapped: false });
+/** The building at the street door: the lobby, the shell of the floor above, and the lift shaft. The other exam centers have one too, moved `by` so much. */
+export function Lobby({ by }: { by?: { dx: number; dz: number } }) {
   const S = ENTRY_SHELL, H0 = UP - 0.4;   // the lobby's ceiling is the lounge's floor
   const front: Hole[] = [{ at: FRONT_DOOR.x, width: FRONT_DOOR.width, height: FRONT_DOOR.height }, { at: 5.72, width: 1.2, height: 2.3, sill: 0.5 }];
   const view: Hole[] = [{ at: 8.3, width: 5.6, height: 2.35, sill: 0.4 }];
@@ -277,12 +281,9 @@ export function Upstairs() {
   const liftHoles: Hole[] = LIFTS.map((l) => ({ at: l.z, width: 1, height: 2.16 }));
   return (
     <group>
-      {/* the lobby */}
       <Box at={[CX, -0.046, CZ]} size={[W, 0.1, D]} mat={M.floor} u={2} />
       <Box at={[(STAIRS.x1 + SHAFT.minX) / 2 + 0.1, H0 - 0.012, CZ - 0.6]} size={[0.07, 0.02, D - 2.4]} mat={M.soft} />
       <Box at={[(STAIRS.x1 + SHAFT.minX) / 2 - 1.0, H0 - 0.012, CZ - 0.6]} size={[0.07, 0.02, D - 2.4]} mat={M.soft} />
-      <pointLight position={[8, 2.6, 2]} color="#ffe8c8" intensity={7} distance={9} decay={2} />
-      <pointLight position={[8, UP + 2.2, 2]} color="#ffdfb8" intensity={7} distance={9} decay={2} />
       {/* the floor between, open over the stairs and the lifts */}
       {([[STAIRS.x1, SHAFT.minX, E.z0, E.z1], [E.x0, STAIRS.x1, E.z0, STAIRS.z0], [E.x0, STAIRS.x1, STAIRS.z1, E.z1], [SHAFT.minX, E.x1, E.z0, SHAFT.minZ], [SHAFT.minX, E.x1, SHAFT.maxZ, E.z1]]).map(([a, b, c, d], i) => (
         <group key={i}>
@@ -306,7 +307,7 @@ export function Upstairs() {
       <Box at={[(S.minX + S.maxX) / 2, S.height + 0.04, (S.minZ + E.z1) / 2 + 0.1]} size={[S.maxX - S.minX + 0.2, 0.2, E.z1 - S.minZ + 0.4]} mat={snowMat} />
 
       {/* the front door, its canopy and mats */}
-      <SlidingDoor door={FRONT_DOOR} inside={E.z0 + 0.05} />
+      <SlidingDoor door={FRONT_DOOR} inside={E.z0 + 0.05} by={by} />
       <Box at={[FRONT_DOOR.x, 2.62, S.minZ - 0.55]} size={[2.7, 0.08, 1.15]} mat={M.black} />
       <Box at={[FRONT_DOOR.x, 2.71, S.minZ - 0.55]} size={[2.66, 0.1, 1.1]} mat={snowMat} />
       <Box at={[FRONT_DOOR.x, 2.575, S.minZ - 0.55]} size={[1.6, 0.012, 0.07]} mat={M.warm} />
@@ -318,10 +319,22 @@ export function Upstairs() {
       <Stairs />
       <Board at={[E.x0 + 0.006, 1.75, -0.7]} size={[0.95, 0.5]} rows={[['1', 'Lounge · Roof'], ['0', 'Exam hall · Café']]} turn={Math.PI / 2} />
 
-      {/* the lifts */}
       {[0, 1].map((l) => <Wall key={l} at={SHAFT.minX + 0.03} from={SHAFT.minZ} to={SHAFT.maxZ} y={l * UP} h={l ? TOP - UP : H0} thick={0.06} holes={liftHoles} turned mat={M.darkStone} u={[1.2, 1.2]} />)}
       {[SHAFT.minZ, SHAFT.maxZ].map((z, i) => <Box key={z} at={[(SHAFT.minX + SHAFT.maxX) / 2, TOP / 2, z + (i ? -0.03 : 0.03)]} size={[SHAFT.maxX - SHAFT.minX, TOP, 0.06]} mat={M.darkStone} u={1.2} />)}
       <Box at={[(SHAFT.minX + SHAFT.maxX) / 2 + 0.05, TOP / 2, (SHAFT.minZ + SHAFT.maxZ) / 2]} size={[SHAFT.maxX - SHAFT.minX - 0.12, TOP, 0.08]} mat={M.shadowed} />
+      <Sheet at={[(S.minX + S.maxX) / 2, 3.42, S.minZ - 0.012]} size={[4.2, 0.66]} mat={nameSign} turn={[0, Math.PI, 0]} />
+    </group>
+  );
+}
+
+export function Upstairs() {
+  useFrame((_, delta) => updateLifts(Math.min(delta, 0.05), pose), -3);
+  return (
+    <group>
+      <Lobby />
+      <Lamp position={[8, 2.6, 2]} color="#ffe8c8" intensity={7} distance={9} />
+      <Lamp position={[8, UP + 2.2, 2]} color="#ffdfb8" intensity={7} distance={9} />
+      {/* the lifts */}
       {LIFTS.map((_, i) => <Lift key={i} i={i} />)}
 
       {/* the lounge */}

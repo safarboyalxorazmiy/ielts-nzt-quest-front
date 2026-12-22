@@ -2,11 +2,12 @@
  *  changes. Cars and shop windows use it in place of the rooms' reflections. */
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import { BackSide, BoxGeometry, Color, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace } from 'three';
+import { type Texture, BackSide, BoxGeometry, Color, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace } from 'three';
 import { sky, useDay } from './day';
 
+let now: Texture | null = null;   // for what is loaded after the reflections were last redone
 const shiny: { m: MeshStandardMaterial; much: number }[] = [];
-export function reflecting<T extends MeshStandardMaterial>(m: T, much = 1): T { shiny.push({ m, much }); return m; }
+export function reflecting<T extends MeshStandardMaterial>(m: T, much = 1): T { shiny.push({ m, much }); if (now) { m.envMap = now; m.envMapIntensity = much; } return m; }
 
 export function useCityReflections() {
   const gl = useThree((s) => s.gl), h = useDay((d) => Math.round(d.h * 4) / 4);
@@ -22,6 +23,7 @@ export function useCityReflections() {
     for (let i = -3; i <= 3; i++) for (const z of [-1, 1]) { const t = 14 + ((i * 7 + 21) % 5) * 5; put(i * 17, t / 2, z * 34, 14, t, 8, wall); if (z < 0) put(i * 17, 1.8, -29.8, 11, 2.6, 0.4, lit); }
     if (s.dark > 0.2) for (let i = -4; i <= 4; i++) for (const z of [-1, 1]) put(i * 14, 6.5, z * 7, 1, 0.25, 1.6, new Color('#ffe2b0').multiplyScalar(9 * s.dark));
     const pm = new PMREMGenerator(gl), target = pm.fromScene(scene, 0.012);
+    now = target.texture;
     shiny.forEach(({ m, much }) => { const first = !m.envMap; m.envMap = target.texture; m.envMapIntensity = much; if (first) m.needsUpdate = true; });
     pm.dispose(); dome.geometry.dispose(); dome.material.dispose(); box.dispose(); made.forEach((m) => m.dispose());
     return () => target.dispose();

@@ -15,7 +15,7 @@ const word = (g: CanvasRenderingContext2D, text: string, x: number, y: number, s
   g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = colour; g.textAlign = align; g.textBaseline = 'middle'; g.letterSpacing = `${spacing}px`; g.fillText(text, x + spacing / 2, y); g.letterSpacing = '0px';
 };
 /** Lettering alone, to stand on a shop's front. */
-export const lettering = (text: string, colour: string, spacing = 0, weight = 700) => paint(`word:${text}:${colour}`, 1024, 160, (g) => word(g, text, 512, 84, 118, colour, weight, 'center', spacing));
+export const lettering = (text: string, colour: string, spacing = 0, weight = 700) => paint(`word:${text}:${colour}`, 1024, 160, (g) => { g.font = `${weight} 118px ${FONT}`; g.letterSpacing = `${spacing}px`; word(g, text, 512, 84, Math.min(118, (118 * 990) / g.measureText(text).width), colour, weight, 'center', spacing); });
 
 export const arches = () => paint('arches', 512, 448, (g) => {
   g.strokeStyle = '#ffc72c'; g.lineCap = 'butt'; g.lineJoin = 'round';
@@ -125,25 +125,9 @@ export const foodPoster = (shop: number) => paint(`food:${shop}`, 512, 640, (g) 
   else { for (const [x, y] of [[196, 250], [262, 224], [322, 252], [230, 278], [292, 284]]) { e(x, y, 54, 42, '#b8651f'); e(x - 10, y - 10, 36, 25, '#d38634'); } g.fillStyle = '#fff'; g.beginPath(); g.moveTo(134, 286); g.lineTo(378, 286); g.lineTo(344, 520); g.lineTo(168, 520); g.closePath(); g.fill(); g.fillStyle = '#e4002b'; for (let i = 0; i < 4; i++) { const x = 152 + i * 62; g.beginPath(); g.moveTo(x, 286); g.lineTo(x + 32, 286); g.lineTo(x * 0.72 + 88, 520); g.lineTo(x * 0.72 + 66, 520); g.closePath(); g.fill(); } }
 });
 
-/** A city bus, side on (`doors`: the side with the doors), and its two ends. With `lit` only what shines at night: the windows and the number. */
-const BUS_GREEN = '#1c7a4c';
-export const busSide = (doors: boolean, lit: boolean) => paint(`bus:${doors}:${lit}`, 2048, 432, (g) => {
-  g.fillStyle = lit ? '#000' : '#f1f3f2'; g.fillRect(0, 0, 2048, 432);
-  if (!lit) { g.fillStyle = BUS_GREEN; g.fillRect(0, 318, 2048, 114); g.beginPath(); g.moveTo(0, 318); g.bezierCurveTo(500, 318, 620, 60, 1000, 0); g.lineTo(620, 0); g.bezierCurveTo(330, 60, 200, 240, 0, 250); g.fill(); g.fillStyle = '#0e1214'; g.beginPath(); g.roundRect(30, 60, 1990, 190, 22); g.fill(); }
-  const light = (x: number, w: number, y = 68, h = 174) => { const f = g.createLinearGradient(0, y, 0, y + h); if (lit) { f.addColorStop(0, '#ffe9c4'); f.addColorStop(1, '#b98c55'); } else { f.addColorStop(0, '#2c383e'); f.addColorStop(1, '#161d21'); } g.fillStyle = f; g.fillRect(x, y, w, h); };
-  let s = doors ? 11 : 23; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const head = (x: number, y: number) => { g.fillStyle = lit ? '#4a3018' : '#0b0f11'; g.beginPath(); g.ellipse(x, y, 17, 21, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, y + 58, 38, 40, 0, Math.PI, 0); g.fill(); g.fillRect(x - 38, y + 57, 76, 242 - y - 57); };
-  for (let i = 0; i < 9; i++) { const x = 40 + i * 219; light(x, 207); if (r() < 0.75) head(x + 50 + r() * 40, 160); if (r() < 0.6) head(x + 145 + r() * 30, 156 + r() * 10); }
-  if (doors) for (const x of [150, 900, 1690]) { g.fillStyle = lit ? '#000' : '#0e1214'; g.fillRect(x, 52, 200, 366); light(x + 10, 84, 64, 330); light(x + 106, 84, 64, 330); }
-  if (!lit) { g.fillStyle = '#0a0b0c'; for (const x of [500, 1480]) { g.beginPath(); g.arc(x, 432, 104, Math.PI, 0); g.fill(); } g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; for (let x = 0; x < 2048; x += 256) { g.beginPath(); g.moveTo(x, 262); g.lineTo(x, 432); g.stroke(); } const d = g.createLinearGradient(0, 330, 0, 432); d.addColorStop(0, 'rgba(120,108,92,0)'); d.addColorStop(1, 'rgba(120,108,92,.75)'); g.fillStyle = d; g.fillRect(0, 330, 2048, 102); }
-  if (doors) { g.fillStyle = '#0a0a0a'; g.fillRect(1240, 72, 190, 46); word(g, '67  CITY CENTRE', 1335, 96, 30, '#ff9a2e', 700); }
+/** The blue sign of a car park. */
+export const parkingSign = () => paint('parking', 256, 256, (g) => {
+  g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#1558b0'; g.beginPath(); g.roundRect(10, 10, 236, 236, 18); g.fill(); word(g, 'P', 128, 138, 190, '#ffffff', 700);
 });
-export const busEnd = (front: boolean, lit: boolean) => paint(`bus-end:${front}:${lit}`, 512, 512, (g) => {
-  g.fillStyle = lit ? '#000' : '#f1f3f2'; g.fillRect(0, 0, 512, 512);
-  if (!lit) { g.fillStyle = BUS_GREEN; g.fillRect(0, 392, 512, 120); g.fillStyle = '#0e1214'; g.beginPath(); g.roundRect(20, 16, 472, front ? 330 : 230, 30); g.fill(); g.fillStyle = '#1a1c1e'; g.fillRect(0, 468, 512, 44); }
-  const f = g.createLinearGradient(0, 100, 0, 330); if (lit) { f.addColorStop(0, '#d8b98a'); f.addColorStop(1, '#5d452a'); } else { f.addColorStop(0, '#35444c'); f.addColorStop(1, '#161d21'); } g.fillStyle = f; g.beginPath(); g.roundRect(36, 98, 440, front ? 236 : 132, 18); g.fill();
-  if (front) { g.fillStyle = lit ? '#1e1309' : '#080b0c'; g.beginPath(); g.ellipse(352, 222, 25, 31, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(352, 322, 62, 68, 0, Math.PI, 0); g.fill(); g.fillRect(290, 320, 124, 14); }
-  g.fillStyle = '#0a0a0a'; g.fillRect(56, 28, 400, 58); word(g, front ? '67  CITY CENTRE' : '67', 256, 59, 44, '#ff9a2e', 800);
-  for (const x of [66, 446]) { g.fillStyle = front ? '#fff6e0' : '#c01620'; g.beginPath(); g.roundRect(x - 40, front ? 398 : 340, 80, front ? 40 : 86, 14); g.fill(); }
-  if (!lit) { g.fillStyle = '#f4f4f1'; g.fillRect(190, 430, 132, 30); word(g, '01 | 284 BUA', 256, 446, 20, '#17181a', 700); }
-});
+/** Where a bus is bound, in lamps. */
+export const busNumber = () => paint('bus-number', 640, 128, (g) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 640, 128); word(g, '67  CITY CENTRE', 320, 67, 68, '#ff9a2e', 800); });

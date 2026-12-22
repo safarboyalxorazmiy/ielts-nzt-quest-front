@@ -3,7 +3,9 @@
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, ShaderMaterial, SRGBColorSpace } from 'three';
 import { sky, useDay } from './day';
-import { BUILDINGS, CITY, GROUND } from './layout';
+import { type Box, BUILDINGS, CITY, GROUND, WORLD } from './layout';
+import { LOTS } from './parking';
+import { plots } from './roadPlan';
 import { sunward } from './Sun';
 import { HAZE } from './Winter';
 
@@ -38,7 +40,24 @@ const TOWERS: Tower[] = [
 /** The blocks of flats that stand along the street. */
 export const FLATS = TOWERS.filter((t) => t.kind === 1 && t.w && Math.abs(t.x) < 115 && (t.z === S - 9 || t.z === -12)).map((t) => ({ x: t.x, z: t.z, w: t.w!, d: t.d!, h: t.h }));
 
-for (const t of TOWERS) { const ring = t.ring(0), xs = ring.map(([x]) => t.x + x), zs = ring.map(([, z]) => t.z + z); BUILDINGS.push({ minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) }); }
+const boxOf = (t: Tower): Box => { const ring = t.ring(0), xs = ring.map(([x]) => t.x + x), zs = ring.map(([, z]) => t.z + z); return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) }; };
+BUILDINGS.push(...TOWERS.map(boxOf));
+/** The other blocks of the city: houses in rows round the edge of each, some taller ones within, wherever nothing stands yet; higher towards the centre. */
+{
+  let seed = 4177; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), walls = ['#d9cdbb', '#c7bba9', '#dcd8d0', '#cbb9a2', '#d5cab9', '#c9beb0', '#dad4ca'], glassy = ['#5d7f97', '#4d7488', '#6f95a8', '#587c90'];
+  const add = (x: number, z: number, w: number, d: number) => {
+    if (Math.abs(x) > WORLD + 120 || Math.abs(z) > WORLD + 120) return;
+    const high = Math.exp(-Math.hypot(x, z + 150) / 420), glass = r() < 0.14 + 0.25 * high, h = glass ? 34 + r() * 60 * (0.4 + high) : 15 + Math.floor(r() * 7) * 3.1 + 12 * high * r(), t = glass && r() < 0.35 ? round(x, z, Math.min(w, d) * 0.42, h, glassy[Math.floor(r() * 4)], r() * 0.15) : block(x, z, w, d, h, glass ? 0 : 1, glass ? glassy[Math.floor(r() * 4)] : walls[Math.floor(r() * 7)]), b = boxOf(t);
+    if ([...BUILDINGS, ...LOTS.map((l) => ({ minX: l.x0, maxX: l.x1, minZ: l.z0, maxZ: l.z1 }))].some((o) => b.minX < o.maxX + 5 && b.maxX > o.minX - 5 && b.minZ < o.maxZ + 5 && b.maxZ > o.minZ - 5)) return;
+    TOWERS.push(t); BUILDINGS.push(b);
+  };
+  for (const p of plots) {
+    const x0 = Math.max(p.x0, -WORLD - 120), x1 = Math.min(p.x1, WORLD + 120), z0 = Math.max(p.z0, -WORLD - 120), z1 = Math.min(p.z1, WORLD + 120), home = p.x0 > -190 && p.x1 < 190 && p.z0 > CITY.farKerb && p.z0 < 0;
+    for (const [z, on] of [[z0, 1], [z1, -1]] as const) if (!(home && on === 1)) for (let x = x0 + 16; x < x1 - 14; x += 31 + r() * 9) add(x, z + on * (10.5 + r() * 2), 21 + r() * 6, 15 + r() * 3);
+    for (const [x, on] of [[x0, 1], [x1, -1]] as const) for (let z = z0 + 38; z < z1 - 32; z += 31 + r() * 9) add(x + on * (10.5 + r() * 2), z, 15 + r() * 3, 21 + r() * 6);
+    for (let x = x0 + 62; x < x1 - 50; x += 48) for (let z = z0 + 62; z < z1 - 50; z += 50) if (r() < 0.7) add(x + r() * 10, z + r() * 10, 20 + r() * 6, 18 + r() * 6);
+  }
+}
 function build(): BufferGeometry {
   const at: number[] = [], uv: number[] = [], look: number[] = [], tint: number[] = [];
   TOWERS.forEach((t, n) => {

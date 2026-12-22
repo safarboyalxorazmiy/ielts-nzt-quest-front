@@ -1,5 +1,6 @@
 /** The big window in the far wall and the winter town beyond it (covered cars, street lamps, falling
  *  snow), and the Christmas tree inside. */
+import { Lamp } from './Lamps';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { AdditiveBlending, BackSide, BufferAttribute, CanvasTexture, Color, DoubleSide, Fog, InstancedMesh, type MeshBasicMaterial, Object3D, type PointLight, Points, ShaderMaterial, type Sprite, SRGBColorSpace } from 'three';
@@ -187,8 +188,8 @@ function Lamps() {
   const lamps = useDay((d) => Math.round(sky(d.h).lamps * 10) / 10);
   return (
     <>
-      <pointLight position={[CX - 6.5, 3.8, B - 5.3]} color="#ffcf8a" intensity={lamps} distance={9} decay={2} />
-      <pointLight position={[CX + 5.5, 3.8, B - 5.8]} color="#ffcf8a" intensity={lamps} distance={9} decay={2} />
+      <Lamp position={[CX - 6.5, 3.8, B - 5.3]} color="#ffcf8a" intensity={lamps} distance={9} />
+      <Lamp position={[CX + 5.5, 3.8, B - 5.8]} color="#ffcf8a" intensity={lamps} distance={9} />
     </>
   );
 }
@@ -250,7 +251,7 @@ export function ChristmasTree() {
       {[[0.35, 0.28, 0.3, '#c0392b'], [-0.3, 0.3, 0.28, '#2e6fb5'], [0.05, 0.22, 0.5, '#e0b04a']].map(([x, s, z, c], i) => (
         <mesh key={i} position={[x as number, (s as number) / 2, z as number]} rotation-y={i}><boxGeometry args={[s as number, s as number, s as number]} /><meshStandardMaterial color={c as string} roughness={0.6} /></mesh>
       ))}
-      <pointLight position={[0, 1.4, 0.2]} color="#ffcf86" intensity={1.2} distance={4} decay={2} />
+      <Lamp position={[0, 1.4, 0.2]} color="#ffcf86" intensity={1.2} distance={4} />
     </group>
   );
 }

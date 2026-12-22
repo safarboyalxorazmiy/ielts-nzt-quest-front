@@ -3,11 +3,12 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Sprite, SpriteMaterial, Vector3 } from 'three';
 import { puffMap } from './Cigarette';
-import { parties, places } from './crowd';
+import { athome, parties } from './crowd';
 import { sky, useDay } from './day';
-import { CITY, GROUND, inStreet, LANES, MANHOLES } from './layout';
+import { CITY, GROUND, inStreet, MANHOLES } from './layout';
 import { pose } from './pose';
-import { cars } from './roadRules';
+import { about, placeOf } from './roadRules';
+import { isGuest, whereabouts as places } from './guest';
 
 const N = 84, NEAR = 13;
 export function Vapour({ people }: { people: number }) {
@@ -22,9 +23,9 @@ export function Vapour({ people }: { people: number }) {
       const q = puffs[s.current.next]; s.current.next = (s.current.next + 1) % N;
       q.sprite.position.set(x, y, z); q.v.set(vx, vy, vz); q.age = 0; q.life = life; q.from = from; q.to = to; q.thick = thick; q.sprite.visible = true; q.sprite.material.rotation = Math.random() * 6.28;
     };
-    if (pose.level === 0 && inStreet(pose.x, pose.z)) {
-      parties.slice(0, people).flatMap((p) => places(p).map((q, n) => ({ ...q, tall: p.who[n] > 3 ? 1.62 : 1.5 }))).forEach((q, i) => {
-        if (Math.hypot(q.x - pose.x, q.z - pose.z) > NEAR) return;
+    if (pose.level === 0 && (inStreet(pose.x, pose.z) || !athome(pose))) {
+      parties.slice(0, people).flatMap((p) => places(p).map((q, n) => ({ ...q, tall: p.who[n] > 3 ? 1.62 : 1.5, riding: isGuest(p, n)?.phase === 'in' }))).forEach((q, i) => {
+        if (Math.hypot(q.x - pose.x, q.z - pose.z) > NEAR || q.riding) return;
         const cycle = (t + i * 1.37) % 3.4;
         if (cycle > 0.7 || t < (s.current.due[i] ?? 0)) return;
         s.current.due[i] = t + 0.13;
@@ -36,11 +37,12 @@ export function Vapour({ people }: { people: number }) {
         s.current.steam[i] = t + 0.3 + Math.random() * 0.2;
         emit(m.x + (Math.random() - 0.5) * 0.4, m.y + 0.1, m.z + (Math.random() - 0.5) * 0.4, 0.1, 0.75, 0, 3.4, 0.25, 1.7, 0.2);
       });
-      cars.forEach((c, i) => {
-        if (c.v > 1.5 || Math.abs(c.x - pose.x) > 18 || t < (s.current.smoke[i] ?? 0)) return;
+      about.forEach((c, i) => {
+        if (c.v > 1.5 || t < (s.current.smoke[i] ?? 0)) return;
+        const { x, z, yaw } = placeOf(c), fx = Math.sin(yaw), fz = Math.cos(yaw), back = c.long / 2 + 0.05;
+        if (Math.hypot(x - pose.x, z - pose.z) > 18) return;
         s.current.smoke[i] = t + 0.2 + Math.random() * 0.12;
-        const { z, dir } = LANES[c.lane];
-        emit(c.x - dir * (c.long / 2 + 0.05), CITY.road + 0.27, z + dir * 0.5, -dir * 0.5, 0.05, 0.1, 1.9, 0.07, 0.7, 0.24);
+        emit(x - fx * back - fz * 0.5, CITY.road + 0.27, z - fz * back + fx * 0.5, -fx * 0.5, 0.05, -fz * 0.5 + 0.1, 1.9, 0.07, 0.7, 0.24);
       });
     }
     const tone = 0.95 - 0.45 * dark;

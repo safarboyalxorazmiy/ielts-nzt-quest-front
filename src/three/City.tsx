@@ -6,6 +6,10 @@ import { Citizens } from './Citizens';
 import { nightfall, street, under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Branches } from './Branches';
+import { Grid } from './Grid';
+import { plots } from './roadPlan';
 import { Many, snowfield, snowGround, snowMat } from './Garden';
 import { CITY, CITY_LAMPS, CROSSING, GARDEN, GATE, GROUND, LANES } from './layout';
 import { asphalt, paving } from './photo';
@@ -20,27 +24,22 @@ import { Pigeons } from './Pigeons';
 import { ShopThings } from './ShopThings';
 import { StreetThings } from './StreetThings';
 import { StreetTrees } from './StreetTrees';
+import { Supercars } from './Supercars';
 import { FLATS, Towers } from './Towers';
 import { Traffic } from './Traffic';
 import { Vapour } from './Vapour';
 
-const L = 440, W = CITY.kerb - CITY.farKerb, MID = (CITY.kerb + CITY.farKerb) / 2;
-/** A long strip of ground, its photograph repeating every `tile` metres. */
-const strip = (z0: number, z1: number, y: number, tile: number) => {
-  const g = new PlaneGeometry(L * 2, z1 - z0).rotateX(-Math.PI / 2).translate(0, y, (z0 + z1) / 2), p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / tile, -p.getZ(i) / tile);
-  return g;
-};
+/** This stretch of the avenue has its own markings, as far as the first junctions either way; Grid.tsx has the rest of the city. */
+const END = 181, W = CITY.kerb - CITY.farKerb, MID = (CITY.kerb + CITY.farKerb) / 2;
 under(asphalt, '#ffffff', 1.5); under(paving, '#e6e8ec', 1.35);
 wintry(asphalt, 'road'); wintry(paving, 'pavement');
-const road = strip(CITY.farKerb, CITY.kerb, CITY.road, 5), near = strip(CITY.kerb, GARDEN.z0, GROUND, 2.4), far = strip(CITY.shops - 1, CITY.farKerb, GROUND, 2.4), beyond = snowfield(-460, 460, -460, CITY.shops - 1);
-const kerbMat = street('#b9b7b1', 0.9), kerb = new BoxGeometry(L * 2, 0.14, 0.16);
+const beyond = mergeGeometries(plots.filter((p) => p.z0 < CITY.farKerb).map((p) => snowfield(p.x0, p.x1, p.z0, p.z1)))!;
 const paintMat = under(new MeshStandardMaterial({ roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), '#e9e9e6'), patch = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const Y = CITY.road + 0.006;
 const lines = [
   // lane dashes, two solid lines down the middle, the crossing and the lines to stop at
-  ...[LANES[0].z - 1.6, LANES[2].z - 1.6].flatMap((z) => Array.from({ length: 60 }, (_, i) => ({ p: [-236 + i * 8, Y, z] as P3, s: [3, 1, 0.13] as P3 })).filter(({ p }) => Math.abs(p[0] - CROSSING.x) > 5)),
-  ...[-0.13, 0.13].flatMap((d) => [-1, 1].map((s) => ({ p: [CROSSING.x + s * (L / 2 + 3.4), Y, MID + d] as P3, s: [L, 1, 0.12] as P3 }))),
+  ...[LANES[0].z - 1.6, LANES[2].z - 1.6].flatMap((z) => Array.from({ length: 45 }, (_, i) => ({ p: [-178 + i * 8, Y, z] as P3, s: [3, 1, 0.13] as P3 })).filter(({ p }) => Math.abs(p[0] - CROSSING.x) > 5)),
+  ...[-0.13, 0.13].flatMap((d) => [[-END, CROSSING.x - 3.4], [CROSSING.x + 3.4, END]].map(([a, b]) => ({ p: [(a + b) / 2, Y, MID + d] as P3, s: [b - a, 1, 0.12] as P3 }))),
   ...Array.from({ length: Math.floor(W / 0.95) }, (_, i) => ({ p: [CROSSING.x, Y, CITY.kerb - 0.6 - i * 0.95] as P3, s: [CROSSING.width, 1, 0.48] as P3 })),
   ...[-1, 1].map((s) => ({ p: [CROSSING.x + s * (CROSSING.width / 2 + 0.75), Y, MID - s * (W / 4)] as P3, s: [0.32, 1, W / 2 - 0.3] as P3 })),
 ];
@@ -100,8 +99,9 @@ export function City({ touch }: { touch: boolean }) {
   }), []);
   return (
     <group>
-      <group userData={GROUNDED}><mesh geometry={road} material={asphalt} userData={GROUNDED} /><mesh geometry={near} material={paving} userData={GROUNDED} /><mesh geometry={far} material={paving} userData={GROUNDED} /><mesh geometry={beyond} material={snowGround} userData={GROUNDED} /></group>
-      {[CITY.kerb, CITY.farKerb].map((z) => <mesh key={z} geometry={kerb} material={kerbMat} position={[0, GROUND - 0.06, z]} />)}
+      <mesh geometry={beyond} material={snowGround} userData={GROUNDED} />
+      <Grid touch={touch} paint={paintMat} />
+      <Branches />
       <Many geometry={patch} material={paintMat} at={lines} />
       {ridges.map((g, i) => <mesh key={i} geometry={g} material={snowMat} />)}
       <Units />
@@ -113,6 +113,7 @@ export function City({ touch }: { touch: boolean }) {
       <Shops />
       <After n={STAGE.details}><StreetThings /><Pigeons />{!touch && <Zone seen={() => pose.level === 0 && pose.z < CITY.kerb + 6}><ShopThings /></Zone>}</After>
       <After n={STAGE.crowd}><Buses /></After>
+      <After n={STAGE.details}><Supercars /></After>
       <Towers />
       <After n={STAGE.crowd}><Traffic /></After>
       <After n={STAGE.crowd}><Citizens touch={touch} /></After>

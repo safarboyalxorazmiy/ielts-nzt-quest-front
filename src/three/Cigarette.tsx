@@ -3,6 +3,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, Euler, type Group, type Material, type Mesh, type MeshBasicMaterial, Quaternion, SRGBColorSpace, Vector3 } from 'three';
+import { carried } from './carried';
 import { sky, useDay } from './day';
 import { M } from './finishes';
 import { ASHTRAY, GROUND } from './layout';
@@ -82,13 +83,15 @@ export function Cigarette() {
         ember.current.getWorldPosition(tip);
       }
     }
+    // in a car or on the bus the smoke goes along with it, drawn slowly towards the back
+    const slip = Math.hypot(carried.x, carried.z) > 20 ? 1 : 0.95, cx = carried.x * slip, cz = carried.z * slip;
     const { dark: night } = sky(useDay.getState().h), shade = 0.86 - 0.46 * night;
     s.current.any = false;
     for (const q of puffs) {
       if (q.age >= q.life) continue;
       s.current.any = true; q.age += dt;
       q.v.multiplyScalar(Math.exp(-1.9 * dt)); q.v.y += 0.085 * dt; q.v.x += 0.06 * dt;   // it slows, rises, and leans with the wind
-      const a = q.seed + q.age * 1.7; q.p.addScaledVector(q.v, dt); q.p.x += Math.sin(a * 2.1 + q.p.y * 5) * 0.035 * dt; q.p.z += Math.cos(a * 1.7 + q.p.x * 5) * 0.035 * dt;
+      const a = q.seed + q.age * 1.7; q.p.addScaledVector(q.v, dt); q.p.x += cx; q.p.z += cz; q.p.x += Math.sin(a * 2.1 + q.p.y * 5) * 0.035 * dt; q.p.z += Math.cos(a * 1.7 + q.p.x * 5) * 0.035 * dt;
       q.spin += dt * (0.2 + 0.25 * Math.sin(q.seed * 5));
     }
     cloud.write(puffs); cloud.material.uniforms.shade.value.set(shade * 0.98, shade, shade * 1.03);
@@ -98,7 +101,7 @@ export function Cigarette() {
       if (add) { const p = l.p.pop()!, a = l.age.pop()!, k = l.strong.pop()!; void a; void k; p.copy(tip); l.p.unshift(p); l.age.unshift(0); l.strong.unshift(lit || (s.current.hot && n === 0) ? (1 - pull * 0.8) * (n ? 0.55 : 1) : 0); }
       let shown = 0;
       for (let i = 0; i < LINKS; i++) {
-        const age = (l.age[i] += dt), p = l.p[i], k = Math.min(1, age / THREAD), loose = Math.max(0, k - 0.05) ** 1.15, a = now * 2.6 + n * 2.3;
+        l.p[i].x += cx; l.p[i].z += cz; const age = (l.age[i] += dt), p = l.p[i], k = Math.min(1, age / THREAD), loose = Math.max(0, k - 0.05) ** 1.15, a = now * 2.6 + n * 2.3;
         p.y += (0.075 + 0.07 * Math.min(1, age * 1.4)) * dt; p.x += (0.05 * k + (Math.sin(a - age * 10.5 + n) * 0.3 + Math.sin(a * 1.7 - age * 17) * 0.16) * loose) * dt; p.z += Math.cos(a * 0.8 - age * 9.1 + n * 1.7) * 0.28 * loose * dt;
         if (age > THREAD) l.strong[i] = 0; shown = Math.max(shown, l.strong[i]);
         // where the visitor has walked on, the thread is pulled thin

@@ -1,41 +1,55 @@
-/** The cars going by, drawn from roadRules.ts: two shapes, many of each, with their lamps and brake lights. */
+/** The cars going by, drawn from roadRules.ts: eleven makes, many of each, with their lamps and brake lights. Each is a body and four turning
+ *  wheels, in one of two degrees of detail (scripts/build_traffic.mjs). */
 import { useGLTF } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useMemo } from 'react';
-import { AdditiveBlending, BoxGeometry, type BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, InstancedMesh, type Material, type Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace } from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, type Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
 import { ASSETS } from './assets';
 import { reflecting } from './cityAir';
 import { under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
 import { cityShown, onTheRoad } from './Citizens';
-import { CITY, inStreet, LANES, onRoad } from './layout';
+import { CITY, GROUND, roadAt, SUPERCARS } from './layout';
+import { PARKED } from './parking';
 import { pose } from './pose';
 import { sfx } from './sound';
-import { cars, drive } from './roadRules';
+import { riding } from './ride';
+import { about, drive, everyCar, MODELS, placeOf } from './roadRules';
+import { outline } from './wheel';
 
-const SIZE = [1.12, 1.13, 1];
-/** One car in one piece: the paintwork is left white for each car's own colour, and everything else is told apart by `part`. */
-interface Axle { geometry: BufferGeometry; y: number; ahead: number }
-function whole(scene: Object3D): { paint: BufferGeometry; rest: BufferGeometry; glass: BufferGeometry; axles: Axle[] } {
-  const paint: BufferGeometry[] = [], rest: BufferGeometry[] = [], glass: BufferGeometry[] = [], wheels: BufferGeometry[][] = [[], []];
+interface Extras { long: number; high: number; radius: number; wheels: [number, number, number][]; plates: [number, number][] }
+/** One of the file's shapes with its packed numbers unpacked, and room for `n` cars' paint and brakes. */
+function shape(scene: Object3D, name: string, n: number): BufferGeometry {
+  const m = scene.getObjectByName(name) as Mesh, g = new BufferGeometry();
   scene.updateMatrixWorld(true);
-  scene.traverse((o) => {
-    const m = o as Mesh; if (!m.isMesh) return;
-    const g = m.geometry.clone().applyMatrix4(m.matrixWorld), name = (m.material as Material).name;
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-    if (name === 'Windows') { glass.push(g); return; }
-    if (name === 'White' || name === 'LightBlue') { paint.push(g); return; }
-    const c = new Color(/Head/.test(name) ? '#dfe6ea' : /Tail/.test(name) ? '#8d1016' : name === 'Grey' ? '#8b8f94' : '#141517'), n = g.attributes.position.count;
-    g.setAttribute('color', new Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
-    let up: Object3D | null = m, wheel = -1; for (; up; up = up.parent) if (/Wheel/.test(up.name)) wheel = /Back/.test(up.name) ? 0 : 1;
-    if (wheel >= 0) wheels[wheel].push(g); else rest.push(g);
-  });
-  return { paint: toCreasedNormals(mergeGeometries(paint)!, 0.62), rest: mergeGeometries(rest)!, glass: toCreasedNormals(mergeGeometries(glass)!, 0.9), axles: wheels.map((w) => {
-    const g = mergeGeometries(w)!; g.computeBoundingBox(); const b = g.boundingBox!, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2;
-    return { geometry: g.translate(0, -y, -z), y, ahead: z };   // turning about its own middle
-  }) };
+  for (const k of ['position', 'normal', 'color', '_kind']) {
+    const a = m.geometry.getAttribute(k), size = k === 'color' ? 3 : a.itemSize, out = new Float32Array(a.count * size);
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < size; j++) out[i * size + j] = a.getComponent(i, j);
+    g.setAttribute(k, new BufferAttribute(out, size));
+  }
+  g.setIndex(m.geometry.index!.clone()); g.applyMatrix4(m.matrixWorld);
+  g.setAttribute('aPaint', new InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(DynamicDrawUsage));
+  return g;
+}
+
+/** One finish for the whole of every car. `_kind`: 0 trim, 1 metal, 2 glass, 3 paint, 4 head lamps, 5 tail lamps; `aPaint`: this car's colour, and whether it brakes. */
+const dark = { value: 0 };
+function finish() {
+  const m = reflecting(under(new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06 })), 1);
+  m.onBeforeCompile = (s) => {
+    s.uniforms.dark = dark;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _kind; attribute vec4 aPaint; varying float vKind; varying vec4 vPaint;').replace('#include <color_vertex>', '#include <color_vertex>\nvKind = _kind; vPaint = aPaint;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        uniform float dark; varying float vKind; varying vec4 vPaint;
+        float is(float k) { return 1.0 - step(0.5, abs(vKind - k)); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vPaint.rgb, is(3.0));')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.8 - 0.56 * is(1.0) - 0.76 * is(2.0) - 0.4 * is(3.0) - 0.66 * (is(4.0) + is(5.0));')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.9 * is(1.0) + 0.55 * is(2.0) + 0.12 * is(3.0);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= is(3.0);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += is(4.0) * dark * vec3(1.7, 1.5, 1.15) + is(5.0) * mix(0.03 + 0.5 * dark, 1.5, vPaint.a) * vec3(1.0, 0.02, 0.03);');
+  };
+  return m;
 }
 
 /** Uzbek number plates, eight of them one under another; each car shows one. */
@@ -48,64 +62,68 @@ function plateMat() {
   });
   const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
   const m = under(new MeshStandardMaterial({ map, roughness: 0.5 }));
-  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.y = (vMapUv.y + float(gl_InstanceID % 8)) / 8.0;'); };
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.y = (vMapUv.y + float((gl_InstanceID / 2) % 8)) / 8.0;'); };
   return m;
 }
 
+/** From here on a car is drawn with less detail; and beyond `GONE` not at all. */
+const NEAR = 32, GONE = 260;
 export function Traffic() {
-  const models = [useGLTF(ASSETS.car(0)), useGLTF(ASSETS.car(1))];
-  const o = useMemo(() => new Object3D(), []);
+  const files = useGLTF(MODELS.map((m) => ASSETS.car(m.name))), camera = useThree((s) => s.camera);
   const parts = useMemo(() => {
-    const body = reflecting(new MeshPhysicalMaterial({ roughness: 0.42, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.06 }), 0.9), trim = reflecting(new MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.3 }), 0.7), pane = reflecting(new MeshStandardMaterial({ color: '#10161a', roughness: 0.04, metalness: 0.55 }), 1.5);
-    const kinds = [0, 1].map((k) => { const { paint, rest, glass, axles } = whole(models[k].scene), n = cars.filter((c) => c.kind === k).length; return { shell: [new InstancedMesh(paint, body, n), new InstancedMesh(rest, trim, n), new InstancedMesh(glass, pane, n)], axles: axles.map((a) => ({ ...a, mesh: new InstancedMesh(a.geometry, trim, n) })) }; });
-    const beam = M.halo.clone(); beam.color.set('#ffeccb'); beam.blending = AdditiveBlending;
+    const body = finish(), beam = M.halo.clone(); beam.color.set('#ffeccb'); beam.blending = AdditiveBlending;
+    const makes = files.map(({ scene }, k) => {
+      const n = Math.max(1, everyCar.filter((c) => c.kind === 0 && c.model === k).length + PARKED.filter((c) => c.model === k).length), mesh = (name: string, many: number) => new InstancedMesh(shape(scene, name, many), body, many);
+      const far = [mesh('body-far', n), mesh('wheel-far', n * 4)]; far.forEach((m) => { m.userData.flat = true; });
+      return { extras: scene.getObjectByName('body')!.userData as Extras, sets: [[mesh('body', n), mesh('wheel', n * 4)], far] };
+    });
     const all = {
-      kinds, beam, body,
-      front: new InstancedMesh(new BoxGeometry(0.3, 0.09, 0.03), new MeshBasicMaterial({ color: '#fff4dc', toneMapped: false }), cars.length * 2),
-      back: new InstancedMesh(new BoxGeometry(0.3, 0.09, 0.03), new MeshBasicMaterial({ toneMapped: false }), cars.length * 2),
-      beams: new InstancedMesh(new PlaneGeometry(3.4, 8).rotateX(-Math.PI / 2), beam, cars.length),
-      plates: [1, -1].map(() => new InstancedMesh(new PlaneGeometry(0.52, 0.112), plateMat(), cars.length)),
-      shade: new InstancedMesh(new PlaneGeometry(2.7, 5.4).rotateX(-Math.PI / 2), M.contact, cars.length),
+      makes, beam, paints: new Map([...everyCar, ...PARKED].map((c) => [c as object, new Color(c.paint)])),
+      beams: new InstancedMesh(new PlaneGeometry(3.4, 8).rotateX(-Math.PI / 2), beam, everyCar.length),
+      plates: new InstancedMesh(new PlaneGeometry(0.52, 0.112), plateMat(), (everyCar.length + PARKED.length) * 2),
+      shade: new InstancedMesh(new PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2), M.contact, everyCar.length + PARKED.length),
     };
-    const seen = [0, 0];
-    cars.forEach((c) => c.kind !== 2 && kinds[c.kind].shell[0].setColorAt(seen[c.kind]++, new Color(c.paint)));
-    const each = [...kinds.flatMap((k) => [...k.shell, ...k.axles.map((a) => a.mesh)]), ...all.plates, all.front, all.back, all.shade, all.beams];
-    each.forEach((m) => { m.frustumCulled = false; });
+    const each = [...makes.flatMap((m) => m.sets.flat()), all.plates, all.shade, all.beams];
+    each.forEach((m) => { m.frustumCulled = false; m.count = 0; });
     return { ...all, each };
-  }, [models[0].scene, models[1].scene]);
-  const colour = useMemo(() => new Color(), []);
+  }, [files]);
+  const o = useMemo(() => ({ car: new Matrix4(), part: new Matrix4(), turn: new Matrix4(), look: new Vector3() }), []);
 
+  // before the visitor and the camera move, so that a passenger is carried to where the bus is drawn in this same frame
   useFrame((_, delta) => {
     if (!cityShown()) return;
-    const out = pose.level === 0 && inStreet(pose.x, pose.z);
-    const cross = drive(Math.min(delta, 0.05), out ? [...onTheRoad(), pose] : onTheRoad());
-    if (cross && out && onRoad(pose.z) && Math.abs(cross.x - pose.x) < 9) sfx.horn();
-    const dark = sky(useDay.getState().h).dark, n = [0, 0];
-    parts.beam.opacity = 0.55 * dark; parts.body.color.set('#ffffff').lerp(colour.set('#7f88a6'), dark);
-    parts.front.visible = parts.beams.visible = dark > 0.1;
-    cars.forEach((c, i) => {
-      const { z, dir } = LANES[c.lane], s = SIZE[c.kind], put = (m: InstancedMesh, k: number, ahead: number, side: number, y: number, size = 1, roll = 0, back = false) => {
-        o.position.set(c.x + ahead * dir, CITY.road + y, z + side); o.rotation.set(roll, (dir * Math.PI) / 2 + (back ? Math.PI : 0), 0, 'YXZ'); o.scale.setScalar(size); o.updateMatrix(); m.setMatrixAt(k, o.matrix);
-      };
-      if (c.kind === 2) {   // a bus has its own body: only its headlights' beam is drawn here
-        put(parts.beams, i, c.long / 2 + 3.6, 0, 0.02);
-        for (const m of [parts.shade, ...parts.plates]) put(m, i, 0, 0, 0, 0);
-        for (const m of [parts.front, parts.back]) for (const j of [0, 1]) put(m, i * 2 + j, 0, 0, 0, 0);
-        return;
-      }
-      const k = n[c.kind]++;
-      parts.kinds[c.kind].shell.forEach((m) => put(m, k, 0, 0, 0.02, s));
-      parts.kinds[c.kind].axles.forEach((a) => put(a.mesh, k, a.ahead * s, 0, a.y * s + 0.02, s, (c.x * dir) / (0.28 * s)));
-      put(parts.shade, i, 0, 0, 0.012); put(parts.beams, i, c.long / 2 + 3.6, 0, 0.02);
-      const nose = c.kind ? 1.6 : 1.83, tail = c.kind ? 1.5 : 1.86, high = c.kind ? 0.45 : 0.5;
-      put(parts.plates[0], i, (c.kind ? 1.672 : 1.905) * s, 0, 0.3 * s); put(parts.plates[1], i, -(c.kind ? 1.655 : 2.035) * s, 0, (c.kind ? 0.42 : 0.5) * s, 1, 0, true);
-      [-1, 1].forEach((q, j) => {
-        put(parts.front, i * 2 + j, nose * s, q * 0.52 * s, high * s, dark > 0.1 ? 1 : 0); put(parts.back, i * 2 + j, -tail * s, q * 0.5 * s, (c.kind ? 0.64 : 0.77) * s);
-        parts.back.setColorAt(i * 2 + j, colour.setRGB(c.brakes ? 1.4 : 0.12 + 0.4 * dark, 0.02, 0.03));
-      });
-    });
-    parts.each.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
-    if (parts.back.instanceColor) parts.back.instanceColor.needsUpdate = true;
+    const out = !riding() && pose.level === 0 && roadAt(pose.x, pose.z);
+    const cross = drive(Math.min(delta, 0.05), [...onTheRoad(), ...(out ? [pose] : []), ...SUPERCARS.flatMap(outline).filter((p) => roadAt(p.x, p.z))], riding() ? undefined : pose);
+    if (cross && out) { const p = placeOf(cross); if (Math.hypot(p.x - pose.x, p.z - pose.z) < 9) sfx.horn(); }
+  }, -3);
+  useFrame(() => {
+    if (!cityShown()) return;
+    dark.value = sky(useDay.getState().h).dark;
+    parts.beam.opacity = 0.55 * dark.value;
+    parts.each.forEach((m) => { m.count = 0; });
+    const { car, part, turn, look } = o, put = (m: InstancedMesh, at: Matrix4) => { m.setMatrixAt(m.count++, at); };
+    camera.getWorldDirection(look);
+    const draw = (c: { model: number }, x: number, z: number, yaw: number, y: number, away: number, spin: number, brakes: boolean) => {
+      const { extras, sets } = parts.makes[c.model], [body, wheels] = sets[away < NEAR ? 0 : 1], paint = parts.paints.get(c)!;
+      car.makeRotationY(yaw).setPosition(x, y, z);
+      (body.geometry.getAttribute('aPaint') as InstancedBufferAttribute).setXYZW(body.count, paint.r, paint.g, paint.b, brakes ? 1 : 0);
+      put(body, car);
+      spin /= extras.radius;
+      for (const [wx, wy, wz] of extras.wheels) put(wheels, part.makeRotationX(wx > 0 ? spin : -spin).premultiply(turn.makeRotationY(wx > 0 ? 0 : Math.PI).setPosition(wx, wy, wz)).premultiply(car));
+      if (away > 70) return;
+      put(parts.shade, part.makeTranslation(0, 0.012, 0).premultiply(car));
+      extras.plates.forEach(([up, at], i) => put(parts.plates, part.makeRotationY(i ? Math.PI : 0).setPosition(0, up, at + (i ? -0.012 : 0.012)).premultiply(car)));
+    };
+    for (const p of PARKED) { const dx = p.x - camera.position.x, dz = p.z - camera.position.z, away = Math.hypot(dx, dz); if (away < GONE && (away < 14 || dx * look.x + dz * look.z > -4)) draw(p, p.x, p.z, p.yaw, GROUND + 0.03, away, 0, false); }
+    for (const c of about) {
+      const { x, z, yaw } = placeOf(c), dx = x - camera.position.x, dz = z - camera.position.z, away = Math.hypot(dx, dz);
+      if (away > GONE || (away > 14 && dx * look.x + dz * look.z < -4)) continue;
+      car.makeRotationY(yaw).setPosition(x, CITY.road, z);
+      if (dark.value > 0.1) put(parts.beams, part.makeTranslation(0, 0.02, c.long / 2 + 3.6).premultiply(car));
+      if (c.kind === 2) continue;   // a bus has its own body (Buses.tsx)
+      draw(c, x, z, yaw, CITY.road, away, c.x * (Math.abs(yaw) === Math.PI / 2 ? Math.sign(yaw) : yaw ? -1 : 1), c.brakes);
+    }
+    parts.each.forEach((m) => { m.instanceMatrix.needsUpdate = true; const p = m.geometry.getAttribute('aPaint'); if (p) p.needsUpdate = true; });
   });
   return <>{parts.each.map((m, i) => <primitive key={i} object={m} />)}</>;
 }

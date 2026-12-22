@@ -1,5 +1,6 @@
 /** The café at the end of the hall, a room of its own behind an open archway, well away from the restrooms: the snack machine
  *  straight ahead, the coffee bar on the side wall, and two high tables under pendant lamps. */
+import { Lamp } from './Lamps';
 import { Suspense, useMemo } from 'react';
 import { DoubleSide } from 'three';
 import { ASSETS } from './assets';
@@ -75,7 +76,7 @@ export function Cafe() {
       <Skirting at={[CAFE.x0 + 0.01, CZ]} len={D} alongX={false} />
       <Skirting at={[CAFE.x1 - 0.01, (to + CAFE.z1) / 2]} len={CAFE.z1 - to} alongX={false} />
       {[CX - 1.3, CX + 1.3].map((x) => <Box key={x} at={[x, H - 0.006, CZ]} size={[0.06, 0.01, D - 1.2]} mat={M.soft} />)}
-      <pointLight position={[CX, 2.2, CZ]} color="#ffdfb8" intensity={6} distance={7.5} decay={2} />
+      <Lamp position={[CX, 2.2, CZ]} color="#ffdfb8" intensity={6} distance={7.5} />
 
       <VendingMachine />
       <CoffeeCorner />

@@ -48,8 +48,8 @@ export function MobileControls() {
       {phase === 'walking' && hovered && (state === 'available' || state === 'mine') && (
         <button className="action" onClick={() => { input.interact = true; }}>Take {label(hovered)}</button>
       )}
-      {phase === 'walking' && !hovered && (spot === 'cooler' || spot === 'stall' || spot === 'basin') && (
-        <button className="action" onClick={() => { input.interact = true; }}>{spot === 'cooler' ? 'Have a drink' : spot === 'stall' ? 'Use the toilet' : 'Wash hands'}</button>
+      {phase === 'walking' && !hovered && (spot === 'cooler' || spot === 'stall' || spot === 'basin' || spot === 'bus' || spot === 'car') && (
+        <button className="action" onClick={() => { input.interact = true; }}>{spot === 'cooler' ? 'Have a drink' : spot === 'bus' ? 'Get on the bus' : spot === 'car' ? 'Drive the car' : spot === 'stall' ? 'Use the toilet' : 'Wash hands'}</button>
       )}
     </>
   );

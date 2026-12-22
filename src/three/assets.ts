@@ -18,8 +18,11 @@ export const ASSETS = {
   wallClock: at('props/wall-clock.glb'),
   coveredCar: at('props/covered-car.glb'),
   streetLamp: at('props/street-lamp.glb'),
-  /** The cars that drive by: Quaternius (CC0). */
-  car: (kind: 0 | 1) => at(`props/car-${kind ? 'hatch' : 'sedan'}.glb`),
+  /** The city bus, and the makes of car that drive by (roadRules.ts' MODELS): CC BY 4.0, see LICENSES/Traffic-CC-BY.txt. */
+  bus: at('props/bus.glb'),
+  car: (name: string) => at(`props/car-${name}.glb`),
+  /** The two parked supercars: CC BY 4.0, see LICENSES/Supercars-CC-BY.txt. */
+  supercar: (name: 'lamborghini' | 'ferrari') => at(`props/supercar-${name}.glb`),
   /** Photographed brick, boards and snow, and the fir trees: Poly Haven (CC0). */
   surface: (name: 'brick' | 'planks' | 'snow' | 'asphalt' | 'paving', what: 'color' | 'normal') => at(`environment/${name}-${what}.webp`),
   firs: at('environment/firs.webp'),

@@ -219,8 +219,21 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .screenstart .sectionrow.on em { color: #fff; }
 .screenstart .sectionrow:disabled { opacity: .6; cursor: default; }
 .standhint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; background: #fff; color: #1b1d22; font-weight: 700; font-style: italic; box-shadow: 0 6px 18px rgb(0 0 0 / .25); pointer-events: none; }
+.standhint { white-space: nowrap; }
 .standhint button { pointer-events: auto; border: 0; background: transparent; font: inherit; color: inherit; }
 .standhint kbd { padding: 2px 8px; border: 2px solid #aeb2b9; border-radius: 6px; font: 700 .9rem system-ui; font-style: normal; }
+/* the speed, at the wheel */
+.speed { min-width: 5.6em; font-variant-numeric: tabular-nums; }
+/* the map, out in the city */
+.citymap { position: absolute; right: 14px; bottom: 14px; z-index: 12; display: grid; justify-items: center; gap: 5px; pointer-events: none; }
+.citymap.off { visibility: hidden; }
+.citymap canvas { border-radius: 50%; box-shadow: 0 0 0 2px rgb(255 255 255 / .85), 0 4px 14px rgb(0 0 0 / .3); }
+.citymap span { padding: 2px 8px; border-radius: 6px; background: rgb(14 22 36 / .75); color: #fff; font-size: .78rem; font-variant-numeric: tabular-nums; }
+/* the thumb's button has that corner on a phone */
+@media (pointer: coarse) { .citymap { top: 12px; bottom: auto; right: 12px; transform: scale(.72); transform-origin: top right; } }
+/* the bus turning round at the end of the road */
+.turnround { position: absolute; inset: 0; z-index: 10; background: #05070b; opacity: 0; transition: opacity .55s ease; pointer-events: none; }
+.turnround.on { opacity: 1; }
 /* the water bar, top left, and the cool glow after a drink */
 .water { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; background: rgb(14 22 36 / .7); z-index: 15; pointer-events: none; }
 .water svg { width: 10px; height: 20px; fill: none; stroke: #8fc8ef; stroke-width: 1.6; }

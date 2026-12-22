@@ -3,7 +3,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Group, Mesh, Vector3 } from 'three';
+import { Group, Mesh, type Object3D, Vector3 } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ASSETS } from './assets';
 import { useRoom } from '../exam/store';
@@ -13,16 +13,16 @@ import type { Station } from './layout';
 /** Where the hips go, in the station's own frame. */
 const HIPS = new Vector3(0, 0.6, 0.62);
 
-/** `examiner`: no typing, no looking round the room; the head follows the store's examinerManner (talking, listening). */
-export function HumanAvatar({ station, avatar, headset = true, examiner = false }: { station: Station; avatar: number; headset?: boolean; examiner?: boolean }) {
-  const model = useGLTF(ASSETS.avatar(avatar));
+/** `url`, `wear`: another figure than the avatar itself, and what it puts on. `examiner`: no typing, no looking round the room; the head follows the store's examinerManner (talking, listening). */
+export function HumanAvatar({ station, avatar, headset = true, examiner = false, url, wear }: { url?: string; wear?: (body: Object3D) => void; station: Station; avatar: number; headset?: boolean; examiner?: boolean }) {
+  const model = useGLTF(url ?? ASSETS.avatar(avatar));
   const motion = useGLTF(ASSETS.sitting(avatar));
   const audio = useGLTF(ASSETS.headphones);
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const acc = useRef(0);
   const look = useMemo(() => new Vector3(), []);
-  const at = useMemo(() => new Vector3(station.x, 1, station.z), [station]);
+  const at = useMemo(() => new Vector3(), []);
 
   const person = useMemo(() => {
     const root = new Group();
@@ -34,6 +34,7 @@ export function HumanAvatar({ station, avatar, headset = true, examiner = false 
         mesh.frustumCulled = false;      // a skinned mesh's bounds are those of its standing pose
       }
     });
+    wear?.(body);
     root.add(body);
     const animation = new SeatedAnimation(body, motion.animations, station.seat,
       examiner ? { typing: false, clips: (name) => name !== 'look' } : {});
@@ -55,7 +56,7 @@ export function HumanAvatar({ station, avatar, headset = true, examiner = false 
       body.getObjectByName('Bip01_Head')!.attach(phones);
     }
     return { root, animation };
-  }, [model, motion, audio, station, headset, examiner]);
+  }, [model, motion, audio, station, headset, examiner, wear]);
 
   useEffect(() => {
     person.animation.start();
@@ -70,7 +71,7 @@ export function HumanAvatar({ station, avatar, headset = true, examiner = false 
   // those the visitor can see: one behind them or across the room needs no fresh pose this frame.
   useFrame((_, delta) => {
     acc.current += delta;
-    const to = at.clone().sub(camera.position);
+    const to = person.root.getWorldPosition(at).sub(camera.position);   // a passenger moves with the bus
     const dist = to.length();
     camera.getWorldDirection(look);
     const behind = dist > 2 && to.dot(look) / dist < -0.35;

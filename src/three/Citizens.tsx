@@ -6,19 +6,23 @@ import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from '
 import { type Bone, BoxGeometry, type BufferGeometry, CanvasTexture, CylinderGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, Object3D, Quaternion, RepeatWrapping, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
 import { ASSETS } from './assets';
 import { type Coat, putOn } from './coats';
-import { type Party, parties, places, stroll } from './crowd';
+import { gather, type Party, parties, stroll } from './crowd';
+import { crowd as outNow, isGuest, whereabouts as places } from './guest';
+import { onDoorstep } from './doorways';
 import { under } from './cityLook';
 import { findFace, live } from './faces';
 import { M } from './finishes';
 import { buildPerson, type Person, posePerson, swing } from './Invigilator';
-import { CITY, COUNTER_Z, GROUND, HALL, inStreet, KIOSK, onRoad, outdoors, SHOP_DOORS, shopAt } from './layout';
+import { CITY, COUNTER_Z, GROUND, HALL, inStreet, KIOSK, onRoad, outdoors, roadAt, SHOP_DOORS, shopAt, SUPERCARS, inCar } from './layout';
 import { pose } from './pose';
+import { riding } from './ride';
+import { driving } from './wheel';
 import { FLAT, Sheet } from './shapes';
 
 /** The street can only be seen from the exam room, the lobby, the garden, the roof and itself: elsewhere it stands still, undrawn. */
-export const cityShown = () => pose.level === 1 || pose.z < HALL.z0 || outdoors(pose.x, pose.z);
+export const cityShown = () => pose.level === 1 || pose.z < HALL.z0 || outdoors(pose.x, pose.z) || onDoorstep(pose.x, pose.z);
 /** Everybody on the crossing, or waiting at the kerb for it. */
-export const onTheRoad = () => parties.filter((p) => onRoad(p.z) || p.route[p.i].kerb).flatMap(places);
+export const onTheRoad = () => parties.filter((p) => (onRoad(p.z) && !p.home) || p.route[p.i].kerb).flatMap(places);
 
 const PHASES = 24, MOVING = ['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'L_Foot', 'R_Foot', 'Pelvis', 'Spine1', 'Head'];
 const AX = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) };
@@ -116,6 +120,14 @@ function give(person: Person, carry: Carry): Partial<Record<string, Quaternion>>
   return held;
 }
 interface Look { scarf: number | null; coat?: Coat; carry?: Carry; seed?: number }
+/** What each of the people on the street has on. */
+function lookOf(i: number, n: number): Look {
+  const w = parties[i].who[n], again = i > 3;   // the same figure a second time, dressed differently
+  return { scarf: SCARVES[w] === null ? null : again ? (SCARVES[w]! + 3) % 6 : SCARVES[w], coat: COATS[w][again ? 1 : 0], carry: CARRY[`${i}:${n}`], seed: i * 3 + n };
+}
+/** The coat of somebody in a party, for when they are drawn sitting down. */
+export const coatOf = (party: Party, n: number) => lookOf(parties.indexOf(party), n).coat!;
+export { putOn };
 function usePerson(url: string, { scarf, coat, carry, seed = 0 }: Look) {
   const { scene } = useGLTF(url);
   return useMemo(() => {
@@ -140,17 +152,17 @@ function Walker({ party, nth, look, tall }: { party: Party; nth: number; look: L
   const root = useRef<Group>(null), { person, gait, face, held } = usePerson(ASSETS.walker(party.who[nth]), look), late = useRef(0);
   useFrame(({ clock }, delta) => {
     const g = root.current; if (!g) return;
-    const { x, z, yaw } = places(party)[nth], step = party.step, away = Math.hypot(pose.x - x, pose.z - z), t = clock.elapsedTime;
-    const shown = cityShown() && away < 75; g.visible = shown;
+    const { x, z, yaw } = places(party)[nth], own = isGuest(party, nth), { step, amp } = own ?? party, away = Math.hypot(pose.x - x, pose.z - z), t = clock.elapsedTime;
+    const shown = cityShown() && away < 75 && own?.phase !== 'in'; g.visible = shown;
     if (!shown) return;
-    const low = onRoad(z) ? CITY.road : GROUND;
-    g.position.set(x, g.position.y + (low + (Math.abs(Math.cos(step)) - 1) * 0.026 * party.amp - g.position.y) * 0.3, z);
-    g.rotation.set(0, yaw + (1 - party.amp) * 0.05 * Math.sin(t * 0.5 + nth * 2), 0);
+    const low = roadAt(x, z) ? CITY.road : GROUND;
+    g.position.set(x, g.position.y + (low + (Math.abs(Math.cos(step)) - 1) * 0.026 * amp - g.position.y) * 0.3, z);
+    g.rotation.set(0, yaw + (1 - amp) * 0.05 * Math.sin(t * 0.5 + nth * 2), 0);
     late.current += delta;
     if (away > 26 && late.current < (away > 45 ? 0.09 : 0.045)) return;   // far off, fewer poses a second are enough
     const dt = Math.min(late.current, 0.1); late.current = 0;
-    const two = party.who.length > 1, still = 1 - party.amp;
-    play(person, gait, step, party.amp, two ? (nth ? 'R' : 'L') : undefined, held, look.carry === 'bag' ? 0.35 : 1);
+    const two = party.who.length > 1 && !party.who.some((_, i) => isGuest(party, i)), still = 1 - amp;
+    play(person, gait, step, amp, two ? (nth ? 'R' : 'L') : undefined, held, look.carry === 'bag' ? 0.35 : 1);
     if (away > 16) return;
     g.updateMatrixWorld(true);
     // a couple standing talk by turns, and look at each other; anybody may glance at the visitor as they pass
@@ -200,16 +212,21 @@ const TALL = [0.985, 1.02, 0.97, 1.01, 1.03, 0.99, 1.0, 1.035];
 interface Someone { key: string; el: () => ReactNode }
 export function Citizens({ touch }: { touch: boolean }) {
   const crowd = useMemo(() => (touch ? parties.slice(0, 5) : parties), [touch]);
+  outNow.out = crowd.length;
   useFrame((_, delta) => {
     if (!cityShown()) return;
-    const you = pose.level === 0 ? pose : null;
-    crowd.forEach((p) => stroll(p, Math.min(delta, 0.05), you));
+    if (pose.level === 0) gather(pose);
+    const you = pose.level === 0 && !riding() && !driving() ? pose : null;
+    crowd.forEach((p) => {
+      // a supercar left across their way: they wait in front of it, as they do for the visitor
+      const step = { x: p.x + Math.sin(p.yaw) * 0.7, z: p.z + Math.cos(p.yaw) * 0.7 };
+      stroll(p, Math.min(delta, 0.05), SUPERCARS.some((c) => inCar(c, step.x, step.z, 0.2)) ? step : you);
+    });
   }, -2);
   const everybody = useMemo(() => {
     const out: Someone[] = [];
     crowd.forEach((p, i) => p.who.forEach((w, n) => {
-      const again = i > 3;   // the same figure a second time, dressed differently
-      const look: Look = { scarf: SCARVES[w] === null ? null : again ? (SCARVES[w]! + 3) % 6 : SCARVES[w], coat: COATS[w][again ? 1 : 0], carry: CARRY[`${i}:${n}`], seed: i * 3 + n };
+      const again = i > 3, look = lookOf(i, n);
       out.push({ key: `${i}:${n}`, el: () => <Walker party={p} nth={n} look={look} tall={TALL[w] * (again ? 0.975 : 1)} /> });
     }));
     const stand = (key: string, url: string, at: [number, number], yaw: number, look: Look, talks = false) => out.push({ key, el: () => <Standing url={url} at={at} yaw={yaw} look={look} talks={talks} /> });

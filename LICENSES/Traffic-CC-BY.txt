@@ -1,0 +1,52 @@
+public/assets/exam-center/props/car-mercedes.glb
+"Mercedes-Benz S-Class W222" by Ryan.Qin (https://sketchfab.com/Ryan.Qin)
+https://sketchfab.com/3d-models/mercedes-benz-s-class-w222-148c7b6bf06e44c9ae2bb923ff8b4846
+
+public/assets/exam-center/props/car-bmw.glb
+"BMW 7-series (F01)" by Savelliy 07 (https://sketchfab.com/savelliy07)
+https://sketchfab.com/3d-models/bmw-7-series-f01-6d4ca2cabcee4c6f9980a5b019b01448
+
+public/assets/exam-center/props/car-tesla.glb
+"Tesla M3 model" by wintrez (https://sketchfab.com/wintrez)
+https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705
+
+public/assets/exam-center/props/car-kia.glb
+"Kia Optima (K5)" by Savelliy 07 (https://sketchfab.com/savelliy07)
+https://sketchfab.com/3d-models/kia-optima-k5-a50e6423aa49488bb1e6936979884748
+
+public/assets/exam-center/props/car-evoque.glb
+"Range Rover Evoque" by minghauLoh (https://sketchfab.com/minghau)
+https://sketchfab.com/3d-models/range-rover-evoque-e0bb09118ab84fe0a0530bd0df2fd74a
+
+public/assets/exam-center/props/car-golf.glb
+"Golf R32" by Nick Broad (https://sketchfab.com/nickbroad)
+https://sketchfab.com/3d-models/golf-r32-8171332b39be45e896a7fdf3c3e66354
+
+public/assets/exam-center/props/car-lexus.glb
+"Lexus SC300 1993" by Lexyc16 (https://sketchfab.com/Lexyc16)
+https://sketchfab.com/3d-models/lexus-sc300-1993-2070ca6185464d8f9dd44a59e674392b
+
+public/assets/exam-center/props/car-porsche.glb
+"Porsche 911 (930) Turbo 1975" by Lexyc16 (https://sketchfab.com/Lexyc16)
+https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136
+
+public/assets/exam-center/props/car-ghost.glb
+"Rolls Royce Ghost" by kurojishi (https://sketchfab.com/kurojishi)
+https://sketchfab.com/3d-models/rolls-royce-ghost-1f614e803fc24946b83bdc2dd9926d62
+
+public/assets/exam-center/props/car-mustang.glb
+"'67 Mustang (High poly)" by Nick Broad (https://sketchfab.com/nickbroad)
+https://sketchfab.com/3d-models/67-mustang-high-poly-4223fcc87baa4ac58be2910a5367d7d0
+
+public/assets/exam-center/props/car-skyline.glb
+"Nissan Skyline R34 GT-R" by Lexyc16 (https://sketchfab.com/Lexyc16)
+https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c
+
+public/assets/exam-center/props/bus.glb
+"Generic Town Bus" by own.guest (https://sketchfab.com/own.guest)
+https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd
+
+All licensed under Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/ (files from the Objaverse dataset).
+Changes made: scaled to real size, far fewer triangles, cabins left out of the cars, all finishes and colours redone, tyres of the bus replaced
+(scripts/build_traffic.mjs, scripts/build_bus.mjs).
+The licence covers the models. The makers' names, badges and designs are trademarks of their owners, who have not endorsed this project.
