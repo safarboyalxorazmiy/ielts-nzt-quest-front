@@ -10,9 +10,10 @@ import { abroad, inTheOpen, pose } from '../three/pose';
 import { riding } from '../three/ride';
 import { driving } from '../three/wheel';
 import { sailing } from '../three/helm';
-import { arrow, drawLand, drawWay, TINT, type To } from './mapDrawing';
+import { fetchLogos, spread, tile } from './logos';
+import { arrow, drawLand, drawWay, type To } from './mapDrawing';
 
-const SIZE = 148, SPAN = 190;   // pixels across, and metres from the middle to the rim
+const SIZE = 210, SPAN = 190;   // pixels across, and metres from the middle to the rim
 const PARKS = new Set(LOTS.map((l) => (l.of ? `center:${l.of.name}` : 'main')));
 
 function draw(g: CanvasRenderingContext2D) {
@@ -22,12 +23,13 @@ function draw(g: CanvasRenderingContext2D) {
   g.fillStyle = '#20242b'; g.fillRect(0, 0, SIZE, SIZE);
   const R = SPAN * 1.45; drawLand(g, to, k, { x0: me.x - R, x1: me.x + R, z0: me.z - R, z1: me.z + R }); drawWay(g, to, way, 3.4);
   g.fillStyle = '#e9ebee'; for (const c of [...SUPERCARS, ...BOATS]) { const [x, y] = to(c.x, c.z); g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
-  g.strokeStyle = '#fff'; g.lineWidth = 1; for (const s of SIGHTS) if (s.group !== 'center') { const [x, y] = to(s.x, s.z); g.fillStyle = TINT[s.group]; g.beginPath(); g.arc(x, y, 3.6, 0, 7); g.fill(); g.stroke(); }
+  const near = SIGHTS.filter((s) => s.group !== 'center' && s !== target).map((s) => { const [x, y] = to(s.x, s.z); return { s, x, y, size: 17 }; }).filter((p) => Math.hypot(p.x - r, p.y - r) < r + 10);
+  spread([{ x: r, y: r, size: 12, fixed: true }, ...near]); for (const p of near) tile(g, p.s, p.x, p.y, p.size);
   g.restore();
   for (const s of [...SIGHTS.filter((c) => c.group === 'center'), ...(target ? [target] : [])]) {
     let [x, y] = to(s.x, s.z); const d = Math.hypot(x - r, y - r), most = r - 9; if (d > most) { x = r + ((x - r) / d) * most; y = r + ((y - r) / d) * most; }
-    g.fillStyle = s === target ? '#f3c873' : TINT.center; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, d > most && s !== target ? 4 : 6, 0, 7); g.fill(); g.stroke();
-    if (s !== target && PARKS.has(s.id) && d <= most) { g.fillStyle = '#1558b0'; g.beginPath(); g.roundRect(x + 7, y - 6, 12, 12, 2.5); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', x + 13, y + 0.5); }
+    tile(g, s, x, y, d > most && s !== target ? 14 : 20, s === target);
+    if (s !== target && PARKS.has(s.id) && d <= most) { g.fillStyle = '#1558b0'; g.beginPath(); g.roundRect(x + 12, y - 6, 12, 12, 2.5); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', x + 18, y + 0.5); }
   }
   arrow(g, r, r, 0, 1);
 }
@@ -44,7 +46,7 @@ export function CityMap({ touch }: { touch: boolean }) {
       const g = canvas.current?.getContext('2d'); if (g) draw(g);
     };
     const c = canvas.current, scale = Math.min(2, window.devicePixelRatio || 1); if (c) { c.width = c.height = SIZE * scale; c.getContext('2d')?.scale(scale, scale); }
-    look(); const t = setInterval(look, 66); return () => clearInterval(t);
+    fetchLogos(); look(); const t = setInterval(look, 66); return () => clearInterval(t);
   }, []);
   return (
     <>

@@ -2,6 +2,7 @@
  *  it is one mesh in one draw; its floors, windows, lights and reflections are worked out in the shader. */
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, ShaderMaterial, SRGBColorSpace } from 'three';
+import { Blocks, type House, lightUp, type Model } from './Blocks';
 import { sky, useDay } from './day';
 import { type Box, BUILDINGS, CITY, GROUND, PARK, SAND, WORLD } from './layout';
 import { LOTS } from './parking';
@@ -11,7 +12,7 @@ import { sunward } from './Sun';
 import { HAZE } from './Winter';
 
 type Ring = [number, number][];
-interface Tower { x: number; z: number; w?: number; d?: number; h: number; kind: 0 | 1; tint: string; ring: (k: number) => Ring; steps?: number }   // ring: the outline, k from 0 at the foot to 1 at the top
+interface Tower { x: number; z: number; w?: number; d?: number; h: number; kind: 0 | 1; tint: string; ring: (k: number) => Ring; steps?: number; face?: number }   // face: which way its front looks, in quarter turns from +z; ring: the outline, k from 0 at the foot to 1 at the top
 const oblong = (w: number, d: number, turn = 0): Ring => [[-w, d], [w, d], [w, -d], [-w, -d]].map(([a, b]) => [(a / 2) * Math.cos(turn) + (b / 2) * Math.sin(turn), (b / 2) * Math.cos(turn) - (a / 2) * Math.sin(turn)]);
 const block = (x: number, z: number, w: number, d: number, h: number, kind: 0 | 1, tint: string, turn = 0): Tower => ({ x, z, w, d, h, kind, tint, ring: () => oblong(w, d, turn) });
 const round = (x: number, z: number, r: number, h: number, tint: string, swell = 0): Tower => ({ x, z, h, kind: 0, tint, steps: swell ? 14 : 1, ring: (k) => Array.from({ length: 28 }, (_, i) => { const a = (-i / 28) * Math.PI * 2, q = r * (1 + swell * Math.sin(k * 2.7 + 0.35)); return [Math.cos(a) * q * 1.25, Math.sin(a) * q]; }) });
@@ -50,22 +51,31 @@ BUILDINGS.push(...TOWERS.map(boxOf));
 /** The other blocks of the city: houses in rows round the edge of each, some taller ones within, wherever nothing stands yet; higher towards the centre. */
 {
   let seed = 4177; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), walls = ['#d9cdbb', '#c7bba9', '#dcd8d0', '#cbb9a2', '#d5cab9', '#c9beb0', '#dad4ca'], glassy = ['#5d7f97', '#4d7488', '#6f95a8', '#587c90'];
-  const add = (x: number, z: number, w: number, d: number) => {
+  const add = (x: number, z: number, w: number, d: number, face = 0) => {
     if (x > SAND - 16 || x < -WORLD - 120 || Math.abs(z) > WORLD + 120) return;
     const high = Math.exp(-Math.hypot(x, z + 150) / 420), glass = r() < 0.14 + 0.25 * high, h = glass ? 34 + r() * 60 * (0.4 + high) : 15 + Math.floor(r() * 7) * 3.1 + 12 * high * r(), t = glass && r() < 0.35 ? round(x, z, Math.min(w, d) * 0.42, h, glassy[Math.floor(r() * 4)], r() * 0.15) : block(x, z, w, d, h, glass ? 0 : 1, glass ? glassy[Math.floor(r() * 4)] : walls[Math.floor(r() * 7)]), b = boxOf(t);
     if ([...BUILDINGS, ...TAKEN].some((o) => meet(b, o, 5))) return;
-    TOWERS.push(t); BUILDINGS.push(b);
+    t.face = face; TOWERS.push(t); BUILDINGS.push(b);
   };
   for (const p of plots) {
     const x0 = Math.max(p.x0, -WORLD - 120), x1 = Math.min(p.x1, WORLD + 120, SAND), z0 = Math.max(p.z0, -WORLD - 120), z1 = Math.min(p.z1, WORLD + 120), home = p.x0 > -190 && p.x1 < 190 && p.z0 > CITY.farKerb && p.z0 < 0;
-    for (const [z, on] of [[z0, 1], [z1, -1]] as const) if (!(home && on === 1)) for (let x = x0 + 16; x < x1 - 14; x += 31 + r() * 9) add(x, z + on * (10.5 + r() * 2), 21 + r() * 6, 15 + r() * 3);
-    for (const [x, on] of [[x0, 1], [x1, -1]] as const) for (let z = z0 + 38; z < z1 - 32; z += 31 + r() * 9) add(x + on * (10.5 + r() * 2), z, 15 + r() * 3, 21 + r() * 6);
+    for (const [z, on] of [[z0, 1], [z1, -1]] as const) if (!(home && on === 1)) for (let x = x0 + 16; x < x1 - 14; x += 31 + r() * 9) add(x, z + on * (10.5 + r() * 2), 21 + r() * 6, 15 + r() * 3, on > 0 ? 2 : 0);
+    for (const [x, on] of [[x0, 1], [x1, -1]] as const) for (let z = z0 + 38; z < z1 - 32; z += 31 + r() * 9) add(x + on * (10.5 + r() * 2), z, 15 + r() * 3, 21 + r() * 6, on > 0 ? 3 : 1);
     for (let x = x0 + 62; x < x1 - 50; x += 48) for (let z = z0 + 62; z < z1 - 50; z += 50) if (r() < 0.7) add(x + r() * 10, z + r() * 10, 20 + r() * 6, 18 + r() * 6);
   }
 }
-function build(): BufferGeometry {
-  const at: number[] = [], uv: number[] = [], look: number[] = [], tint: number[] = [];
+/** Which real houses stand on a plot: five storeys or so on a low one, two tall ones side by side on a high one, offices for a square glass one. */
+function real(t: Tower, from: number, to: number): House[] {
+  if (!t.w || !t.d || t.ring(0)[0][0] !== -t.w / 2) return [];   // round ones and those set askew stay as drawn
+  const face = t.face ?? (t.z === -12 ? 2 : 0), base = { x: t.x, z: t.z, w: t.w, d: t.d, h: t.h, face, from, to };
+  if (t.kind === 0) return t.h > 78 ? [] : [{ ...base, model: (t.h < 46 ? 'officea' : 'officeb') as Model }];
+  if (t.h < 26.5) return [{ ...base, model: 'soviet' }];
+  const along = t.w >= t.d; return [-1, 1].map((s): House => ({ ...base, model: 'nine', ...(along ? { x: t.x + (s * t.w!) / 4, w: t.w! / 2 } : { z: t.z + (s * t.d!) / 4, d: t.d! / 2 }) }));
+}
+function build(): { geometry: BufferGeometry; houses: House[]; gone: Float32BufferAttribute } {
+  const houses: House[] = [], at: number[] = [], uv: number[] = [], look: number[] = [], tint: number[] = [];
   TOWERS.forEach((t, n) => {
+    const from = at.length / 3;
     const c = new Color(t.tint), steps = t.steps ?? 1, rings = Array.from({ length: steps + 1 }, (_, i) => t.ring(i / steps).map(([x, z]) => [t.x + x, GROUND + (t.h * i) / steps, t.z + z]));
     const put = (p: number[], u: number, v: number, kind: number) => { at.push(...p); uv.push(u, v); look.push(n + 1, kind, t.h); tint.push(c.r, c.g, c.b); };
     const sides = rings[0].length;
@@ -79,21 +89,23 @@ function build(): BufferGeometry {
     }
     const top = rings[steps], mid = [t.x, GROUND + t.h, t.z];
     for (let i = 0; i < sides; i++) for (const p of [mid, top[i], top[(i + 1) % sides]]) put(p, 0, 0, 2);
+    houses.push(...real(t, from, at.length / 3));
   });
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(at, 3)); g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   g.setAttribute('look', new Float32BufferAttribute(look, 3)); g.setAttribute('tint', new Float32BufferAttribute(tint, 3));
+  const gone = new Float32BufferAttribute(new Float32Array(at.length / 3), 1); g.setAttribute('gone', gone);
   g.computeVertexNormals();
-  return g;
+  return { geometry: g, houses, gone };
 }
 
 export function Towers() {
-  const geometry = useMemo(build, []);
+  const { geometry, houses, gone } = useMemo(build, []);
   const material = useMemo(() => new ShaderMaterial({
     side: DoubleSide,
     uniforms: { zenith: { value: new Color() }, horizon: { value: new Color() }, haze: { value: new Color() }, sun: { value: new Color() }, dark: { value: 0 }, sunAt: { value: [0, 1, 0] }, reach: { value: HAZE } },
-    vertexShader: `attribute vec3 look, tint; varying vec3 vAt, vNormal, vLook, vTint; varying vec2 vUv; varying float vDeep;
-      void main() { vAt = position; vNormal = normal; vLook = look; vTint = tint; vUv = uv; vec4 p = viewMatrix * vec4(position, 1.0); vDeep = -p.z; gl_Position = projectionMatrix * p; }`,
+    vertexShader: `attribute vec3 look, tint; attribute float gone; varying vec3 vAt, vNormal, vLook, vTint; varying vec2 vUv; varying float vDeep;
+      void main() { vAt = position; vNormal = normal; vLook = look; vTint = tint; vUv = uv; vec4 p = viewMatrix * vec4(position, 1.0); vDeep = -p.z; gl_Position = gone > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * p; }`,
     fragmentShader: `uniform vec3 zenith, horizon, haze, sun, sunAt; uniform float dark; uniform vec2 reach;
       varying vec3 vAt, vNormal, vLook, vTint; varying vec2 vUv; varying float vDeep;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -151,8 +163,8 @@ export function Towers() {
     const s = sky(h), u = material.uniforms, set = (c: Color, v: number[], k = 1) => c.setRGB((v[0] / 255) * k, (v[1] / 255) * k, (v[2] / 255) * k, SRGBColorSpace);
     set(u.zenith.value, s.zenith); set(u.horizon.value, s.horizon); set(u.sun.value, s.sun, 1);
     u.haze.value.setRGB(s.horizon[0] / 255, s.horizon[1] / 255, s.horizon[2] / 255);
-    u.dark.value = s.dark;
+    u.dark.value = s.dark; lightUp(s.dark);
     u.sunAt.value = sunward(h).toArray();
   }, [h, material]);
-  return <mesh geometry={geometry} material={material} frustumCulled={false} />;
+  return <><mesh geometry={geometry} material={material} frustumCulled={false} /><Blocks houses={houses} gone={gone} /></>;
 }

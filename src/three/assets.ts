@@ -25,6 +25,8 @@ export const ASSETS = {
   supercar: (name: 'lamborghini' | 'ferrari') => at(`props/supercar-${name}.glb`),
   /** Photographed brick, boards and snow, and the fir trees: Poly Haven (CC0). */
   surface: (name: 'brick' | 'planks' | 'snow' | 'asphalt' | 'paving', what: 'color' | 'normal') => at(`environment/${name}-${what}.webp`),
+  /** NZT's logo, the pill and the lettering, for the exam centers' fronts. */
+  nzt: at('environment/nzt.webp'),
   firs: at('environment/firs.webp'),
   /** "Cat" by J-Toastie (CC BY 3.0, see LICENSES/Cat-CC-BY.txt). */
   cat: at('characters/cat.glb'),

@@ -2,8 +2,9 @@
  *  few goes and nothing of it is left behind to be looked after. Made the first time somebody comes near, one building at a time. */
 import { useFrame } from '@react-three/fiber';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { BufferAttribute, type BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Euler, ExtrudeGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Path, PlaneGeometry, Quaternion, RepeatWrapping, type Shape, SRGBColorSpace, type Texture, Vector3 } from 'three';
+import { BufferAttribute, type BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Euler, ExtrudeGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Path, PlaneGeometry, Quaternion, RepeatWrapping, type Shape, SRGBColorSpace, type Texture, TextureLoader, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ASSETS } from './assets';
 import { reflecting } from './cityAir';
 import { M, slab } from './finishes';
 import type { P3 } from './shapes';
@@ -14,6 +15,10 @@ export const glazing = reflecting(new MeshStandardMaterial({ color: '#cfdde4', t
 const lit = new Map<Texture, MeshBasicMaterial>();
 /** A picture that shines by itself. */
 export const shown = (map: Texture, clear = true) => { let m = lit.get(map); if (!m) lit.set(map, (m = new MeshBasicMaterial({ map, toneMapped: false, transparent: clear }))); return m; };
+/** NZT's logo, and how wide it is for its height. */
+export const NZT_WIDE = 288 / 103;
+let nzt: MeshBasicMaterial | null = null;
+export const nztSign = () => { if (!nzt) { const map = new TextureLoader().load(ASSETS.nzt); map.colorSpace = SRGBColorSpace; map.anisotropy = 8; nzt = shown(map); } return nzt; };
 
 const m4 = new Matrix4(), q4 = new Quaternion(), e3 = new Euler(), v3 = new Vector3(), s3 = new Vector3();
 export class Kit {

@@ -1,5 +1,7 @@
 /** The shops across the road, to walk into: glass fronts, a counter with somebody behind it, tables and a menu; two closed shops
  *  between them; and the kiosk on the near pavement. */
+import type { Thing } from './places';
+import { Things } from './props';
 import { useMemo } from 'react';
 import { BoxGeometry, CylinderGeometry, DoubleSide, type Material, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Texture } from 'three';
 import { Bake } from './Bake';
@@ -23,7 +25,7 @@ const LOOK: { front: Material; band: Material; wall: Material; floor: Material; 
   { front: street('#4a4b4d', 0.8), band: street('#7d1016', 0.5), wall: std('#cfc7b8', 0.9), floor: M.paleStone, counter: std('#8f1d1d', 0.5), top: M.darkStone, seat: std('#d9a016', 0.6) },
   { front: street('#d9d4cb', 0.85), band: street('#b30a25', 0.5), wall: std('#e2dcd2', 0.9), floor: M.darkStone, counter: std('#a30d24', 0.5), top: M.paleStone, seat: std('#a30d24', 0.6) },
 ];
-const leg = new CylinderGeometry(0.03, 0.03, 0.72, 12), disc = new CylinderGeometry(0.38, 0.38, 0.03, 32), foot = new CylinderGeometry(0.2, 0.22, 0.02, 24), stool = new CylinderGeometry(0.17, 0.17, 0.05, 24), post = new CylinderGeometry(0.02, 0.02, 0.45, 10);
+const leg = new CylinderGeometry(0.03, 0.03, 0.72, 12), disc = new CylinderGeometry(0.38, 0.38, 0.03, 32), foot = new CylinderGeometry(0.2, 0.22, 0.02, 24);
 const shade = new CylinderGeometry(0.07, 0.17, 0.17, 24, 1, true), globe = new SphereGeometry(0.05, 14, 10), cord = new CylinderGeometry(0.004, 0.004, 0.9, 6);
 const shadeMat = new MeshStandardMaterial({ color: '#1b1c1e', roughness: 0.5, metalness: 0.4, side: DoubleSide });
 
@@ -59,6 +61,13 @@ function ShopFront({ shop }: { shop: number }) {
   const panes = 4, tables = SHOP_TABLES.filter((t) => t.x > s.x0 && t.x < s.x1);
   const lamps = Array.from({ length: 5 }, (_, i): P3 => [((i - 2) / 5) * (w - 1), G + 2.35, COUNTER_Z + 0.1 - Z]);
   const spread = <T,>(f: (t: { x: number; z: number }) => T[]) => tables.flatMap(f);
+  /** Real tills, cakes, machines and chairs. */
+  const fit = useMemo(() => [
+    ...[-1.3, 1.3].map((x): Thing => ({ n: 'till', x: d.x + x, y: 1.045, z: COUNTER_Z - 0.34 })), { n: 'potted_plant_01', x: s.x1 - 0.8, z: COUNTER_Z + 0.55, s: 0.95 },
+    ...(shop ? [-4.2, -3.3, 3.3, 4.2].map((x): Thing => ({ n: 'fridge', x: d.x + x, z: back + 0.6 })) : [-3.4, -2.2, 2.2, 3.4].map((x): Thing => ({ n: 'espresso', x: d.x + x, y: 0.9, z: back + 0.5, s: 0.8 }))),
+    ...(shop ? [] : [{ n: 'cakes', x: d.x - w / 2 + 2, z: COUNTER_Z - 0.34, s: 0.95 }]),
+    ...tables.flatMap((t) => [-1, 1].map((k): Thing => ({ n: 'dining_chair_02', x: t.x + k * 0.66, z: t.z, turn: (-k * Math.PI) / 2 }))),
+  ] as Thing[], []);
   return (
     <group>
       <group position={[d.x, 0, 0]}>
@@ -96,16 +105,7 @@ function ShopFront({ shop }: { shop: number }) {
         <Box at={[0, G + 2.62, back + 0.3]} size={[6.5, 1.3, 0.1]} mat={M.black} />
         <Box at={[0, G + 0.5, COUNTER_Z - 0.32]} size={[w - 0.7, 1, 0.58]} mat={look.counter} u={0.8} />
         <Box at={[0, G + 1.02, COUNTER_Z - 0.32]} size={[w - 0.66, 0.05, 0.68]} mat={look.top} u={1.2} />
-        {[-1.3, 1.3].map((x) => <group key={x} position={[x, G + 1.05, COUNTER_Z - 0.4]}><Box at={[0, 0.12, 0]} size={[0.05, 0.22, 0.05]} mat={M.black} /><Box at={[0, 0.27, -0.02]} size={[0.36, 0.25, 0.025]} mat={M.black} turn={[0.25, 0, 0]} /></group>)}
-        {/* a glass case of food, and the machines behind */}
-        <group position={[-w / 2 + 2.2, G + 1.05, COUNTER_Z - 0.32]}>
-          <mesh position={[0, 0.2, 0]} material={glass}><boxGeometry args={[1.7, 0.4, 0.5]} /></mesh>
-          <Box at={[0, 0.41, 0]} size={[1.74, 0.02, 0.54]} mat={M.steel} /><Box at={[0, 0.395, 0]} size={[1.6, 0.012, 0.05]} mat={M.soft} />
-          {Array.from({ length: 10 }, (_, i) => <mesh key={i} position={[-0.68 + (i % 5) * 0.34, 0.05 + (i > 4 ? 0.17 : 0), 0.02]} scale={[1, 0.6, 0.8]}><sphereGeometry args={[0.09, 14, 10]} /><meshStandardMaterial color={['#b5732f', '#8a4a22', '#d7a558'][i % 3]} roughness={0.7} /></mesh>)}
-          <Box at={[0, 0.2, 0.02]} size={[1.6, 0.01, 0.42]} mat={M.steel} />
-        </group>
         <Box at={[0, G + 0.45, back + 0.45]} size={[w - 0.8, 0.9, 0.5]} mat={M.steel} />
-        {[-3.4, -2.3, 2.3, 3.4].map((x) => <group key={x} position={[x, G + 0.9, back + 0.45]}><Box at={[0, 0.26, 0]} size={[0.62, 0.52, 0.42]} mat={M.black} /><Box at={[0, 0.3, 0.212]} size={[0.5, 0.2, 0.01]} mat={M.steel} /><Box at={[0.18, 0.46, 0.216]} size={[0.1, 0.03, 0.008]} mat={M.warm} /></group>)}
         </group>
       </group>
       <group userData={{ lit: true }}>
@@ -115,9 +115,8 @@ function ShopFront({ shop }: { shop: number }) {
       <Many geometry={disc} material={look.top} at={useMemo(() => spread((t) => [{ p: [t.x, G + 0.75, t.z] as P3 }]), [])} />
       <Many geometry={leg} material={M.black} at={useMemo(() => spread((t) => [{ p: [t.x, G + 0.38, t.z] as P3 }]), [])} />
       <Many geometry={foot} material={M.black} at={useMemo(() => spread((t) => [{ p: [t.x, G + 0.02, t.z] as P3 }]), [])} />
-      <Many geometry={stool} material={look.seat} at={useMemo(() => spread((t) => [-1, 1].map((k) => ({ p: [t.x + k * 0.6, G + 0.47, t.z] as P3 }))), [])} />
-      <Many geometry={post} material={M.black} at={useMemo(() => spread((t) => [-1, 1].map((k) => ({ p: [t.x + k * 0.6, G + 0.23, t.z] as P3 }))), [])} />
       </group>
+      <Things list={fit} y={G} />
       <group userData={{ live: true }}><SlidingDoor door={d} inside={d.z + 0.12} /></group>
     </group>
   );

@@ -1,7 +1,7 @@
 /** What stands about on the street: the bus stop, benches, bins, signs, manholes, icicles; and on the flats their entrances,
  *  drainpipes and satellite dishes. */
 import { useMemo } from 'react';
-import { BoxGeometry, type BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, LatheGeometry, type Material, MeshStandardMaterial, SphereGeometry, type Texture, Vector2 } from 'three';
+import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, LatheGeometry, MeshStandardMaterial, SphereGeometry, type Texture, Vector2 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Bake } from './Bake';
 import { reflecting } from './cityAir';
@@ -11,9 +11,8 @@ import { Many, snowMat } from './Garden';
 import { BINS, BUS_STOPS, CITY, CROSSING, GROUND, KIOSK, MANHOLES, SHELTER, SHOPS, STREET_BENCHES } from './layout';
 import { Box, FLAT, type P3, Sheet } from './shapes';
 import { busSign, crossingSign, manhole, newYearPoster, speedSign, timetable } from './shopSigns';
-import { FLATS } from './Towers';
 
-const G = GROUND, MID = (CITY.kerb + CITY.farKerb) / 2;
+const G = GROUND;
 const rng = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const iron = street('#2a2d2f', 0.55, 0.5), bark = street('#8a5a34', 0.75), pane = reflecting(new MeshStandardMaterial({ color: '#cfdde4', transparent: true, opacity: 0.22, roughness: 0.04, metalness: 0.7, depthWrite: false, side: DoubleSide }), 1);
 const face = (map: Texture) => under(new MeshStandardMaterial({ map, roughness: 0.55 }));
@@ -70,25 +69,11 @@ const icicles = (() => {
   return out;
 })();
 
-/** On the flats, seen from the road: `f` is +1 for those on the far side, whose fronts face us, -1 for the near side's. */
-const fronts = FLATS.map((t) => { const f = t.z < MID ? 1 : -1; return { ...t, f, front: t.z + (f * t.d) / 2 }; });
-const doorways = fronts.flatMap((t) => [-0.31, 0, 0.31].map((k) => ({ x: t.x + k * t.w, z: t.front, f: t.f })));
-const at = (dy: number, out: number, dx = 0) => doorways.map((d) => ({ p: [d.x + dx, G + dy, d.z + d.f * out] as P3 }));
-const surround = new BoxGeometry(2.5, 3.05, 0.14), leaf = new BoxGeometry(0.72, 2.15, 0.06), canopy = new BoxGeometry(2.5, 0.12, 1.3), canopySnow = new SphereGeometry(1, 20, 8, 0, 7, 0, Math.PI / 2).scale(1.22, 0.14, 0.62), step = new BoxGeometry(2.1, 0.14, 0.8), lamp = new SphereGeometry(0.1, 14, 10), small = new BoxGeometry(0.4, 0.62, 0.02);
-const pale = street('#b7b1a6', 0.9), door = street('#3d3127', 0.6), dark = street('#1d2529', 0.2, 0.4), dishMat = street('#d5d7d6', 0.5), pipeMat = street('#9da1a3', 0.5, 0.4);
-dishMat.side = DoubleSide;
-const pipe = new CylinderGeometry(0.06, 0.06, 1, 10), pipes = fronts.flatMap((t) => [-0.485, -0.17, 0.17, 0.485].map((k) => ({ p: [t.x + k * t.w, G + t.h / 2, t.front + t.f * 0.09] as P3, s: [1, t.h, 1] as P3 })));
-const dish = mergeGeometries([new SphereGeometry(0.62, 22, 8, 0, 7, 0, 0.68).translate(0, -0.62, 0).rotateX(-Math.PI / 2), new CylinderGeometry(0.012, 0.012, 0.42, 6).rotateX(Math.PI / 2 + 0.35).translate(0, -0.1, 0.18), new SphereGeometry(0.045, 10, 8).translate(0, -0.02, 0.37)].map((g) => { g.deleteAttribute('uv'); return g; }))!;
-const dishes = fronts.flatMap((t, n) => { const r = rng(n * 331 + 5), out: { p: P3; r: P3 }[] = []; for (let y = 1; y < Math.floor(t.h / 3.1); y++) for (let c = 1; c < Math.floor(t.w / 3.3); c++) if (r() < 0.14) out.push({ p: [t.x - t.w / 2 + c * 3.3, G + y * 3.1 + 1.9, t.front + t.f * 0.28], r: [-0.35, (t.f > 0 ? 0 : Math.PI) + 0.5 * (r() - 0.3), 0] }); return out; });
 const spin = (d: { x: number; z: number; turn?: number }) => ({ p: [d.x, G, d.z] as P3, r: [0, d.turn ?? d.x, 0] as P3 });
 
 export function StreetThings() {
   const lid = useMemo(() => under(new MeshStandardMaterial({ map: manhole(), roughness: 0.6, metalness: 0.5, polygonOffset: true, polygonOffsetFactor: -3 })), []);
   const list = useMemo(() => ({ benches: STREET_BENCHES.map(spin), bins: BINS.map(spin), covers: MANHOLES.map((m) => ({ p: [m.x, m.y + 0.012, m.z] as P3, r: [0, m.x, 0] as P3 })) }), []);
-  const doors: [BufferGeometry, Material, { p: P3 }[]][] = useMemo(() => [
-    [surround, pale, at(1.5, 0.06)], [leaf, door, at(1.22, 0.16, -0.38)], [leaf, door, at(1.22, 0.16, 0.38)], [small, dark, at(1.6, 0.2, -0.38)], [small, dark, at(1.6, 0.2, 0.38)],
-    [canopy, pale, at(2.72, 0.68)], [canopySnow, snowMat, at(2.77, 0.68)], [step, pale, at(0.07, 0.5)], [lamp, M.warm, at(2.58, 0.45)],
-  ], []);
   return (
     <Bake>
       <Shelter />
@@ -101,8 +86,6 @@ export function StreetThings() {
       <Many geometry={bin} material={iron} at={list.bins} /><Many geometry={hood} material={iron} at={list.bins} /><Many geometry={hoodLegs} material={iron} at={list.bins} /><Many geometry={binSnow} material={snowMat} at={list.bins} />
       <Many geometry={cover} material={lid} at={list.covers} />
       <Many geometry={drop} material={ice} at={icicles} />
-      {doors.map(([g, m, where], i) => <Many key={i} geometry={g} material={m} at={where} />)}
-      <Many geometry={pipe} material={pipeMat} at={pipes} /><Many geometry={dish} material={dishMat} at={dishes} />
     </Bake>
   );
 }

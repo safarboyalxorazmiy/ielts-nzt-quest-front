@@ -232,7 +232,7 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .citymap canvas { border-radius: 50%; box-shadow: 0 0 0 2px rgb(255 255 255 / .85), 0 4px 14px rgb(0 0 0 / .3); }
 .citymap span { padding: 2px 8px; border-radius: 6px; background: rgb(14 22 36 / .75); color: #fff; font-size: .78rem; font-variant-numeric: tabular-nums; }
 /* the thumb's button has that corner on a phone */
-@media (pointer: coarse) { .citymap { top: 12px; bottom: auto; right: 12px; transform: scale(.72); transform-origin: top right; } }
+@media (pointer: coarse) { .citymap { top: 12px; bottom: auto; right: 12px; transform: scale(.6); transform-origin: top right; } }
 /* the bus turning round at the end of the road */
 .turnround { position: absolute; inset: 0; z-index: 10; background: #05070b; opacity: 0; transition: opacity .55s ease; pointer-events: none; }
 .turnround.on { opacity: 1; }
@@ -288,13 +288,16 @@ input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-t
 .service li button:hover { background: #fff; border-color: var(--navy); }
 .service small { display: block; color: var(--quiet); } .service em { font-style: normal; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* the big map */
-.bigmap { position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: 21rem 1fr; background: #20242b; color: #fff; }
+.bigmap { position: absolute; inset: 0; z-index: 60; display: grid; grid-template-columns: 18rem 1fr; background: #20242b; color: #fff; }
 .bigmap > canvas { grid-area: 1 / 2; width: 100%; height: 100%; min-width: 0; min-height: 0; cursor: grab; touch-action: none; } .bigmap > canvas.on { cursor: pointer; } .bigmap > canvas:active { cursor: grabbing; }
 .bigmap aside { grid-area: 1 / 1; display: flex; flex-direction: column; min-height: 0; background: #14171c; }
 .bigmap header { display: flex; align-items: baseline; justify-content: space-between; padding: 1.1rem 1.1rem .5rem; } .bigmap h2 { margin: 0; }
 .bigmap .kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 1.1rem .8rem; }
 .bigmap .kinds button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 .7rem; border: 1px solid #3a404a; border-radius: 6px; background: none; color: #dfe3e8; font-size: .85rem; } .bigmap .kinds button[aria-pressed=true] { background: #fff; border-color: #fff; color: #14171c; }
 .bigmap i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.bigmap .mark { flex: none; width: 36px; height: 36px; border-radius: 9px; background-size: 1000% 100%; } .bigmap svg.mark { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .bigmap svg.mark.pill { stroke: none; background: #0a0a0a; box-shadow: inset 0 0 0 1px #3a404a; }
+.bigmap .picked .mark { float: left; margin-right: .7rem; } .bigmap .picked .primary { clear: both; }
+.bigmap.wide { grid-template-columns: 0 1fr; } .bigmap.wide aside { display: none; }
 .bigmap .picked { margin: 0 1.1rem .8rem; padding: .9rem; border-radius: 8px; background: #23272f; } .bigmap .picked b { font-size: 1.1rem; } .bigmap .picked p { margin: .1rem 0 0; color: #c9ced6; } .bigmap .picked .primary { background: var(--red); } .bigmap .picked .plain { margin-bottom: -.4rem; color: #dfe3e8; }
 .bigmap ul { flex: 1; min-height: 0; margin: 0; padding: 0 .5rem .6rem; overflow: auto; list-style: none; border-top: 1px solid #2b3038; scrollbar-color: #4a515c transparent; }
 .bigmap li button { width: 100%; display: flex; align-items: center; gap: .7rem; padding: .5rem .6rem; border: 0; border-radius: 6px; background: none; color: inherit; text-align: left; } .bigmap li button:hover, .bigmap li button[aria-pressed=true] { background: #23272f; }

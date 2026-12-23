@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { Suspense, useMemo, useRef, useState } from 'react';
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, type Group, type Material, type Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace } from 'three';
 import { ASSETS } from './assets';
+import { NZT_WIDE, nztSign } from './kit';
 import { wallPieces } from './Doors';
 import { M } from './finishes';
 import { SlidingDoor, snowMat } from './Garden';
@@ -323,6 +324,7 @@ function Lobby() {
       {[SHAFT.minZ, SHAFT.maxZ].map((z, i) => <Box key={z} at={[(SHAFT.minX + SHAFT.maxX) / 2, TOP / 2, z + (i ? -0.03 : 0.03)]} size={[SHAFT.maxX - SHAFT.minX, TOP, 0.06]} mat={M.darkStone} u={1.2} />)}
       <Box at={[(SHAFT.minX + SHAFT.maxX) / 2 + 0.05, TOP / 2, (SHAFT.minZ + SHAFT.maxZ) / 2]} size={[SHAFT.maxX - SHAFT.minX - 0.12, TOP, 0.08]} mat={M.shadowed} />
       <Sheet at={[(S.minX + S.maxX) / 2, 3.42, S.minZ - 0.012]} size={[4.2, 0.66]} mat={nameSign} turn={[0, Math.PI, 0]} />
+      <Box at={[S.maxX - 1.45, 2.3, S.minZ - 0.05]} size={[2, 0.68, 0.1]} mat={M.black} /><Sheet at={[S.maxX - 1.45, 2.3, S.minZ - 0.11]} size={[0.44 * NZT_WIDE, 0.44]} mat={nztSign()} turn={[0, Math.PI, 0]} />
     </group>
   );
 }

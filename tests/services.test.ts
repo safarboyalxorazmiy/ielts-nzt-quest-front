@@ -23,7 +23,7 @@ describe('the businesses', () => {
       const f = FORMS[p.kind]; if (p.kind === 'fuel') continue;
       let at = outOf(p, { x: f.at, z: -1.5 }); expect(standable(at.x, at.z), p.id).toBe(true);
       const on = outOf(p, { x: f.at, z: -0.5 }), dx = (on.x - at.x) * 0.05, dz = (on.z - at.z) * 0.05;
-      for (let i = 0; i < 400; i++) at = walk(at, dx, dz);
+      for (let i = 0; i < 600; i++) at = walk(at, dx, dz);
       expect(PLACES[placeAt(at.x, at.z)]?.id).toBe(p.id); expect(into(p, at).z, p.id).toBeGreaterThan(f.counter - 0.6);
     }
   });

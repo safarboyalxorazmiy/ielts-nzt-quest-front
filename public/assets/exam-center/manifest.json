@@ -486,6 +486,22 @@
       "note": "Three trees, snowed on and rendered from eight sides by scripts/build_firs.py"
     },
     {
+      "path": "environment/logos.webp",
+      "bytes": 23006,
+      "sha256": "27dd73c344973638f214859ce45c3f7bec4563e55951be5ec3f7e6c865c8f88f",
+      "source": "The brands’ own app icons (Apple App Store: Starbucks, McDonald’s, KFC, Korzinka, Ipak Yo‘li, OXYmed, Hilton) and site icons (kapitalbank.uz, asaxiy.uz, ung.uz)",
+      "license": "Trademarks of their owners, used without a licence to show the places on the map",
+      "author": "Each brand"
+    },
+    {
+      "path": "environment/nzt.webp",
+      "bytes": 11886,
+      "sha256": "8e2664312cfc9fd6c819eecc8c3341b3b3831f42a797faaf6a93b9b93f95cf6f",
+      "source": "NZT’s own logo (ielts-nzt-front, src/public/email/nzt-logo.png), enlarged",
+      "license": "Original work, same terms as this repository",
+      "author": "NZT48"
+    },
+    {
       "path": "environment/paving-color.webp",
       "bytes": 229144,
       "sha256": "161a5629a8dad92bf43b1054d443158a0770241de0428abdb2151469cfa74b0c",
@@ -554,6 +570,402 @@
       "source": "Original model for NZT48, built in Blender by scripts/build_furniture.py",
       "license": "Original work, same terms as this repository",
       "author": "NZT48"
+    },
+    {
+      "path": "models/atm.glb",
+      "bytes": 229348,
+      "sha256": "27e21c0f981a2e373aae4b52b3718671ac8935bf829ef948bb5a87a1f39b93ca",
+      "source": "https://sketchfab.com/3d-models/22ca75eb5e0d4ee0a02c5b5100a55006",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "oscarherry3d",
+      "note": "“ATM Machine”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/bench.glb",
+      "bytes": 75944,
+      "sha256": "f4c7e3ce00a4d337cccb4c4563dc18ea5d659f19f7d41b48bd8f3fcb5b7f34e5",
+      "source": "https://sketchfab.com/3d-models/bdc274649c234c188d2d4f4c732acb1c",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "sousinho",
+      "note": "“Incline Bench”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/bookcase.glb",
+      "bytes": 124068,
+      "sha256": "588b37ac04ab68ee3cff944282936d7cb9a0276783f36f86b22e0260a46a7405",
+      "source": "https://sketchfab.com/3d-models/75aa9519195647d99cf1e2d4863dbe87",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "LorenzoDrago",
+      "note": "“Antique wooden bookcase - Game model”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/bookwall.glb",
+      "bytes": 480320,
+      "sha256": "94ccb4d7c3197334eb93c07abbaec7080dcee5e6fc6c205f3827bf1012018d7e",
+      "source": "https://sketchfab.com/3d-models/8df6adc634bd4004894a5e70565dc52a",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "idmental.id",
+      "note": "“Bookshelf”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/booths.glb",
+      "bytes": 98780,
+      "sha256": "a439ee5e17e73abf077403a7ad9635a82895f951c36381b646110108c720dfc0",
+      "source": "https://sketchfab.com/3d-models/c2509f5213f84197ae00ab058877e5fc",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "anDDDres",
+      "note": "“Low poly bar table and booths set”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/cakes.glb",
+      "bytes": 208164,
+      "sha256": "517d2798916f66be9c57a0a6a981a860720d198d02f8c333bd507a9f8a19af34",
+      "source": "https://sketchfab.com/3d-models/867570f94d654385bb9750248849892b",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "lanzaboy",
+      "note": "“Canarian Cafe - cake display”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/checkout.glb",
+      "bytes": 77628,
+      "sha256": "757e821de817bdb2e219737c57ac57ea705308d154863efef4e0f59e28512cf7",
+      "source": "https://sketchfab.com/3d-models/1efcbed7fd124a89a9265c693d91b655",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "bretzel44",
+      "note": "“Cash Register”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/coffee_table_round_01.glb",
+      "bytes": 84624,
+      "sha256": "06d4e970aa7f0c0ff5710fd3372bd454b220e5228113ed2fa779cd27ef097af0",
+      "source": "https://polyhaven.com/a/coffee_table_round_01",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“coffee_table_round_01”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/deckchair.glb",
+      "bytes": 244876,
+      "sha256": "1667e4d1ab4951e179d9b2ff2b6e5f4821fbd18b83f9ad17f994c6babc87e7ac",
+      "source": "https://sketchfab.com/3d-models/b396d4de963e49f68692d53d236bfe57",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "LadyLionStudios",
+      "note": "“Deck Chair & Parasol FBX Low Poly FREE”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/desk.glb",
+      "bytes": 47612,
+      "sha256": "a53599b33749493950f7add82eb0065cf4a4fe44b80fc570bca2152d5ab07e35",
+      "source": "https://sketchfab.com/3d-models/c1e6580ddcb74d26927470ac59d40787",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "koksky",
+      "note": "“Reception Desk 01”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/dining_chair_02.glb",
+      "bytes": 69328,
+      "sha256": "c1ac5a1d416156699c388e297346c51adacfd63a1e240130a442fbe79d89b4ed",
+      "source": "https://polyhaven.com/a/dining_chair_02",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“dining_chair_02”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/dumbbells.glb",
+      "bytes": 113776,
+      "sha256": "4e4c0bbbd29b0db682034fdbf9b47948e071a5b1220ac324441694f4d62cd79f",
+      "source": "https://sketchfab.com/3d-models/fa481412927e43dfbeab9f6da464c15b",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "tylerhalterman",
+      "note": "“Weight Room Set 2”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/espresso.glb",
+      "bytes": 302012,
+      "sha256": "67cc125f7e21b8c301d3f169989784dee87eb8fbbaf3296c133494cba527e0ff",
+      "source": "https://sketchfab.com/3d-models/bab05bc7805d4b0dbc2cdcbb48441956",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "mreslan",
+      "note": "“Commercial Coffee Machine”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/fridge.glb",
+      "bytes": 102096,
+      "sha256": "99093c5cf93e4a31bc23482a1dc5743334f004aaaa8fc4a71c432ebc998cb74f",
+      "source": "https://sketchfab.com/3d-models/25f3fef4f0aa4e1a9fc64e360eba418a",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "lanzaboy",
+      "note": "“Canarian Cafe - refrigerated display”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/hotel.glb",
+      "bytes": 432772,
+      "sha256": "eb93bd31975817ef583d491cd09c704c631827fba4bcc2cd2028260fdc24be9a",
+      "source": "https://sketchfab.com/3d-models/83a9faf8f71045aaa5f928f694f37cfb",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "furious93rus",
+      "note": "“Hotel ★★★★ Krasnodar, Russia”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/lifebuoy.glb",
+      "bytes": 95684,
+      "sha256": "e19d62beb167b682c8e40b36e5194823b040637bec3db4ff9795b64ffdb107a9",
+      "source": "https://polyhaven.com/a/lifebuoy",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“lifebuoy”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/magazines.glb",
+      "bytes": 230416,
+      "sha256": "73e7cecc3f99c815e720f7ded1ee1cd568f0ae41797b80a570d8c26ce7b88384",
+      "source": "https://sketchfab.com/3d-models/081bbc6af697476da7f057ad89697f62",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "3dwalkabout",
+      "note": "“Books Magazines”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/mcd.glb",
+      "bytes": 161008,
+      "sha256": "7bbb53ba74845c6aaca6f7bc52b261a3fb6004106d4829f3ab61c620dbf05b42",
+      "source": "https://sketchfab.com/3d-models/085d758e4a804c53ba60d3b3050e1a85",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "furious93rus",
+      "note": "“McDonalds (Krasnodar, Russia)”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/mcset.glb",
+      "bytes": 931752,
+      "sha256": "efda49281ffcaa864d03bec70153b990e7156e3e745865a05cf2815be7caa883",
+      "source": "https://sketchfab.com/3d-models/f1f33602ab2347aa9be2717fa2275d42",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "nick2046",
+      "note": "“Fsatfood Store Mcdonlad's KFC”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/medicines.glb",
+      "bytes": 99600,
+      "sha256": "6e8f9fb2c41362efc585c7cab940efbab5ed0a2f2f04fc59c47c337ac9c5f69f",
+      "source": "https://sketchfab.com/3d-models/1c9c9d66258a4ee9a0ec0cb2f4a164fa",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "AntonStepanov",
+      "note": "“Pharmacy medicines”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/mid_century_lounge_chair.glb",
+      "bytes": 91840,
+      "sha256": "891fdf8aab18e7a72d7578e94f2a9a3ccba2658c78d0612f83bc42a1083f7abd",
+      "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“mid_century_lounge_chair”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/modern_ceiling_lamp_01.glb",
+      "bytes": 50260,
+      "sha256": "8040a321e551f218fb08226e0577e3bc8e237a34aad4fb3270248828882d9170",
+      "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“modern_ceiling_lamp_01”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/motorboat.glb",
+      "bytes": 45360,
+      "sha256": "45bb03550fa99db384ec05398969a0f23de3954bfced6b973928cb9d14d5d655",
+      "source": "https://sketchfab.com/3d-models/b488d632a4804cd783e9ef009976bcd4",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "tijmenmatthys",
+      "note": "“Small Motorboat”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/nine.glb",
+      "bytes": 99376,
+      "sha256": "d3a384704db9dcf06f282de0edfef35e0f7aa1548a7d7d5418ac0fdf696c72e0",
+      "source": "https://sketchfab.com/3d-models/4407c6bd0d944a9c8ad0b9c08e65a1da",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "alwayshasbean",
+      "note": "“9 storey residential building (updated)”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/officea.glb",
+      "bytes": 66616,
+      "sha256": "f74eaca37077c40a1c50b2ac15c376d38b37d1f04d9ac40acbb3bf22104a0131",
+      "source": "https://sketchfab.com/3d-models/1f341f8261af4fb6a0dc910c2aae37a6",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "aitortilla01",
+      "note": "“Low rise wall to wall office building”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/officeb.glb",
+      "bytes": 104668,
+      "sha256": "5196a36247a13adeb8c8729788842bfc0dfb1e8c3110f1b14fee02c57f3d89d0",
+      "source": "https://sketchfab.com/3d-models/4d2c3f3450ef4e849056b88b49873ce2",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "aitortilla01",
+      "note": "“Mid rise wall to wall office building”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/potted_plant_01.glb",
+      "bytes": 223896,
+      "sha256": "b10d863dc00271b1ab07a378cd203d56b5ca9525c28972882d1bb01cfd9c3cc6",
+      "source": "https://polyhaven.com/a/potted_plant_01",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“potted_plant_01”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/potted_plant_04.glb",
+      "bytes": 103916,
+      "sha256": "ff7c8f84a6aba7f59545f8d6a4787d33faa19d77a798e6fdccda5884e95b6be0",
+      "source": "https://polyhaven.com/a/potted_plant_04",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“potted_plant_04”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/pumps.glb",
+      "bytes": 722548,
+      "sha256": "d01d4f6938796f6bcf767dfe88b126920bca0b5a90d2925b8ff4877ac8852a59",
+      "source": "https://sketchfab.com/3d-models/57a9862778bd4a5c95f4d2cd2819763d",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "suvorovtim",
+      "note": "“Gas station”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/sailboat.glb",
+      "bytes": 68212,
+      "sha256": "7bb9ac76df1abe053a059ebacf0db8fca1aa364a992f851045443881dcad36ce",
+      "source": "https://sketchfab.com/3d-models/76d0b1e24be14d2f9a524bfce3001aeb",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "sergeif",
+      "note": "“Sailboat”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/showcase.glb",
+      "bytes": 97984,
+      "sha256": "65bd29f4d73449686cff00bdbc3275fc95a585c9631f9ef0c021877378d3b6fd",
+      "source": "https://sketchfab.com/3d-models/2b777f898a3d4ee9bf124390f0440b31",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "k.che4in",
+      "note": "“Display Case for Groceries”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/sofa_02.glb",
+      "bytes": 58072,
+      "sha256": "bcf1bd47860897cfb46b6f76512515fc02ba7ee36a801eb8c58f1a1fca28787e",
+      "source": "https://polyhaven.com/a/sofa_02",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“sofa_02”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/sofa_03.glb",
+      "bytes": 109640,
+      "sha256": "348dfa5f93454507f2db15f2d4043ef6c655a99fb6a52e3f03964e10850f75f1",
+      "source": "https://polyhaven.com/a/sofa_03",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“sofa_03”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/soviet.glb",
+      "bytes": 231984,
+      "sha256": "4e9e372755de5c44164d72f1fd0feceff1122768f88ce273ef559a7880322aa5",
+      "source": "https://sketchfab.com/3d-models/05229ac1d1f94e6c8cacaad91110c602",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "Colin.Greenall",
+      "note": "“LOW POLY - SOVIET  APARTMENT BUILDING 8K”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/speedboat.glb",
+      "bytes": 505760,
+      "sha256": "e3c6e9fd75b1275cbf1b6631c5751d87a5e3e100ffe0f91f2f0081cf27d9f3ad",
+      "source": "https://sketchfab.com/3d-models/09a9fc4a0061464fba1bc3ba76848869",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "miguelangelo2k",
+      "note": "“Small Yacht”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/tables.glb",
+      "bytes": 246648,
+      "sha256": "aeb897cda29e994afdafbde73fa6321eac79ba341e402f182117c617bd49fa49",
+      "source": "https://sketchfab.com/3d-models/8b0a984f0d9f47b48aff07c232960653",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "chris_models",
+      "note": "“Table Chair Restaurant Pack Low poly models”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/till.glb",
+      "bytes": 40532,
+      "sha256": "cf82d524018a7148fe5c1afceeb31b8bdcc0dba8a8bc379abcae051841d5e76d",
+      "source": "https://sketchfab.com/3d-models/a785cf24aa624c30a69b59c60c473d8d",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "lanzaboy",
+      "note": "“Canarian Cafe -cash register”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/trainer.glb",
+      "bytes": 149624,
+      "sha256": "8afd8fbf45407742342c321bded589e78b8e387318bfcecfb8eaa21430879cef",
+      "source": "https://sketchfab.com/3d-models/9cb04641558e40dbbee9f61ac55fdcb5",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "Gerhald",
+      "note": "“Gym Trainer”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/tray.glb",
+      "bytes": 528820,
+      "sha256": "c2d3e900fc5903775123ed5dcc5483d7a2fe099528d8460ab9f658baa3e5d29f",
+      "source": "https://sketchfab.com/3d-models/12477139f10c4f6fb6232295670b5c80",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "MML0385",
+      "note": "“Auzrea Mcdonald's”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/treadmill.glb",
+      "bytes": 89472,
+      "sha256": "f0d523d6710f56315dacf77df4c97d44d41624cd053cbc7d8926b86839b957ce",
+      "source": "https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "sousinho",
+      "note": "“Treadmill Machine”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/trolley.glb",
+      "bytes": 18616,
+      "sha256": "e685fac0d7cc4e49399383bd3f625cedc5d7e9b0b51b8e88ebb74dc9b41126be",
+      "source": "https://sketchfab.com/3d-models/b96f896453b240ae804d0399f1faf027",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "adrianxy",
+      "note": "“Shopping Cart”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/wallshelf.glb",
+      "bytes": 224732,
+      "sha256": "b7413e1c61c911e336453b92a44566b36369081892c78ab131e2de85941d9287",
+      "source": "https://sketchfab.com/3d-models/4aeb9d62cde942a9804172af11321d2c",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "jimbogies",
+      "note": "“Store Wall Shelving”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/wooden_display_shelves_01.glb",
+      "bytes": 77196,
+      "sha256": "988831a3cc6786916d1463fd129dd34bea1c5c04b74260576b059da92a313764",
+      "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+      "license": "CC0 1.0 (public domain), see LICENSES/PolyHaven-CC0.txt",
+      "author": "Poly Haven",
+      "note": "“wooden_display_shelves_01”, resized, simplified and recompressed by scripts/build_props.mjs"
+    },
+    {
+      "path": "models/yacht.glb",
+      "bytes": 201044,
+      "sha256": "408514ae48b0396dfcbf16379af67d33d8074f16a11335139dc3fa4e3b515d9e",
+      "source": "https://sketchfab.com/3d-models/0dd451f295d049cea20c17d3ffa87ee3",
+      "license": "CC BY 4.0, see LICENSES/Props-CC-BY.txt",
+      "author": "sergeif",
+      "note": "“Yacht”, resized, simplified and recompressed by scripts/build_props.mjs"
     },
     {
       "path": "props/armchair.glb",
@@ -727,5 +1139,5 @@
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     }
   ],
-  "totalBytes": 20296231
+  "totalBytes": 28697747
 }

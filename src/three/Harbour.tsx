@@ -1,7 +1,7 @@
 /** The sea and the lake, the beach, the piers, and the boats: some to take out (helm.ts), some at their moorings, some under sail. */
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, type Group, type Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, Shape, SphereGeometry, SRGBColorSpace, Quaternion, Vector2, Vector3 } from 'three';
+import { BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, type Group, type Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace, Quaternion, Vector3 } from 'three';
 import { beach, causeway, concrete, sandMat } from './Beyond';
 import { street } from './cityLook';
 import { sky, useDay } from './day';
@@ -12,7 +12,9 @@ import { Built, Kit, glazing, Nearby } from './kit';
 import { CELL, GROUND, LAKE, landY, PARK, PAVEMENT, PIERS, rise, ROAD_HALF, SAND, SEA, SPAN } from './layout';
 import { planks } from './photo';
 import type { P3 } from './shapes';
+import type { Thing } from './places';
 import { abroad } from './pose';
+import { Things } from './props';
 import { BAR, LAKE_BENCHES, MOORED, NET, SAILS, SUNBEDS, TOWER } from './shoreline';
 import { sunward } from './Sun';
 import { HAZE } from './Winter';
@@ -48,64 +50,17 @@ const water = (lake: boolean) => new ShaderMaterial({
 });
 const sea = water(false), still = water(true);
 
-/** A hull, from stern (-z) to bow: `beam` half its width, `side` how high its edge is above the water and `rise` how much more at the bow, `keel` how deep. */
-function hull(long: number, beam: number, side: number, rise: number, keel: number): { shell: BufferGeometry; deck: BufferGeometry } {
-  const N = 28, K = 10, at: number[] = [], index: number[] = [], top: number[] = [], lid: number[] = [];
-  for (let i = 0; i <= N; i++) {
-    const t = i / N, z = (t - 0.5) * long, w = beam * (t < 0.55 ? 0.9 + 0.1 * Math.sin((t / 0.55) * Math.PI * 0.5) : Math.sqrt(Math.max(0, 1 - ((t - 0.55) / 0.45) ** 2.3))), y1 = side + rise * t ** 2.4, y0 = -keel * (1 - Math.max(0, (t - 0.72) / 0.28) ** 2);
-    for (let j = -K; j <= K; j++) { const u = Math.abs(j) / K; at.push(Math.sign(j) * w * Math.min(1, u ** 0.62 * (0.72 + 0.28 * u)), y0 + (y1 - y0) * u ** 1.7, z + (t > 0.7 ? (u - 1) * (t - 0.7) * long * 0.16 : 0)); }
-    top.push(-w * 0.985, y1 - 0.03, z, w * 0.985, y1 - 0.03, z);
-    if (i < N) { const n = 2 * K + 1; for (let j = 0; j < 2 * K; j++) { const q = i * n + j; index.push(q, q + 1, q + n, q + 1, q + n + 1, q + n); } const q = i * 2; lid.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
-  }
-  const mid = at.length / 3; at.push(0, side * 0.4, -long / 2); for (let j = 0; j < 2 * K; j++) index.push(mid, j + 1, j);
-  const make = (p: number[], q: number[]) => { const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setIndex(q); g.computeVertexNormals(); return g; };
-  return { shell: make(at, index), deck: make(top, lid) };
-}
 const both = (m: MeshStandardMaterial) => { m.side = DoubleSide; return m; };
-const gloss = both(street('#f2f3f1', 0.18, 0.05)), navy = both(street('#13233d', 0.2, 0.15)), wine = both(street('#7d1220', 0.22, 0.1)), teak = both(street('#a9794a', 0.65)), smoke = street('#10151a', 0.06, 0.6), seat = street('#e6dccb', 0.8), cloth = both(street('#f4f2ea', 0.9)), white = street('#e9e8e3', 0.7), rail = street('#8b2320', 0.7), rope = street('#c7b68e', 1);
-/** A cabin seen from the side: [z, y] corners, `w` wide. */
-const cabin = (k: Kit, points: [number, number][], w: number, mat: MeshStandardMaterial) => k.cut(new Shape(points.map(([a, b]) => new Vector2(a, b))), w, mat, [w / 2, 0, 0], [0, -Math.PI / 2, 0]);
-const BUILD: Record<Hull | 'sail', (k: Kit) => void> = {
-  yacht(k) {
-    const h = hull(18, 2.35, 1.75, 0.95, 0.9); k.add(h.shell, gloss); k.add(h.deck, teak);
-    k.box([0, 0.12, -0.6], [4.62, 0.22, 14.4], navy); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) k.box([s * 2.3, 1.12, -4.4 + i * 1.5], [0.05, 0.3, 0.9], smoke);
-    cabin(k, [[-4.6, 1.7], [4.6, 1.9], [2.6, 3.32], [-5.6, 3.32]], 3.5, gloss); cabin(k, [[-4.2, 2.25], [3.7, 2.35], [2.55, 3.1], [-4.6, 3.1]], 3.56, smoke); cabin(k, [[2.7, 2.35], [4.02, 2.3], [2.78, 3.2], [2.3, 3.2]], 3.1, smoke);
-    k.box([0, 3.38, -1.6], [3.9, 0.12, 8.4], gloss);
-    // the bridge on top: a low screen, the wheel, seats, and an arch with the radar
-    k.box([0, 3.75, 1.5], [3.3, 0.6, 0.12], gloss, 0, [-0.35, 0, 0]); k.box([0, 4.2, 1.35], [3.2, 0.5, 0.04], glazing, 0, [-0.5, 0, 0]); k.box([0, 3.85, 0.75], [1.5, 0.8, 0.5], gloss); k.box([0, 4.27, 0.7], [1.3, 0.05, 0.45], smoke, 0, [-0.3, 0, 0]); k.add(new CylinderGeometry(0.22, 0.22, 0.03, 24), M.black, [0, 4.2, 0.42], [1.2, 0, 0]);
-    for (const s of [-1, 1]) { k.box([s * 1.3, 3.7, -2.6], [0.7, 0.45, 2.6], seat); k.box([s * 1.8, 4.05, -1.4], [0.06, 0.05, 6], M.steel); for (let i = 0; i < 5; i++) k.box([s * 1.8, 3.75, -4.2 + i * 1.4], [0.05, 0.6, 0.05], M.steel); k.box([s * 1.75, 4.6, -4.5], [0.16, 2.4, 0.7], gloss, 0, [0.35, 0, 0]); }
-    k.box([0, 5.75, -4.95], [3.66, 0.16, 0.8], gloss); k.rod([0, 5.95, -4.95], 0.32, 0.2, gloss); k.rod([0.9, 6.6, -4.95], 0.02, 1.7, M.steel);
-    // the rail round the bow, the bathing platform
-    for (let i = 0; i < 9; i++) { const t = 0.62 + i * 0.045, z = (t - 0.5) * 18, w = 2.35 * Math.sqrt(Math.max(0, 1 - ((t - 0.55) / 0.45) ** 2.3)) - 0.1, y = 1.75 + 0.95 * t ** 2.4; for (const s of [-1, 1]) k.rod([s * w, y + 0.35, z], 0.018, 0.7, M.steel, 0.018, 6); if (i < 8) { const t2 = t + 0.045, z2 = (t2 - 0.5) * 18, w2 = 2.35 * Math.sqrt(Math.max(0, 1 - ((t2 - 0.55) / 0.45) ** 2.3)) - 0.1; for (const s of [-1, 1]) k.box([s * (w + w2) / 2, y + 0.72, (z + z2) / 2], [0.035, 0.035, Math.hypot(w - w2, z2 - z) + 0.03], M.steel, 0, [0, Math.atan2(s * (w2 - w), z2 - z), 0]); } }
-    k.box([0, 0.35, -9.4], [3.9, 0.12, 1.2], teak); k.box([0, 2, -6.6], [2.6, 0.5, 0.8], seat); k.box([0, 2.03, 5.7], [2, 0.18, 1.7], seat);
-  },
-  speedboat(k) {
-    const h = hull(6.8, 1.12, 0.62, 0.32, 0.4); k.add(h.shell, wine); k.box([0, 0.12, -0.8], [1.7, 0.06, 4], teak);
-    // the deck forward, with the well open behind it
-    const pos = h.deck.attributes.position, fore: number[] = [], idx: number[] = []; for (let i = 0; i < pos.count; i++) fore.push(pos.getX(i), pos.getY(i), pos.getZ(i)); for (let i = 0; i < pos.count / 2 - 1; i++) if (fore[i * 6 + 2] > 0.55) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
-    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(fore, 3)); g.setIndex(idx); g.computeVertexNormals(); k.add(g, gloss);
-    for (const s of [-1, 1]) k.box([s * 1.0, 0.63, -1.5], [0.16, 0.06, 3.9], gloss); k.box([0, 0.5, 0.6], [1.9, 0.5, 0.12], gloss); k.box([0, 0.98, 0.66], [1.75, 0.5, 0.03], glazing, 0, [-0.55, 0, 0]); k.box([0, 1.2, 0.54], [1.75, 0.03, 0.04], M.steel);
-    k.add(new CylinderGeometry(0.17, 0.17, 0.03, 24), M.black, [0.35, 0.82, 0.34], [1.1, 0, 0]); for (const s of [-1, 1]) { k.box([s * 0.42, 0.32, -0.75], [0.56, 0.36, 0.5], seat); k.box([s * 0.42, 0.68, -1.0], [0.56, 0.55, 0.12], seat); } k.box([0, 0.32, -2.3], [1.8, 0.36, 0.55], seat);
-    k.box([0, 0.75, -3.5], [0.5, 0.75, 0.5], M.black); k.box([0, 0.1, -3.62], [0.22, 0.9, 0.26], M.black);
-  },
-  motorboat(k) {
-    const h = hull(4.4, 0.82, 0.46, 0.2, 0.28); k.add(h.shell, navy); k.box([0, 0.06, -0.3], [1.2, 0.05, 3.2], teak); for (const z of [-1.2, 0, 1.1]) k.box([0, 0.36, z], [z > 1 ? 1.15 : 1.5, 0.06, 0.34], teak); k.box([0, 0.66, -2.3], [0.3, 0.42, 0.3], M.black); k.box([0, 0.1, -2.36], [0.12, 0.8, 0.16], M.black);
-    for (const s of [-1, 1]) k.box([s * 0.76, 0.46, -0.8], [0.09, 0.05, 2.7], teak);
-  },
-  sail(k) {
-    const h = hull(9, 1.35, 0.8, 0.35, 0.6); k.add(h.shell, gloss); k.add(h.deck, teak); cabin(k, [[-1.4, 0.75], [2.2, 0.85], [1.4, 1.35], [-1.4, 1.45]], 1.6, gloss); k.rod([0, 6.6, 0.9], 0.07, 12, M.steel, 0.045); k.box([0, 1.75, -1.4], [0.08, 0.1, 4.5], M.steel);
-    // the sails, bellied by the wind
-    const cloths = (a: [number, number], b: [number, number], c: [number, number], belly: number) => { const n = 12, p: number[] = [], q: number[] = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const u = i / n, v = (j / n) * (1 - u); p.push(belly * Math.sin(Math.PI * Math.min(1, u * 1.05)) * Math.sin(Math.PI * Math.min(1, j / n)), a[1] + (c[1] - a[1]) * u + (b[1] - a[1]) * v, a[0] + (c[0] - a[0]) * u + (b[0] - a[0]) * v); if (i < n && j < n) { const s = i * (n + 1) + j; q.push(s, s + 1, s + n + 1, s + 1, s + n + 2, s + n + 1); } } const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setIndex(q); g.computeVertexNormals(); return g; };
-    k.add(cloths([0.85, 1.85], [-3.6, 1.85], [0.85, 12.3], 0.7), cloth); k.add(cloths([4.4, 1.3], [1.1, 1.5], [0.95, 11], 0.6), cloth);
-  },
+const gloss = both(street('#f2f3f1', 0.18, 0.05)), navy = both(street('#13233d', 0.2, 0.15)), teak = both(street('#a9794a', 0.65)), white = street('#e9e8e3', 0.7), rail = street('#8b2320', 0.7), rope = street('#c7b68e', 1);
+/** The boats' files (props.tsx): how each is stretched to the size it handles at (HULLS), and how deep it lies in the water. */
+const CRAFT: Record<Hull | 'sail', { file: string; size: P3; sink: number }> = {
+  yacht: { file: 'yacht', size: [1, 0.84, 0.84], sink: 0.95 }, speedboat: { file: 'speedboat', size: [1.15, 0.86, 0.82], sink: 0.45 }, motorboat: { file: 'motorboat', size: [1, 0.95, 0.9], sink: 0.24 }, sail: { file: 'sailboat', size: [0.9, 0.9, 0.9], sink: 0.8 },
 };
-const made = new Map<string, Group>();
-const boat = (what: Hull | 'sail') => { let g = made.get(what); if (!g) { const k = new Kit(); BUILD[what](k); made.set(what, (g = k.done())); } return g.clone(); };
 
 function Afloat({ what, place, size = 1 }: { what: Hull | 'sail'; place(t: number): { x: number; z: number; yaw: number; lean?: number }; size?: number }) {
-  const ref = useRef<Group>(null), body = useMemo(() => boat(what), [what]);
+  const ref = useRef<Group>(null), c = CRAFT[what], list = useMemo(() => [{ n: c.file, x: 0, z: 0 }], [c]);
   useFrame(({ clock }) => { const g = ref.current; if (!g) return; const t = clock.elapsedTime, p = place(t); g.visible = Math.hypot(p.x - abroad.x, p.z - abroad.z) < 400; if (!g.visible) return; g.position.set(p.x, SEA + swell(p.x, p.z, t), p.z); g.rotation.set(0.012 * Math.sin(t * 0.9 + p.x), p.yaw, (p.lean ?? 0) + 0.02 * Math.sin(t * 0.7 + p.z)); });
-  return <group ref={ref} scale={size}><primitive object={body} /></group>;
+  return <group ref={ref} scale={size}><group scale={c.size} position-y={-c.sink}><Things list={list} /></group></group>;
 }
 
 /** Where the lake lies, the snow runs down to its edge. */
@@ -161,15 +116,12 @@ const marina = (k: Kit) => {
   for (const m of MOORED.slice(0, 3)) k.box([m.x, G + 0.02, PIERS[0].maxZ + 0.9], [0.5, 0.05, 2], M.steel);
 };
 const sands = (k: Kit) => {
-  for (const b of SUNBEDS) {
-    const y = landY(b.x, b.z), hue = HUES[b.hue]; k.rod([b.x, y + 1.15, b.z], 0.03, 2.5, gloss, 0.03, 8);
-    if (b.open) { k.add(new ConeGeometry(1.6, 0.55, 10, 1, true), hue, [b.x, y + 2.3, b.z]); k.add(new ConeGeometry(1.0, 0.34, 10, 1, true), snowMat, [b.x, y + 2.44, b.z]); } else k.rod([b.x, y + 1.7, b.z], 0.14, 1.3, hue, 0.05, 10);
-    for (const o of [-1.1, 1.1]) { k.box([b.x + 0.3, y + 0.32, b.z + o], [1.4, 0.07, 0.62], teak); k.box([b.x - 0.68, y + 0.55, b.z + o], [0.75, 0.07, 0.62], teak, 0, [0, 0, -0.7]); k.box([b.x + 0.3, y + 0.38, b.z + o], [1.3, 0.07, 0.56], cloth); for (const e of [-0.5, 0.9]) k.box([b.x + e, y + 0.15, b.z + o], [0.06, 0.32, 0.5], teak); }
-  }
   { const y = landY(TOWER.x, TOWER.z), { x, z } = TOWER; for (const a of [-0.9, 0.9]) for (const b of [-0.9, 0.9]) k.box([x + a, y + 1.3, z + b], [0.14, 2.6, 0.14], teak); k.box([x, y + 2.6, z], [2.4, 0.14, 2.4], teak); k.box([x - 0.5, y + 3.6, z], [1.3, 1.9, 2.2], HUES[0]); k.box([x + 0.16, y + 3.8, z], [0.04, 1, 1.6], glazing); k.box([x - 0.2, y + 4.65, z], [2.6, 0.14, 2.7], gloss); k.box([x - 0.2, y + 4.78, z], [2.5, 0.12, 2.6], snowMat); k.box([x - 2, y + 1.3, z], [2.6, 0.08, 0.8], teak, 0, [0, 0, 0.9]); k.rod([x + 0.9, y + 5.4, z + 1], 0.03, 1.6, gloss); k.box([x + 0.9, y + 5.9, z + 1.4], [0.02, 0.5, 0.8], HUES[2]); }
   { const y = landY(NET.x, NET.z); for (const s of [-1, 1]) k.rod([NET.x, y + 1.25, NET.z + s * 4.5], 0.06, 2.5, HUES[1]); for (let i = 0; i <= 6; i++) k.box([NET.x, y + 1.5 + i * 0.15, NET.z], [0.012, 0.014, 9], rope); for (let i = 0; i <= 45; i++) k.box([NET.x, y + 1.95, NET.z - 4.5 + i * 0.2], [0.012, 0.9, 0.014], rope); k.add(new SphereGeometry(0.11, 18, 12), HUES[2], [NET.x + 2, landY(NET.x + 2, NET.z) + 0.11, NET.z + 1]); }
   { const { x, z } = BAR; k.box([x, G + 1.5, z], [3.6, 3, 6.4], planks, 1.4); k.box([x + 1.9, G + 1.5, z], [0.1, 1.3, 4.4], M.black); k.box([x + 1.96, G + 1.5, z], [0.04, 1.2, 4.2], M.warm); k.box([x + 2.3, G + 0.95, z], [0.8, 0.08, 4.8], teak); k.box([x + 0.5, G + 3.15, z], [5.4, 0.2, 7], HUES[1], 0, [0, 0, -0.06]); k.box([x + 0.5, G + 3.32, z], [5.3, 0.14, 6.9], snowMat, 0, [0, 0, -0.06]); k.text('CITY BEACH', '#ffffff', [x + 1.88, G + 2.6, z], 0.6, Math.PI / 2); }
 };
+/** Deckchairs in pairs under their parasols, and a lifebuoy on the guards' tower. */
+const LOUNGE: Thing[] = [...SUNBEDS.map((b): Thing => ({ n: 'deckchair', x: b.x, y: landY(b.x, b.z), z: b.z, turn: Math.PI / 2 + (b.hue - 1) * 0.12 })), { n: 'lifebuoy', x: TOWER.x + 1.24, y: landY(TOWER.x, TOWER.z) + 1.7, z: TOWER.z, turn: Math.PI / 2 }];
 const lakeside = (k: Kit) => {
   pier(k, 2); footbridge(k);
   for (const b of LAKE_BENCHES) { k.box([b.x, G + 0.46, b.z], [1.6, 0.07, 0.42], planks, 1, [0, b.turn, 0]); k.box([b.x - Math.sin(b.turn) * 0.2, G + 0.75, b.z - Math.cos(b.turn) * 0.2], [1.6, 0.4, 0.06], planks, 1, [0, b.turn, 0]); for (const s of [-0.6, 0.6]) k.box([b.x + Math.cos(b.turn) * s, G + 0.23, b.z - Math.sin(b.turn) * s], [0.07, 0.46, 0.4], M.black, 0, [0, b.turn, 0]); }
@@ -190,7 +142,7 @@ export function Harbour() {
       <mesh ref={plane} geometry={open} material={sea} frustumCulled={false} /><mesh geometry={sand} material={sandMat} userData={FLAT} /><mesh geometry={decks} material={concrete} />
       <mesh geometry={bank} material={snowGround} userData={FLAT} /><mesh ref={pond} geometry={lake} material={still} position={[LAKE.x, SEA, LAKE.z]} />
       <Nearby away={() => Math.hypot(abroad.x - 630, abroad.z - 570)} make={330} show={330}><Built make={marina} /></Nearby>
-      <Nearby away={() => Math.hypot(abroad.x - 580, abroad.z - 368)} make={330} show={330}><Built make={sands} /></Nearby>
+      <Nearby away={() => Math.hypot(abroad.x - 580, abroad.z - 368)} make={330} show={330}><Built make={sands} /><Things list={LOUNGE} /></Nearby>
       <Nearby away={() => Math.hypot(abroad.x - LAKE.x, abroad.z - LAKE.z)} make={280} show={280}><Built make={lakeside} /></Nearby>
       <Nearby away={() => Math.hypot(Math.max(0, SPAN.x0 - abroad.x, abroad.x - SPAN.x1), abroad.z - SPAN.z)} make={430} show={430}><Built make={bridge} /></Nearby>
       {BOATS.map((b) => <Nearby key={b.hull} away={() => Math.hypot(abroad.x - b.x, abroad.z - b.z)} make={400} show={400}><Afloat what={b.hull} place={() => ({ x: b.x, z: b.z, yaw: b.yaw, lean: b.steer * Math.min(0.12, Math.abs(b.v) * 0.012) })} /></Nearby>)}

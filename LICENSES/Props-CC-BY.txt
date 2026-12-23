@@ -1,0 +1,38 @@
+The following models are used under the Creative Commons Attribution 4.0 licence
+(https://creativecommons.org/licenses/by/4.0/). Each was resized, simplified and
+recompressed by scripts/build_props.mjs.
+
+models/yacht.glb: "Yacht" by sergeif, https://sketchfab.com/3d-models/0dd451f295d049cea20c17d3ffa87ee3
+models/speedboat.glb: "Small Yacht" by miguelangelo2k, https://sketchfab.com/3d-models/09a9fc4a0061464fba1bc3ba76848869
+models/sailboat.glb: "Sailboat" by sergeif, https://sketchfab.com/3d-models/76d0b1e24be14d2f9a524bfce3001aeb
+models/motorboat.glb: "Small Motorboat" by tijmenmatthys, https://sketchfab.com/3d-models/b488d632a4804cd783e9ef009976bcd4
+models/pumps.glb: "Gas station" by suvorovtim, https://sketchfab.com/3d-models/57a9862778bd4a5c95f4d2cd2819763d
+models/soviet.glb: "LOW POLY - SOVIET  APARTMENT BUILDING 8K" by Colin.Greenall, https://sketchfab.com/3d-models/05229ac1d1f94e6c8cacaad91110c602
+models/nine.glb: "9 storey residential building (updated)" by alwayshasbean, https://sketchfab.com/3d-models/4407c6bd0d944a9c8ad0b9c08e65a1da
+models/officea.glb: "Low rise wall to wall office building" by aitortilla01, https://sketchfab.com/3d-models/1f341f8261af4fb6a0dc910c2aae37a6
+models/officeb.glb: "Mid rise wall to wall office building" by aitortilla01, https://sketchfab.com/3d-models/4d2c3f3450ef4e849056b88b49873ce2
+models/wallshelf.glb: "Store Wall Shelving" by jimbogies, https://sketchfab.com/3d-models/4aeb9d62cde942a9804172af11321d2c
+models/showcase.glb: "Display Case for Groceries" by k.che4in, https://sketchfab.com/3d-models/2b777f898a3d4ee9bf124390f0440b31
+models/fridge.glb: "Canarian Cafe - refrigerated display" by lanzaboy, https://sketchfab.com/3d-models/25f3fef4f0aa4e1a9fc64e360eba418a
+models/trolley.glb: "Shopping Cart" by adrianxy, https://sketchfab.com/3d-models/b96f896453b240ae804d0399f1faf027
+models/checkout.glb: "Cash Register" by bretzel44, https://sketchfab.com/3d-models/1efcbed7fd124a89a9265c693d91b655
+models/treadmill.glb: "Treadmill Machine" by sousinho, https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89
+models/trainer.glb: "Gym Trainer" by Gerhald, https://sketchfab.com/3d-models/9cb04641558e40dbbee9f61ac55fdcb5
+models/dumbbells.glb: "Weight Room Set 2" by tylerhalterman, https://sketchfab.com/3d-models/fa481412927e43dfbeab9f6da464c15b
+models/bench.glb: "Incline Bench" by sousinho, https://sketchfab.com/3d-models/bdc274649c234c188d2d4f4c732acb1c
+models/espresso.glb: "Commercial Coffee Machine" by mreslan, https://sketchfab.com/3d-models/bab05bc7805d4b0dbc2cdcbb48441956
+models/cakes.glb: "Canarian Cafe - cake display" by lanzaboy, https://sketchfab.com/3d-models/867570f94d654385bb9750248849892b
+models/till.glb: "Canarian Cafe -cash register" by lanzaboy, https://sketchfab.com/3d-models/a785cf24aa624c30a69b59c60c473d8d
+models/tables.glb: "Table Chair Restaurant Pack Low poly models" by chris_models, https://sketchfab.com/3d-models/8b0a984f0d9f47b48aff07c232960653
+models/mcset.glb: "Fsatfood Store Mcdonlad's KFC" by nick2046, https://sketchfab.com/3d-models/f1f33602ab2347aa9be2717fa2275d42
+models/booths.glb: "Low poly bar table and booths set" by anDDDres, https://sketchfab.com/3d-models/c2509f5213f84197ae00ab058877e5fc
+models/tray.glb: "Auzrea Mcdonald's" by MML0385, https://sketchfab.com/3d-models/12477139f10c4f6fb6232295670b5c80
+models/mcd.glb: "McDonalds (Krasnodar, Russia)" by furious93rus, https://sketchfab.com/3d-models/085d758e4a804c53ba60d3b3050e1a85
+models/atm.glb: "ATM Machine" by oscarherry3d, https://sketchfab.com/3d-models/22ca75eb5e0d4ee0a02c5b5100a55006
+models/desk.glb: "Reception Desk 01" by koksky, https://sketchfab.com/3d-models/c1e6580ddcb74d26927470ac59d40787
+models/hotel.glb: "Hotel ★★★★ Krasnodar, Russia" by furious93rus, https://sketchfab.com/3d-models/83a9faf8f71045aaa5f928f694f37cfb
+models/medicines.glb: "Pharmacy medicines" by AntonStepanov, https://sketchfab.com/3d-models/1c9c9d66258a4ee9a0ec0cb2f4a164fa
+models/bookcase.glb: "Antique wooden bookcase - Game model" by LorenzoDrago, https://sketchfab.com/3d-models/75aa9519195647d99cf1e2d4863dbe87
+models/bookwall.glb: "Bookshelf" by idmental.id, https://sketchfab.com/3d-models/8df6adc634bd4004894a5e70565dc52a
+models/magazines.glb: "Books Magazines" by 3dwalkabout, https://sketchfab.com/3d-models/081bbc6af697476da7f057ad89697f62
+models/deckchair.glb: "Deck Chair & Parasol FBX Low Poly FREE" by LadyLionStudios, https://sketchfab.com/3d-models/b396d4de963e49f68692d53d236bfe57

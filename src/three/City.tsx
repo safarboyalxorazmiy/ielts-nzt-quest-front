@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { AdditiveBlending, BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { Citizens } from './Citizens';
-import { nightfall, street, under } from './cityLook';
+import { nightfall, under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -30,7 +30,7 @@ import { StreetThings } from './StreetThings';
 import { StreetTrees } from './StreetTrees';
 import { LOTS } from './parking';
 import { Supercars } from './Supercars';
-import { FLATS, Towers } from './Towers';
+import { Towers } from './Towers';
 import { Traffic } from './Traffic';
 import { Vapour } from './Vapour';
 
@@ -62,16 +62,6 @@ const ridges = ([[CITY.kerb + 0.32, 0.36, 0.3, CROSSING.width / 2 + 0.4], [CITY.
   const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(at, 3)); g.setIndex(index); g.computeVertexNormals();
   return g;
 });
-
-/** Air conditioners under the windows of the nearer flats, as everywhere in Tashkent. */
-const unitBox = new BoxGeometry(0.85, 0.6, 0.34), unitFan = new CylinderGeometry(0.22, 0.22, 0.02, 20).rotateX(Math.PI / 2), unitMat = street('#dcdcd8', 0.6), fanMat = street('#6d7073', 0.6);
-const units = FLATS.flatMap((t, n) => {
-  let seed = n * 977 + 13; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), out: { p: P3 }[] = [], face = t.z < MID ? 1 : -1;
-  for (let c = 0; c < Math.floor(t.w / 3.3); c++) for (let y = 1; y < Math.floor(t.h / 3.1); y++) if (r() < 0.3) out.push({ p: [t.x - face * (t.w / 2 - c * 3.3 - (r() < 0.5 ? 0.45 : 2.85)), GROUND + y * 3.1 + 0.5, t.z + face * (t.d / 2 + 0.2)] });
-  return out;
-});
-const Units = () => <><Many geometry={unitBox} material={unitMat} at={units} /><Many geometry={unitFan} material={fanMat} at={fans} /></>;
-const fans = units.map(({ p }) => ({ p: [p[0] - 0.14, p[1], p[2] + (p[2] < MID ? 0.175 : -0.175)] as P3 }));
 
 /** Lamps on both kerbs, on past the end of the walk. */
 const lampAt = [...CITY_LAMPS, ...[-98, -84, -70, -56, -42, 42, 56, 70, 84, 98].flatMap((x) => [{ x, z: CITY.kerb + 0.5 }, { x: x + 3, z: CITY.farKerb - 0.5 }])].map((l) => ({ ...l, out: l.z > MID ? -1 : 1 }));
@@ -113,7 +103,6 @@ export function City({ touch }: { touch: boolean }) {
       <Destination />
       <Many geometry={patch} material={paintMat} at={lines} />
       {ridges.map((g, i) => <mesh key={i} geometry={g} material={snowMat} />)}
-      <Units />
       <StreetTrees touch={touch} />
       <Many geometry={pole} material={M.black} at={at.poles} /><Many geometry={arm} material={M.black} at={at.arms} /><Many geometry={head} material={M.black} at={at.heads} />
       <Many geometry={panel} material={bulbs} at={at.panels} />

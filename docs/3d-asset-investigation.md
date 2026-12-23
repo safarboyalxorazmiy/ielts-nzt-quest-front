@@ -45,3 +45,54 @@ The Rocketbox people are stock avatars; they are not modelled on anyone in the r
 * **Folders from the brief.** `environment/`, `textures/`, `audio/` hold nothing: the environment and textures are drawn in code, and the room has no sound.
 * **Compression.** Textures are WebP inside the GLBs. Draco/meshopt geometry compression was not applied: the models are small (7k triangles per person) and decoders add weight and a failure mode.
 * **Licence caveats.** Check the Rocketbox repository's current terms before shipping; this project relies on the MIT licence in its `LICENSE.md` as of the commit used (`0943055`, 2022-10-02).
+
+## Models for the city (December 2026)
+
+Downloaded from Sketchfab (through the Objaverse mirror) and Poly Haven, converted by `scripts/build_props.mjs` with the settings in `scripts/props.json`, drawn by `src/three/props.tsx` and `Blocks.tsx`.
+
+| File | Model | Author | Licence |
+|---|---|---|---|
+| `models/atm.glb` | [ATM Machine](https://sketchfab.com/3d-models/22ca75eb5e0d4ee0a02c5b5100a55006) | oscarherry3d | CC BY 4.0 |
+| `models/bench.glb` | [Incline Bench](https://sketchfab.com/3d-models/bdc274649c234c188d2d4f4c732acb1c) | sousinho | CC BY 4.0 |
+| `models/bookcase.glb` | [Antique wooden bookcase - Game model](https://sketchfab.com/3d-models/75aa9519195647d99cf1e2d4863dbe87) | LorenzoDrago | CC BY 4.0 |
+| `models/bookwall.glb` | [Bookshelf](https://sketchfab.com/3d-models/8df6adc634bd4004894a5e70565dc52a) | idmental.id | CC BY 4.0 |
+| `models/booths.glb` | [Low poly bar table and booths set](https://sketchfab.com/3d-models/c2509f5213f84197ae00ab058877e5fc) | anDDDres | CC BY 4.0 |
+| `models/cakes.glb` | [Canarian Cafe - cake display](https://sketchfab.com/3d-models/867570f94d654385bb9750248849892b) | lanzaboy | CC BY 4.0 |
+| `models/checkout.glb` | [Cash Register](https://sketchfab.com/3d-models/1efcbed7fd124a89a9265c693d91b655) | bretzel44 | CC BY 4.0 |
+| `models/coffee_table_round_01.glb` | [coffee_table_round_01](https://polyhaven.com/a/coffee_table_round_01) | Poly Haven | CC0 1.0 |
+| `models/deckchair.glb` | [Deck Chair & Parasol FBX Low Poly FREE](https://sketchfab.com/3d-models/b396d4de963e49f68692d53d236bfe57) | LadyLionStudios | CC BY 4.0 |
+| `models/desk.glb` | [Reception Desk 01](https://sketchfab.com/3d-models/c1e6580ddcb74d26927470ac59d40787) | koksky | CC BY 4.0 |
+| `models/dining_chair_02.glb` | [dining_chair_02](https://polyhaven.com/a/dining_chair_02) | Poly Haven | CC0 1.0 |
+| `models/dumbbells.glb` | [Weight Room Set 2](https://sketchfab.com/3d-models/fa481412927e43dfbeab9f6da464c15b) | tylerhalterman | CC BY 4.0 |
+| `models/espresso.glb` | [Commercial Coffee Machine](https://sketchfab.com/3d-models/bab05bc7805d4b0dbc2cdcbb48441956) | mreslan | CC BY 4.0 |
+| `models/fridge.glb` | [Canarian Cafe - refrigerated display](https://sketchfab.com/3d-models/25f3fef4f0aa4e1a9fc64e360eba418a) | lanzaboy | CC BY 4.0 |
+| `models/hotel.glb` | [Hotel ★★★★ Krasnodar, Russia](https://sketchfab.com/3d-models/83a9faf8f71045aaa5f928f694f37cfb) | furious93rus | CC BY 4.0 |
+| `models/lifebuoy.glb` | [lifebuoy](https://polyhaven.com/a/lifebuoy) | Poly Haven | CC0 1.0 |
+| `models/magazines.glb` | [Books Magazines](https://sketchfab.com/3d-models/081bbc6af697476da7f057ad89697f62) | 3dwalkabout | CC BY 4.0 |
+| `models/mcd.glb` | [McDonalds (Krasnodar, Russia)](https://sketchfab.com/3d-models/085d758e4a804c53ba60d3b3050e1a85) | furious93rus | CC BY 4.0 |
+| `models/mcset.glb` | [Fsatfood Store Mcdonlad's KFC](https://sketchfab.com/3d-models/f1f33602ab2347aa9be2717fa2275d42) | nick2046 | CC BY 4.0 |
+| `models/medicines.glb` | [Pharmacy medicines](https://sketchfab.com/3d-models/1c9c9d66258a4ee9a0ec0cb2f4a164fa) | AntonStepanov | CC BY 4.0 |
+| `models/mid_century_lounge_chair.glb` | [mid_century_lounge_chair](https://polyhaven.com/a/mid_century_lounge_chair) | Poly Haven | CC0 1.0 |
+| `models/modern_ceiling_lamp_01.glb` | [modern_ceiling_lamp_01](https://polyhaven.com/a/modern_ceiling_lamp_01) | Poly Haven | CC0 1.0 |
+| `models/motorboat.glb` | [Small Motorboat](https://sketchfab.com/3d-models/b488d632a4804cd783e9ef009976bcd4) | tijmenmatthys | CC BY 4.0 |
+| `models/nine.glb` | [9 storey residential building (updated)](https://sketchfab.com/3d-models/4407c6bd0d944a9c8ad0b9c08e65a1da) | alwayshasbean | CC BY 4.0 |
+| `models/officea.glb` | [Low rise wall to wall office building](https://sketchfab.com/3d-models/1f341f8261af4fb6a0dc910c2aae37a6) | aitortilla01 | CC BY 4.0 |
+| `models/officeb.glb` | [Mid rise wall to wall office building](https://sketchfab.com/3d-models/4d2c3f3450ef4e849056b88b49873ce2) | aitortilla01 | CC BY 4.0 |
+| `models/potted_plant_01.glb` | [potted_plant_01](https://polyhaven.com/a/potted_plant_01) | Poly Haven | CC0 1.0 |
+| `models/potted_plant_04.glb` | [potted_plant_04](https://polyhaven.com/a/potted_plant_04) | Poly Haven | CC0 1.0 |
+| `models/pumps.glb` | [Gas station](https://sketchfab.com/3d-models/57a9862778bd4a5c95f4d2cd2819763d) | suvorovtim | CC BY 4.0 |
+| `models/sailboat.glb` | [Sailboat](https://sketchfab.com/3d-models/76d0b1e24be14d2f9a524bfce3001aeb) | sergeif | CC BY 4.0 |
+| `models/showcase.glb` | [Display Case for Groceries](https://sketchfab.com/3d-models/2b777f898a3d4ee9bf124390f0440b31) | k.che4in | CC BY 4.0 |
+| `models/sofa_02.glb` | [sofa_02](https://polyhaven.com/a/sofa_02) | Poly Haven | CC0 1.0 |
+| `models/sofa_03.glb` | [sofa_03](https://polyhaven.com/a/sofa_03) | Poly Haven | CC0 1.0 |
+| `models/soviet.glb` | [LOW POLY - SOVIET  APARTMENT BUILDING 8K](https://sketchfab.com/3d-models/05229ac1d1f94e6c8cacaad91110c602) | Colin.Greenall | CC BY 4.0 |
+| `models/speedboat.glb` | [Small Yacht](https://sketchfab.com/3d-models/09a9fc4a0061464fba1bc3ba76848869) | miguelangelo2k | CC BY 4.0 |
+| `models/tables.glb` | [Table Chair Restaurant Pack Low poly models](https://sketchfab.com/3d-models/8b0a984f0d9f47b48aff07c232960653) | chris_models | CC BY 4.0 |
+| `models/till.glb` | [Canarian Cafe -cash register](https://sketchfab.com/3d-models/a785cf24aa624c30a69b59c60c473d8d) | lanzaboy | CC BY 4.0 |
+| `models/trainer.glb` | [Gym Trainer](https://sketchfab.com/3d-models/9cb04641558e40dbbee9f61ac55fdcb5) | Gerhald | CC BY 4.0 |
+| `models/tray.glb` | [Auzrea Mcdonald's](https://sketchfab.com/3d-models/12477139f10c4f6fb6232295670b5c80) | MML0385 | CC BY 4.0 |
+| `models/treadmill.glb` | [Treadmill Machine](https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89) | sousinho | CC BY 4.0 |
+| `models/trolley.glb` | [Shopping Cart](https://sketchfab.com/3d-models/b96f896453b240ae804d0399f1faf027) | adrianxy | CC BY 4.0 |
+| `models/wallshelf.glb` | [Store Wall Shelving](https://sketchfab.com/3d-models/4aeb9d62cde942a9804172af11321d2c) | jimbogies | CC BY 4.0 |
+| `models/wooden_display_shelves_01.glb` | [wooden_display_shelves_01](https://polyhaven.com/a/wooden_display_shelves_01) | Poly Haven | CC0 1.0 |
+| `models/yacht.glb` | [Yacht](https://sketchfab.com/3d-models/0dd451f295d049cea20c17d3ffa87ee3) | sergeif | CC BY 4.0 |

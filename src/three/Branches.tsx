@@ -7,7 +7,7 @@ import { street, under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
 import { SlidingDoor, snowMat } from './Garden';
-import { Built, type Hole, type Kit, lightUp, Nearby, pattern, pointed, windows } from './kit';
+import { Built, type Hole, type Kit, lightUp, Nearby, NZT_WIDE, nztSign, pattern, pointed, windows } from './kit';
 import { Lamp } from './Lamps';
 import { type Branch, BRANCHES, CAFE, CAFE_SHELL, CAFE_WINDOW, CENTER, type CenterStyle, ENTRANCE, EXAM_SHELL, EXIT, HALL, MINARET, outOf, PORTAL, PORTICO, REAR_SHELL, RECEPTION, WALL, WINDOW } from './layout';
 import { planks } from './photo';
@@ -58,6 +58,8 @@ function lobby(k: Kit, b: Branch, look: { wall: Material; u: number; trim: Mater
   k.box(F ? [d.at, -0.043, z0 - 0.15] : [x1 + 0.15, -0.043, d.at], F ? [d.width, 0.1, 0.4] : [0.4, 0.1, d.width], M.black);
 }
 const sign = (k: Kit, b: Branch, at: P3, high: number, turn = Math.PI, colour = '#ffffff') => { k.text(CENTER.toUpperCase(), colour, at, high, turn); k.text(b.name, colour, [at[0], at[1] - high * 0.95, at[2]], high * 0.72, turn); };
+/** NZT's logo on a black board, `high` metres. */
+const logo = (k: Kit, at: P3, high: number, turn = Math.PI) => { k.box(at, [high * 2.8, high, 0.1], M.black, 0, [0, turn, 0]); k.sheet([at[0] + Math.sin(turn) * 0.06, at[1], at[2] + Math.cos(turn) * 0.06], [high * 0.62 * NZT_WIDE, high * 0.62], nztSign(), [0, turn, 0]); };
 const row = (from: number, to: number, n: number, width: number, height: number, sill: number): Hole[] => Array.from({ length: n }, (_, i) => ({ at: from + ((i + 0.5) * (to - from)) / n, width, height, sill }));
 
 const tile = pattern(256, 256, (g) => {   // an eight-pointed star in blue, turquoise and white
@@ -93,7 +95,7 @@ const DRAW: Record<CenterStyle, (k: Kit, b: Branch) => void> = {
     k.box([mid, top + 0.25, (z0 + BACK) / 2], [x1 - x0, 0.2, BACK - z0], snowMat); k.rod([mid + 0.8, top + 16, -2], 0.12, 14, M.steel, 0.03);
     k.box([l.door.at, 3.5, z0 - 1.5], [5.4, 0.22, 3], dark); k.box([l.door.at, 3.66, z0 - 1.5], [5.3, 0.12, 2.9], snowMat); k.box([l.door.at, 3.38, z0 - 1.5], [4.4, 0.02, 0.1], M.warm);
     k.inside(() => { for (const x of [7.4, 14.6]) k.rod([x, l.high / 2, -4], 0.3, l.high, M.paleStone, 0.3, 28); });
-    k.box([mid, base + 2.1, z0 - 0.3], [x1 - x0, 3.9, 0.5], dark); sign(k, b, [mid, base + 2.9, z0 - 0.58], 1.7);
+    k.box([mid, base + 2.1, z0 - 0.3], [x1 - x0, 3.9, 0.5], dark); sign(k, b, [mid, base + 2.9, z0 - 0.58], 1.7); logo(k, [mid, base + 5.6, z0 - 0.5], 2.2);
   },
   /** Yunusobod: an academy, cream and white, with columns before the door and a green copper roof. */
   academy(k, b) {
@@ -110,7 +112,7 @@ const DRAW: Record<CenterStyle, (k: Kit, b: Branch) => void> = {
     const gable = new Shape([new Vector2(-wide / 2 - 0.5, 0), new Vector2(wide / 2 + 0.5, 0), new Vector2(0, 2.3)]); k.cut(gable, z0 - pz + 1.2, white, [mid, 6.52, pz - 0.6]);
     k.box([mid, 6.5, pz - 0.62], [wide + 1.2, 0.14, 0.3], cream);
     for (const s of [-1, 1]) k.box([mid + s * (wide / 4 + 0.13), 7.78, (pz + z0) / 2], [Math.hypot(wide / 2 + 0.6, 2.3), 0.14, z0 - pz + 1.5], copper, 0, [0, 0, -s * Math.atan2(2.3, wide / 2 + 0.5)]);
-    k.add(new SphereGeometry(0.5, 24, 16), brass, [mid, 7.5, pz - 0.6], [0, 0, 0], [1, 1, 0.25]);
+    logo(k, [mid, 7.25, pz - 0.63], 1);
     for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const x = s * (E.maxX + 0.05), z = E.minZ + 2.2 + i * 3; if (s > 0 && z > z0 - 1) continue; k.box([x, 1.8, z], [0.12, 2.1, 1.15], white); k.box([x + s * 0.03, 1.8, z], [0.12, 1.86, 0.92], M.black); }
     k.text(CENTER.toUpperCase(), '#5a3a16', [mid, 6.15, pz - 0.64], 0.66); k.text(b.name, '#5a3a16', [mid, 4.4, z0 - 0.06], 0.6);
   },
@@ -132,6 +134,7 @@ const DRAW: Record<CenterStyle, (k: Kit, b: Branch) => void> = {
     k.box([x1 + 1.7, 2.95, l.door.at], [3.6, 0.14, 4.6], rust); k.box([x1 + 1.7, 3.08, l.door.at], [3.5, 0.12, 4.5], snowMat); k.box([x1 + 1.7, 2.87, l.door.at], [2.8, 0.012, 0.08], M.warm);
     for (const s of [-1, 1]) k.box([x1 + 3.3, 1.45, l.door.at + s * 2.1], [0.12, 2.9, 0.12], M.black);
     k.box([x1 + 1.7, -0.015, l.door.at], [3.6, 0.03, 3], planks, 1.4);
+    for (const s of [-1, 1]) k.rod([13.4, H + 3.2, 7.8 + s * 1.1], 0.05, 0.8, M.black); logo(k, [13.5, H + 4.2, 7.8], 1.6, Math.PI / 2);   // stands on the crate over the way in
     sign(k, b, [7.6, H + 1.95, -5.98], 0.42); sign(k, b, [13.68, H + 1.8, 5.6], 0.95, Math.PI / 2, '#1f2a2e');
   },
   /** Mirzo Ulug‘bek: named for the astronomer; a madrasa of sand-coloured brick, a portal of blue tiles, a dome and two minarets. */
@@ -158,7 +161,7 @@ const DRAW: Record<CenterStyle, (k: Kit, b: Branch) => void> = {
     }
     k.box([(E.minX + E.maxX) / 2, E.height - 0.35, E.minZ - 0.03], [E.maxX - E.minX, 0.7, 0.06], tiles, 1.4);
     k.inside(() => { const f = l.solid[1], fx = (f.minX + f.maxX) / 2, fz = (f.minZ + f.maxZ) / 2; k.add(new CylinderGeometry(0.95, 0.95, 0.45, 8), tiles, [fx, 0.22, fz]); k.add(new CylinderGeometry(0.8, 0.8, 0.02, 8), M.steel, [fx, 0.46, fz]); k.rod([fx, 0.7, fz], 0.12, 0.6, tiles, 0.08); k.rod([fx, 1, fz], 0.1, 0.06, tiles, 0.4, 8); });
-    k.box([mid, 10.4, z0 - 2.12], [9.4, 1.75, 0.08], navy); k.box([mid, 10.4, z0 - 2.11], [9.6, 1.95, 0.06], brass); sign(k, b, [mid, 10.75, z0 - 2.18], 0.9);
+    k.box([mid, 10.4, z0 - 2.12], [9.4, 1.75, 0.08], navy); k.box([mid, 10.4, z0 - 2.11], [9.6, 1.95, 0.06], brass); sign(k, b, [mid, 10.75, z0 - 2.18], 0.9); logo(k, [mid, 5.1, z0 - 0.24], 1.4);
   },
   /** Olmazor: a white library behind a lattice, a wide floor held out over it on posts, and a mosaic on its end. */
   modern(k, b) {
@@ -172,7 +175,7 @@ const DRAW: Record<CenterStyle, (k: Kit, b: Branch) => void> = {
     for (const x of [-7.6, -2.6, 2.6]) for (const z of [-0.6, 5.4]) k.rod([x, (E.height + H + 4.6) / 2, z], 0.16, H + 4.6 - E.height, white);
     for (const x of [9.6, x1 + 1]) k.rod([x, H / 2, z0 - over + 0.6], 0.2, H, white, 0.2, 24);
     { const g = new PlaneGeometry(4.6, H - 0.3), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * 4); k.add(g, lattice, [13.7, H / 2 + 0.1, z0 - 0.75], [0, Math.PI, 0]); } { const g = new BoxGeometry(0.02, 4.2, long); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (long / 1.4), uv.getY(i) * 3); k.add(g, lattice, [x1 + 2.05, H + 2.2, zc]); }
-    k.sheet([mid + 0.6, H + 2.2, z0 - over - 0.03], [4.2, 4.2], mosaic, [0, Math.PI, 0]);
+    k.sheet([mid + 0.6, H + 2.2, z0 - over - 0.03], [4.2, 4.2], mosaic, [0, Math.PI, 0]); logo(k, [mid + 4.95, H + 2.2, z0 - over - 0.06], 1.3);
     k.box([E.minX - 0.04, E.height / 2, -3], [0.05, 3.3, 3.3], mosaic); k.box([l.door.at, 3, z0 - 0.9], [3.4, 0.14, 1.8], white); k.box([l.door.at, 2.92, z0 - 0.9], [2.4, 0.012, 0.07], M.warm);
     k.text(b.name, '#1f2a2e', [-0.7, E.height - 0.36, E.minZ - 0.04], 0.5); k.text(CENTER.toUpperCase(), '#1f2a2e', [mid + 0.6, H + 5.15, z0 - over - 0.2], 1);
   },
