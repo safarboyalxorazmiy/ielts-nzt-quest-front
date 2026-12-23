@@ -37,6 +37,8 @@ export const ASSETS = {
    *  models did (a headscarf, a cap), are two of the avatars in a coat. */
   /** The shop assistant in a red waistcoat, from the Korzinka 3D demo. */
   clerk: at('characters/korzinka-clerk.glb'),
+  korzinkaStore: at('korzinka/korzinka-store.glb'),
+  korzinkaProducts: at('korzinka/korzinka-products.glb'),
   walker: (i: number) => at(i === 3 ? 'characters/avatar-0.glb' : i === 6 ? 'characters/avatar-7.glb' : `characters/walker-${i}.glb`),
   /** Avatars 0–3 are women, 4–7 men; each sex has its own seated motion capture. */
   sitting: (i: number) => at(`animations/sit-${i < 4 ? 'f' : 'm'}.glb`),

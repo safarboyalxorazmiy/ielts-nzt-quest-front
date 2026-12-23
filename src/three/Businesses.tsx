@@ -15,6 +15,7 @@ import { BRICK, brick, planks } from './photo';
 import { FORMS, ISLANDS, type Kind, type Place, PLACES, type Thing, THINGS, WALL } from './places';
 import { abroad } from './pose';
 import { Things } from './props';
+import { KorzinkaInterior } from './KorzinkaInterior';
 import { coffeeDisc, kfcSign, menuBoard, stripes } from './shopSigns';
 
 const G = GROUND, std = (color: string, roughness = 0.7, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness });
@@ -77,12 +78,11 @@ const DRAW: Record<Kind, (k: Kit, p: Place) => void> = {
     k.inside(() => { sideboard(k, -5.8, 5.8, d, M.steel); k.box([0, G + 3.2, d - 0.26], [9.2, 1.75, 0.08], M.black); k.sheet([0, G + 3.2, d - 0.31], [9, 1.65], shown(menuBoard(2), false), [0, Math.PI, 0]); });
   },
   market(k) {
-    const { w, d, h, at, counter: c } = FORMS.market;
+    const { w, d, h, at } = FORMS.market;
     shell(k, 'market', { wall: ribbed, u: 1, inner: cream, floor: M.floor, counter: null, holes: [wide(5.2, 26, 4.2, 0.15), wide(-16.4, 5.6, 4.2, 0.15)] });
     slab(k, w, d, h - 0.05, 0.25, char, 0.4); k.box([0, G + 6, -0.35], [w + 0.7, 2.3, 0.7], red); k.text('KORZINKA', '#ffffff', [2, G + 6, -0.73], 2.2, Math.PI, 10);
     k.box([at, G + 4.5, -2], [8, 0.24, 4], red); k.box([at, G + 4.7, -2], [7.9, 0.14, 3.9], snowMat); k.box([at, G + 4.37, -2], [6.4, 0.02, 0.12], M.warm); for (const s of [-1, 1]) k.box([at + s * 3.7, G + 2.2, -3.7], [0.18, 4.4, 0.18], M.steel);
     for (const [x, z] of [[-8, 9], [6, 12], [13, 18]]) { k.box([x, G + h + 1, z], [3.4, 1.4, 2.2], grey); k.box([x, G + h + 1.75, z], [3.3, 0.12, 2.1], snowMat); }
-    k.inside(() => { for (const [t, x] of [['BREAD', -5], ['SWEETS', -1], ['TEA', 3], ['GROCERIES', 7], ['HOME', 11]] as const) { k.box([x, G + 3.3, 4.2], [2.6, 0.55, 0.06], red); k.text(t, '#ffffff', [x, G + 3.31, 4.165], 0.42); for (const e of [-1, 1]) k.box([x + e, G + 4.1, 4.2], [0.02, 1.1, 0.02], M.steel); } k.box([0, G + 0.004 + 0.02, c + 0.2], [w - 1, 0.01, 2.6], M.darkStone, 1.4); });
   },
   pharmacy(k, p) {
     const { w, d, h } = FORMS.pharmacy;
@@ -151,18 +151,18 @@ const HOUSE: Partial<Record<Kind, { list: Thing[]; hide?(m: Material): Material 
   hotel: { list: [{ n: 'hotel', x: 0, z: FORMS.hotel.d / 2, y: FORMS.hotel.h - 1.1, turn: Math.PI }] },
 };
 function Business({ of: p, n }: { of: Place; n: number }) {
-  const f = FORMS[p.kind], who = outOf(p, { x: f.at, z: f.counter + 1.05 }), house = HOUSE[p.kind];
+  const f = FORMS[p.kind], who = outOf(p, { x: f.at, z: f.counter + 1.05 }), house = HOUSE[p.kind], isMarket = p.kind === 'market';
   return (
     <>
       <group position={[p.dx, 0, p.dz]} rotation-y={(p.turn * Math.PI) / 2}>
         <Built make={MAKE[n]} />
         {house && <Things list={house.list} hide={house.hide} y={G} />}
-        <Nearby away={() => Math.hypot(abroad.x - p.dx, abroad.z - p.dz)} make={90} show={95}><group userData={{ lit: p.kind !== 'fuel' }}><Things list={REAL[p.kind]} y={G} /></group></Nearby>
+        {isMarket ? <KorzinkaInterior place={p} /> : <Nearby away={() => Math.hypot(abroad.x - p.dx, abroad.z - p.dz)} make={90} show={95}><group userData={{ lit: p.kind !== 'fuel' }}><Things list={REAL[p.kind]} y={G} /></group></Nearby>}
         {f.door > 0 && <SlidingDoor door={{ x: f.at, z: 0, width: f.door, height: 2.5 }} inside={0.2} who={() => into(p, abroad)} />}
         {f.door > 0 && <Lamp position={[0, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
         {f.w > 22 && <Lamp position={[f.w / 3.2, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
       </group>
-      {f.door > 0 && <Nearby away={() => Math.hypot(abroad.x - who.x, abroad.z - who.z)} make={40} show={40}><Attendant url={p.kind === 'market' ? ASSETS.clerk : undefined} who={n * 3 + 1} at={[who.x, who.z]} yaw={Math.PI + (p.turn * Math.PI) / 2} /></Nearby>}
+      {f.door > 0 && <Nearby away={() => Math.hypot(abroad.x - who.x, abroad.z - who.z)} make={40} show={40}><Attendant url={isMarket ? ASSETS.clerk : undefined} who={n * 3 + 1} at={[who.x, who.z]} yaw={Math.PI + (p.turn * Math.PI) / 2} /></Nearby>}
     </>
   );
 }
