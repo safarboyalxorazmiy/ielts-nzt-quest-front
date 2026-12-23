@@ -158,6 +158,7 @@ export default function ExamCenter() {
       if (MOVE.has(e.code) && !modalNow.current && useRoom.getState().phase === 'walking') capturePointer();
       if (e.code === 'KeyM' && !e.repeat && threeNow.current && useRoom.getState().phase === 'walking' && (useMap.getState().open || !modalNow.current)) { toggleMap(); return; }
       if (e.code === 'KeyE' && !e.repeat) input.interact = true;
+      if (e.code === 'KeyF' && !e.repeat) input.enter = true;
       if (e.code === 'KeyC' && !e.repeat && !modalNow.current) input.light = true;
       input.keys.add(e.code);
       if (e.code.startsWith('Arrow')) e.preventDefault();

@@ -5,7 +5,7 @@ import { BRANDS, packLink } from '../three/packs';
 import { PACK, som, useShop } from '../three/shop';
 
 /** The order on the shelf. */
-const SHELF = [6, 0, 1, 2, 3, 4, 5];
+const SHELF = [6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5];
 const have = (p: { brand: number; left: number; spare: { brand: number; left: number }[] }, i: number) => [p, ...p.spare].reduce((n, q) => n + (q.brand === i ? q.left : 0), 0);
 function Drawing({ l }: { l: LighterKind }) {
   const id = `lt-${l.kind}`;

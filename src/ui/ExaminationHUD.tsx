@@ -92,7 +92,7 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       {phase === 'walking' && !at && spot && !(spot === 'snow' && thrown >= 3) && (   /* once they know how, the view is left clear */
         <p className={spot === 'lift' ? 'hint low' : 'hint'}>
           <b>{spot === 'order' ? shop?.name : spot === 'service' ? desk()[0] : spot === 'boat' ? BOATS[boatAt(pose, facing()) ?? 0].name : spot === 'car' ? nameOf(carNow()) : SPOT[spot][0]}</b> {spot === 'order' ? shop && `Buy ${MENU[SHOPS.indexOf(shop)].what}, ${som(MENU[SHOPS.indexOf(shop)].price)}` : spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : spot === 'service' ? desk()[1] : spot === 'car' && carNow().name === 'parked' && !carNow().taken ? 'Steal it' : SPOT[spot][1]}
-          {spot !== 'lift' && <span> · {touch ? 'tap' : 'click or press E'}</span>}
+          {spot !== 'lift' && <span> · {touch ? 'tap' : `click or press ${spot === 'car' ? 'F' : 'E'}`}</span>}
         </p>
       )}
       {phase !== 'inExam' && <><WaterBar /><EnergyBar />{cigarettes > 0 && phase === 'walking' && <button className="packet" onClick={() => { input.light = true; }} aria-label={`Light a cigarette: ${cigarettes} left`}><i aria-hidden /> {cigarettes} {!touch && <kbd>C</kbd>}</button>}</>}

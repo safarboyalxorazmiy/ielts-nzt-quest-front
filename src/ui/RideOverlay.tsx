@@ -7,7 +7,7 @@ import { useHelm } from '../three/helm';
 import { useRide } from '../three/ride';
 import { useWheel } from '../three/wheel';
 
-const Leave = ({ touch, what }: { touch: boolean; what: string }) => (touch ? <button onClick={() => { input.interact = true; }}>{what}</button> : <><kbd>E</kbd> {what}</>);
+const Leave = ({ touch, what, car }: { touch: boolean; what: string; car?: boolean }) => (touch ? <button onClick={() => { input[car ? 'enter' : 'interact'] = true; }}>{what}</button> : <><kbd>{car ? 'F' : 'E'}</kbd> {what}</>);
 
 /** The screen goes dark for a moment while a taxi takes the visitor across the city. */
 const Taxi = () => <div className={useMap((s) => s.dark) ? 'turnround on' : 'turnround'} aria-hidden />;
@@ -23,7 +23,7 @@ function Riding({ touch }: { touch: boolean }) {
         {guest && <span>{guest === 'seen' ? 'Offering a lift…' : guest === 'coming' ? 'Wait for them to get in' : 'Passenger on board'}</span>}
         <span className="speed"><b>{kmh}</b> km/h</span>
         <span className={left < 0.12 ? 'fuel low' : 'fuel'} role="img" aria-label={`Petrol: ${Math.round(left * 100)} percent`}><i style={{ width: `${left * 100}%` }} /></span>{filling && <span>Filling up…</span>}
-        {kmh < 4 ? <Leave touch={touch} what={guest === 'in' ? 'Let them out' : 'Get out'} /> : !touch && <><kbd>W</kbd><kbd>S</kbd> go, brake <kbd>A</kbd><kbd>D</kbd> steer</>}
+        {kmh < 4 ? <Leave car touch={touch} what={guest === 'in' ? 'Let them out' : 'Get out'} /> : !touch && <><kbd>W</kbd><kbd>S</kbd> go, brake <kbd>A</kbd><kbd>D</kbd> steer</>}
       </div>
     );
   }

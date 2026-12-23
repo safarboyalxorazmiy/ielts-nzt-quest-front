@@ -125,7 +125,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05);
-    const { phase, hovered, choose } = useRoom.getState();
+    const { phase, hovered, choose } = useRoom.getState(), enter = input.enter; input.enter = false;
     const sensitivity = touch ? TOUCH : MOUSE;
     const locked = document.pointerLockElement === gl.domElement;
 
@@ -142,7 +142,8 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       }
       const f = !free ? 0 : (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - input.stick.y;
       const s = !free ? 0 : (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + input.stick.x;
-      if (free && input.interact) { if (driving()) getOut(); else if (sailing()) ashore(); else ring(); }
+      if (free && driving() && enter) getOut();
+      else if (free && input.interact && !driving()) { if (sailing()) ashore(); else ring(); }
       else if (free && input.click && !touch && !locked) gl.domElement.requestPointerLock?.();
       if (free && input.light) smokeOne(clock.elapsedTime, true);
       input.click = input.interact = input.light = false;
@@ -222,7 +223,7 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
 
     // What is being looked or pointed at: a few times a second is plenty, and every click.
     since.current += dt;
-    if (since.current < 0.08 && !input.click && !input.interact) return;
+    if (since.current < 0.08 && !input.click && !input.interact && !enter) return;
     since.current = 0;
     const centre = true;   // aim from the screen centre (crosshair), game-style
     dir.current.set(centre ? 0 : input.pointer.x, centre ? 0 : input.pointer.y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -350,8 +351,9 @@ export function PlayerController({ paused, touch }: { paused: boolean; touch: bo
       input.interact = false;
       const target = hit && hit.distance < 2.6 ? hit.seat : near;
       if (target) { sfx.click(); void choose(target); }
-      else if (spot) act(spot);
+      else if (spot && spot !== 'car') act(spot);
     }
+    if (enter && spot === 'car') act(spot);
   }, -2);
 
   return null;
