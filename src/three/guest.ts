@@ -33,7 +33,7 @@ export function lookedAt(eye: { x: number; z: number }, yaw: number): { party: P
   return who;
 }
 const put = (c: Supercar, x: number, z: number) => ({ x: c.x + x * Math.cos(c.yaw) + z * Math.sin(c.yaw), z: c.z - x * Math.sin(c.yaw) + z * Math.cos(c.yaw) });
-const SIDE = -(CAR_HALF.x + 0.45), CORNER = CAR_HALF.z + 0.7;
+const SIDE = -(CAR_HALF.x + 0.45), CORNER = 2.7 + 0.7;   // clear of the longest of them
 /** Round the car to the passenger's door (on its right, -x), without walking through it. */
 export function wayTo(c: Supercar, from: { x: number; z: number }) {
   const dx = from.x - c.x, dz = from.z - c.z, x = dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw), z = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw), end = z < -CAR_HALF.z ? -1 : 1, path = [];

@@ -12,7 +12,7 @@ import { NEXT_PIECE, useSnow } from '../three/snow';
 import { cigarettes as countOf, MENU, som, useShop } from '../three/shop';
 import { BOATS, boatAt } from '../three/helm';
 import { PLACES, placeAt, WINDOWS } from '../three/places';
-import { carAt, NAMES } from '../three/wheel';
+import { carAt, nameOf } from '../three/wheel';
 import { SNACKS, useSnacks } from '../three/snacks';
 import { EnergyBar } from './EnergyBar';
 import { WaterBar } from './WaterBar';
@@ -21,6 +21,7 @@ import { RideOverlay } from './RideOverlay';
 import { ToiletOverlay } from './ToiletOverlay';
 import { Icon } from './Icon';
 
+const carNow = () => SUPERCARS[carAt(pose, { x: -Math.sin(pose.yaw), z: -Math.cos(pose.yaw) }) ?? 0];
 const SPOT = {
   door0: ['Hall', 'Open the door'], door1: ['Speaking room', 'Open the door'], chair: ['Speaking test', 'Take the seat'],
   cooler: ['Water cooler', 'Have a drink'], stall: ['Toilet', 'Go in and sit down'], basin: ['Washbasin', 'Wash your hands'],
@@ -90,7 +91,7 @@ export function ExaminationHUD({ touch, three, canThree, onSeats, onHelp, onView
       )}
       {phase === 'walking' && !at && spot && !(spot === 'snow' && thrown >= 3) && (   /* once they know how, the view is left clear */
         <p className={spot === 'lift' ? 'hint low' : 'hint'}>
-          <b>{spot === 'order' ? shop?.name : spot === 'service' ? desk()[0] : spot === 'boat' ? BOATS[boatAt(pose, facing()) ?? 0].name : spot === 'car' ? NAMES[SUPERCARS[carAt(pose, { x: -Math.sin(pose.yaw), z: -Math.cos(pose.yaw) }) ?? 0].name] : SPOT[spot][0]}</b> {spot === 'order' ? shop && `Buy ${MENU[SHOPS.indexOf(shop)].what}, ${som(MENU[SHOPS.indexOf(shop)].price)}` : spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : spot === 'service' ? desk()[1] : SPOT[spot][1]}
+          <b>{spot === 'order' ? shop?.name : spot === 'service' ? desk()[0] : spot === 'boat' ? BOATS[boatAt(pose, facing()) ?? 0].name : spot === 'car' ? nameOf(carNow()) : SPOT[spot][0]}</b> {spot === 'order' ? shop && `Buy ${MENU[SHOPS.indexOf(shop)].what}, ${som(MENU[SHOPS.indexOf(shop)].price)}` : spot === 'snacks' ? `Have ${SNACKS[snack].brand}` : spot === 'snowman' ? NEXT_PIECE[stage] : spot === 'lift' ? <LiftHint touch={touch} /> : spot === 'service' ? desk()[1] : spot === 'car' && carNow().name === 'parked' && !carNow().taken ? 'Steal it' : SPOT[spot][1]}
           {spot !== 'lift' && <span> · {touch ? 'tap' : 'click or press E'}</span>}
         </p>
       )}

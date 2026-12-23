@@ -19,15 +19,15 @@ import { HumanAvatar } from './HumanAvatar';
 /** Whoever has been given a lift, in the passenger's seat: leaning back, hips where the seat is. */
 const SEAT = { seat: 41, x: 0, z: 0.62, rot: Math.PI, side: 1 } as const;
 const HIPS = { lamborghini: [-0.37, 0.3, -0.12], ferrari: [-0.36, 0.36, -0.08] } as const;
-function Rider({ name }: { name: Car['name'] }) {
+export function Rider({ hips }: { hips: readonly [number, number, number] }) {
   const g = guestNow();
   const who = useMemo(() => (g ? { n: g.party.who[g.n], coat: coatOf(g.party, g.n) } : null), [g]), wear = useMemo(() => (body: Object3D) => { if (who) putOn(body as never, who.coat); }, [who]);
   if (!who) return null;
-  return <group position={[...HIPS[name]]} rotation-x={-0.34}><group position-y={-0.65}><HumanAvatar station={SEAT} avatar={who.n} url={ASSETS.walker(who.n)} wear={wear} headset={false} examiner /></group></group>;
+  return <group position={[...hips]} rotation-x={-0.34}><group position-y={-0.65}><HumanAvatar station={SEAT} avatar={who.n} url={ASSETS.walker(who.n)} wear={wear} headset={false} examiner /></group></group>;
 }
 const dressed = new WeakSet<object>(), PANES = ['Window_Glass', 'Glass_Gray'];
 function Supercar({ car }: { car: Car }) {
-  const { scene } = useGLTF(ASSETS.supercar(car.name));
+  const make = car.name === 'ferrari' ? 'ferrari' : 'lamborghini', { scene } = useGLTF(ASSETS.supercar(make));
   const panes = useMemo(() => {
     const out = new Set<MeshStandardMaterial>();
     scene.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && PANES.includes(m.name)) out.add(m); });
@@ -49,7 +49,7 @@ function Supercar({ car }: { car: Car }) {
   return (
     <group ref={root}>
       <primitive object={scene} />
-      {rider && driven && <Suspense fallback={null}><Rider name={car.name} /></Suspense>}
+      {rider && driven && <Suspense fallback={null}><Rider hips={HIPS[make]} /></Suspense>}
       <Sheet at={[0, 0.014, 0]} size={[2.7, 5.5]} mat={M.contact} turn={FLAT} />
     </group>
   );
@@ -58,5 +58,5 @@ function Supercar({ car }: { car: Car }) {
 export function Supercars() {
   const [wanted, want] = useState(false);
   useFrame(() => { if (!wanted && (pose.level === 1 || inTheOpen())) want(true); });
-  return wanted ? <>{SUPERCARS.map((c) => <Zone key={c.name} seen={() => Math.hypot(abroad.x - c.x, abroad.z - c.z) < 60}><Suspense fallback={null}><Supercar car={c} /></Suspense></Zone>)}</> : null;
+  return wanted ? <>{SUPERCARS.filter((c) => c.name !== 'parked').map((c) => <Zone key={c.name} seen={() => Math.hypot(abroad.x - c.x, abroad.z - c.z) < 60}><Suspense fallback={null}><Supercar car={c} /></Suspense></Zone>)}</> : null;
 }

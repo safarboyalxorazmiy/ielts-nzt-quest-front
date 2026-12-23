@@ -5,6 +5,8 @@ import { useShop } from '../src/three/shop';
 import { smoke, takeOut, updateSmoke } from '../src/three/smoke';
 import { carAt, driving, drivePlayer, free, getIn, getOut, leaveCar, outline, TOP_SPEED, touches, useWheel } from '../src/three/wheel';
 import { places, parties, stroll } from '../src/three/crowd';
+import { PARKED } from '../src/three/parking';
+import { tank } from '../src/three/fuel';
 import { pose } from '../src/three/pose';
 import { board, busAt, carry, dropRide, landing, ring, riding, useRide } from '../src/three/ride';
 import { cars, drive } from '../src/three/roadRules';
@@ -59,18 +61,32 @@ describe('the supercars', () => {
   const onLane = (i: number) => { Object.assign(SUPERCARS[i], { x: -60, z: LANES[0].z, yaw: Math.PI / 2 }); return sit(i); };
 
   it('are parked clear of everything, and nobody walks through them', () => {
-    for (const s of SUPERCARS) {
+    for (const s of SUPERCARS) expect(free(s)).toBe(true);
+    for (const s of SUPERCARS.slice(0, 2)) {
       expect(free(s)).toBe(true); expect(standable(s.x, s.z)).toBe(false);
       for (const party of parties) { const p = { ...party }; for (let i = 0; i < 60 * 150; i++) { stroll(p, DT, null, () => true); for (const q of places(p)) expect(inCar(s, q.x, q.z)).toBe(false); } }
     }
   });
   it('are got into from beside, and out of on to clear ground', () => {
-    SUPERCARS.forEach((c, i) => {
+    SUPERCARS.slice(0, 2).forEach((c, i) => {
       Object.assign(pose, { x: c.x, z: c.z - 1.8, y: 0, level: 0 });
       expect(carAt(pose, { x: 0, z: -1 })).toBe(null); expect(carAt(pose, { x: 0, z: 1 })).toBe(i);
       sit(i); expect(inCar(c, pose.x, pose.z)).toBe(true);
       getOut(); for (let n = 0; n < 60; n++) drivePlayer(DT, 0, 0, false);
       expect(driving()).toBe(false); expect(standable(pose.x, pose.z)).toBe(true);
+    });
+  });
+  it('can every one be taken from a car park, backed out of its bay, and left', () => {
+    expect(PARKED.length).toBeGreaterThan(15);
+    PARKED.forEach((c, n) => {
+      const i = SUPERCARS.indexOf(c), from = { x: c.x, z: c.z }; expect(i).toBe(n + 2); expect(c.taken).toBeFalsy();
+      const beside = [1, -1].map((s) => ({ x: c.x + s * 1.35, z: c.z, s })).filter((p) => standable(p.x, p.z)); expect(beside.length).toBeGreaterThan(0);
+      Object.assign(pose, { x: beside[0].x, z: beside[0].z, y: 0, level: 0 }); expect(carAt(pose, { x: -beside[0].s, z: 0 })).toBe(i);
+      sit(i); drivePlayer(DT, 0, 0, false); expect(tank[i]).toBeGreaterThan(0.3); expect(c.taken).toBe(true); expect(inCar(c, pose.x, pose.z)).toBe(true);
+      run(1.6, -1, 0); expect(Math.hypot(c.x - from.x, c.z - from.z)).toBeGreaterThan(2.5); expect(free(c)).toBe(true); expect(standable(from.x, from.z + Math.cos(c.yaw) * 1.5)).toBe(true);
+      run(1, 1, 0); for (let k = 0; k < 300 && Math.abs(c.v) > 0.05; k++) drivePlayer(DT, c.v > 0 ? -0.3 : 0, 0, false);
+      getOut(); for (let k = 0; k < 60; k++) drivePlayer(DT, 0, 0, false); expect(driving()).toBe(false); expect(standable(pose.x, pose.z)).toBe(true);
+      Object.assign(c, reset[i], { taken: false });
     });
   });
   it('pull away, brake to a stop, reverse, and are not left while moving', () => {

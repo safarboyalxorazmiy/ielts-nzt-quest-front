@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOATS } from '../three/helm';
 import { follow, toggleMap, useMap } from '../three/journey';
-import { SUPERCARS } from '../three/layout';
+import { loose, SUPERCARS } from '../three/layout';
 import { LOTS } from '../three/parking';
 import { lengthOf, SIGHTS } from '../three/places';
 import { abroad, inTheOpen, pose } from '../three/pose';
@@ -22,7 +22,7 @@ function draw(g: CanvasRenderingContext2D) {
   g.clearRect(0, 0, SIZE, SIZE); g.save(); g.beginPath(); g.arc(r, r, r - 1, 0, 7); g.clip();
   g.fillStyle = '#20242b'; g.fillRect(0, 0, SIZE, SIZE);
   const R = SPAN * 1.45; drawLand(g, to, k, { x0: me.x - R, x1: me.x + R, z0: me.z - R, z1: me.z + R }); drawWay(g, to, way, 3.4);
-  g.fillStyle = '#e9ebee'; for (const c of [...SUPERCARS, ...BOATS]) { const [x, y] = to(c.x, c.z); g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
+  g.fillStyle = '#e9ebee'; for (const c of [...SUPERCARS.filter(loose), ...BOATS]) { const [x, y] = to(c.x, c.z); g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
   const near = SIGHTS.filter((s) => s.group !== 'center' && s !== target).map((s) => { const [x, y] = to(s.x, s.z); return { s, x, y, size: 17 }; }).filter((p) => Math.hypot(p.x - r, p.y - r) < r + 10);
   spread([{ x: r, y: r, size: 12, fixed: true }, ...near]); for (const p of near) tile(g, p.s, p.x, p.y, p.size);
   g.restore();

@@ -47,6 +47,7 @@ public/assets/exam-center/props/bus.glb
 https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd
 
 All licensed under Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/ (files from the Objaverse dataset).
-Changes made: scaled to real size, far fewer triangles, cabins left out of the cars, all finishes and colours redone, tyres of the bus replaced
-(scripts/build_traffic.mjs, scripts/build_bus.mjs).
+Changes made: scaled to real size, far fewer triangles, cabins left out of the cars (those of the Tesla, the Ghost
+and the Mustang are in files of their own, cabin-<name>.glb, and are also shown in other makes), all finishes and colours redone, tyres of the bus replaced
+(scripts/build_traffic.mjs, scripts/build_cabins.mjs, scripts/build_bus.mjs).
 The licence covers the models. The makers' names, badges and designs are trademarks of their owners, who have not endorsed this project.

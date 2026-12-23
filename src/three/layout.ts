@@ -236,18 +236,21 @@ export const SHELTER: Box = { minX: 22.4, maxX: 26.6, minZ: CITY.kerb + 0.6, max
 export const STREET_BENCHES = [{ x: 13.6, z: GARDEN.z0 - 1.05, turn: Math.PI }, { x: -10.5, z: GARDEN.z0 - 1.05, turn: Math.PI }, { x: 17.6, z: CITY.farKerb - 0.95, turn: Math.PI }];
 export const BINS = [{ x: 15, z: GARDEN.z0 - 1 }, { x: -9.1, z: GARDEN.z0 - 1 }, { x: 21.7, z: CITY.kerb + 1.25 }, { x: 15.4, z: CITY.shops + 0.5 }, { x: -4.6, z: CITY.shops + 0.3 }];
 export const MANHOLES = [{ x: 14.5, z: CITY.kerb - 3.2, y: CITY.road }, { x: -6, z: CITY.farKerb + 3.3, y: CITY.road }, { x: 29, z: CITY.farKerb + 6.2, y: CITY.road }, { x: -20, z: CITY.kerb - 6.2, y: CITY.road }, { x: 11.5, z: GARDEN.z0 - 3.4, y: GROUND }, { x: -3, z: CITY.shops + 3.1, y: GROUND }];
-/** Two supercars, parked at first on the near pavement on either side of the gate; wheel.ts moves them when they are driven. `yaw`: the
- *  way the nose points; `ready`: whether it has been loaded and drawn. */
-export interface Supercar { name: 'lamborghini' | 'ferrari'; x: number; z: number; y: number; yaw: number; pitch: number; v: number; steer: number; ready: boolean }
+/** The cars the visitor can drive: two supercars, and after them all that stand in the car parks (parking.ts); wheel.ts moves them. `yaw`: the
+ *  way the nose points; `ready`: whether it has been loaded and drawn. Only those from the car parks have a `model` (roadRules.ts), a `paint`,
+ *  half their width and length, how far their wheels have rolled, and whether the visitor has `taken` them. */
+export interface Supercar { id: number; name: 'lamborghini' | 'ferrari' | 'parked'; model?: number; paint?: string; half?: { x: number; z: number }; roll?: number; taken?: boolean; x: number; z: number; y: number; yaw: number; pitch: number; v: number; steer: number; ready: boolean }
 /** Where they stand at first is for parking.ts to say; till then, nowhere near. */
-const parked = (name: Supercar['name']): Supercar => ({ name, x: 1e6, z: 1e6, y: GROUND, yaw: 0, pitch: 0, v: 0, steer: 0, ready: false });
-export const SUPERCARS = [parked('lamborghini'), parked('ferrari')];
+const parked = (name: Supercar['name'], id: number): Supercar => ({ id, name, x: 1e6, z: 1e6, y: GROUND, yaw: 0, pitch: 0, v: 0, steer: 0, ready: false });
+export const SUPERCARS = [parked('lamborghini', 0), parked('ferrari', 1)];
+/** Whether it may be on a road or a pavement: one that nobody has taken is still in its bay. */
+export const loose = (c: Supercar) => c.name !== 'parked' || !!c.taken;
 /** Half of a supercar's width and length. */
 export const CAR_HALF = { x: 0.98, z: 2.42 };
 /** Whether a spot is within `r` of a supercar. */
-export const inCar = (c: { x: number; z: number; yaw: number }, x: number, z: number, r = 0) => {
-  const dx = x - c.x, dz = z - c.z, s = Math.sin(c.yaw), k = Math.cos(c.yaw);
-  return Math.abs(dx * k - dz * s) < CAR_HALF.x + r && Math.abs(dx * s + dz * k) < CAR_HALF.z + r;
+export const inCar = (c: { x: number; z: number; yaw: number; half?: { x: number; z: number } }, x: number, z: number, r = 0) => {
+  const h = c.half ?? CAR_HALF, dx = x - c.x, dz = z - c.z, s = Math.sin(c.yaw), k = Math.cos(c.yaw);
+  return Math.abs(dx * k - dz * s) < h.x + r && Math.abs(dx * s + dz * k) < h.z + r;
 };
 /** The cars on the road right now: roadRules.ts keeps these where they are. */
 export const TRAFFIC: Box[] = [];

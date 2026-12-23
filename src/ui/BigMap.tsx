@@ -2,7 +2,7 @@
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BOATS } from '../three/helm';
 import { headFor, pinAt, taxi, toggleMap, useMap, wayFrom } from '../three/journey';
-import { SUPERCARS } from '../three/layout';
+import { loose, SUPERCARS } from '../three/layout';
 import { type Group, GROUP_NAMES, lengthOf, type Sight, SIGHTS } from '../three/places';
 import { abroad } from '../three/pose';
 import { fetchLogos, logoOf, PILL, sheetUrl, spread, symbolOf, tile } from './logos';
@@ -12,7 +12,7 @@ const GROUPS = Object.keys(GROUP_NAMES) as Group[], far = (d: number) => (d < 10
 const LEAST = 0.12, MOST = 6, START = 1.5;   // pixels to a metre
 /** How large the tiles are at that scale. */
 const sizeAt = (k: number) => Math.min(46, Math.max(16, 33 * k ** 0.45));
-const Mark = ({ s }: { s: Sight }) => { const n = logoOf(s); if (s.group === 'center') return <svg className="mark pill" viewBox="3 3 42 42" aria-hidden="true"><g transform="rotate(-45 24 24)">{PILL.map(([d, c]) => <path key={c} d={d} fill={c} />)}</g></svg>; return n < 0 ? <svg className="mark" viewBox="-3 -3 30 30" style={{ background: TINT[s.group] }} aria-hidden="true"><path d={symbolOf(s)} /></svg> : <span className="mark" style={{ backgroundImage: `url(${sheetUrl()})`, backgroundPosition: `${(n / 9) * 100}% 0` }} />; };
+const Mark = ({ s }: { s: Sight }) => { const n = logoOf(s); if (s.group === 'center') return <svg className="mark pill" viewBox="-4 -4 56 56" aria-hidden="true"><g transform="rotate(-45 24 24)">{PILL.map(([d, c]) => <path key={c} d={d} fill={c} />)}</g></svg>; return n < 0 ? <svg className="mark" viewBox="-3 -3 30 30" style={{ background: TINT[s.group] }} aria-hidden="true"><path d={symbolOf(s)} /></svg> : <span className="mark" style={{ backgroundImage: `url(${sheetUrl()})`, backgroundPosition: `${(n / 9) * 100}% 0` }} />; };
 export function BigMap() { return useMap((s) => s.open) ? <Open /> : null; }
 
 function Open() {
@@ -27,7 +27,7 @@ function Open() {
     const r = c.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const { x: cx, z: cz, k } = view.current, to: To = (x, z) => [r.width / 2 + (x - cx) * k, r.height / 2 + (z - cz) * k], hw = r.width / 2 / k, hh = r.height / 2 / k;
     g.fillStyle = '#20242b'; g.fillRect(0, 0, r.width, r.height); drawLand(g, to, k, { x0: cx - hw, x1: cx + hw, z0: cz - hh, z1: cz + hh }); drawWay(g, to, way, 5);
-    g.fillStyle = '#e9ebee'; for (const v of [...SUPERCARS, ...BOATS]) { const [x, y] = to(v.x, v.z); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+    g.fillStyle = '#e9ebee'; for (const v of [...SUPERCARS.filter(loose), ...BOATS]) { const [x, y] = to(v.x, v.z); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
     const size = sizeAt(k), here = to(abroad.x, abroad.z);
     const pins = [...(picked ? [picked] : []), ...list.map((l) => l.s).filter((s) => s.id !== picked?.id)].map((s) => { const [x, y] = to(s.x, s.z); return { s, x, y, ax: x, ay: y, size: s === picked || s === over ? size * 1.18 : s.group === 'center' ? size * 1.1 : size }; })
       .filter((p) => p.x > -60 && p.y > -60 && p.x < r.width + 60 && p.y < r.height + 60);

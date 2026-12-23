@@ -12,7 +12,7 @@ import { under } from './cityLook';
 import { findFace, live } from './faces';
 import { M } from './finishes';
 import { buildPerson, type Person, posePerson, swing } from './Invigilator';
-import { CITY, COUNTER_Z, GROUND, HALL, inStreet, KIOSK, onRoad, roadAt, SHOP_DOORS, shopAt, SUPERCARS, inCar } from './layout';
+import { CITY, COUNTER_Z, GROUND, HALL, inStreet, KIOSK, loose, onRoad, roadAt, SHOP_DOORS, shopAt, SUPERCARS, inCar } from './layout';
 import { abroad, indoor, inTheOpen, pose } from './pose';
 import { riding } from './ride';
 import { driving } from './wheel';
@@ -209,7 +209,7 @@ const CARRY: Partial<Record<string, Carry>> = { '1:0': 'bag', '4:0': 'phone', '5
 const TALL = [0.985, 1.02, 0.97, 1.01, 1.03, 0.99, 1.0, 1.035];
 
 /** Somebody behind a counter, who looks up at whoever comes to it. */
-export const Attendant = ({ who, at, yaw, y }: { who: number; at: [number, number]; yaw: number; y?: number }) => <Suspense fallback={null}><Standing url={ASSETS.avatar(who % 8)} at={at} yaw={yaw} y={y} inside look={{ scarf: null, seed: 80 + who }} talks /></Suspense>;
+export const Attendant = ({ who, at, yaw, y, url }: { url?: string; who: number; at: [number, number]; yaw: number; y?: number }) => <Suspense fallback={null}><Standing url={url ?? ASSETS.avatar(who % 8)} at={at} yaw={yaw} y={y} inside look={{ scarf: null, seed: 80 + who }} talks /></Suspense>;
 interface Someone { key: string; el: () => ReactNode }
 export function Citizens({ touch }: { touch: boolean }) {
   const crowd = useMemo(() => (touch ? parties.slice(0, 5) : parties), [touch]);
@@ -221,7 +221,7 @@ export function Citizens({ touch }: { touch: boolean }) {
     crowd.forEach((p) => {
       // a supercar left across their way: they wait in front of it, as they do for the visitor
       const step = { x: p.x + Math.sin(p.yaw) * 0.7, z: p.z + Math.cos(p.yaw) * 0.7 };
-      stroll(p, Math.min(delta, 0.05), SUPERCARS.some((c) => inCar(c, step.x, step.z, 0.2)) ? step : you);
+      stroll(p, Math.min(delta, 0.05), SUPERCARS.some((c) => loose(c) && inCar(c, step.x, step.z, 0.2)) ? step : you);
     });
   }, -2);
   const everybody = useMemo(() => {

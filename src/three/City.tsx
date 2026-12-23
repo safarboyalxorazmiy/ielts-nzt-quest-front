@@ -31,6 +31,7 @@ import { StreetTrees } from './StreetTrees';
 import { LOTS } from './parking';
 import { Supercars } from './Supercars';
 import { Towers } from './Towers';
+import { CabinNow } from './Cabin';
 import { Traffic } from './Traffic';
 import { Vapour } from './Vapour';
 
@@ -114,6 +115,7 @@ export function City({ touch }: { touch: boolean }) {
       <After n={STAGE.details}><Supercars /></After>
       <Towers />
       <After n={STAGE.crowd}><Traffic /></After>
+      <CabinNow />
       <After n={STAGE.crowd}><Citizens touch={touch} /></After>
       <Vapour people={touch ? 5 : 99} />
     </group>

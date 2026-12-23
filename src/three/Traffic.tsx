@@ -10,13 +10,13 @@ import { under } from './cityLook';
 import { sky, useDay } from './day';
 import { M } from './finishes';
 import { cityShown, onTheRoad } from './Citizens';
-import { CITY, GROUND, rise, roadAt, SUPERCARS } from './layout';
+import { CITY, loose, rise, roadAt, SUPERCARS } from './layout';
 import { PARKED } from './parking';
 import { abroad, pose } from './pose';
 import { sfx } from './sound';
 import { riding } from './ride';
 import { about, drive, everyCar, MODELS, placeOf } from './roadRules';
-import { outline } from './wheel';
+import { outline, useWheel } from './wheel';
 
 interface Extras { long: number; high: number; radius: number; wheels: [number, number, number][]; plates: [number, number][] }
 /** One of the file's shapes with its packed numbers unpacked, and room for `n` cars' paint and brakes. */
@@ -33,21 +33,22 @@ function shape(scene: Object3D, name: string, n: number): BufferGeometry {
   return g;
 }
 
-/** One finish for the whole of every car. `_kind`: 0 trim, 1 metal, 2 glass, 3 paint, 4 head lamps, 5 tail lamps; `aPaint`: this car's colour, and whether it brakes. */
+/** One finish for the whole of every car. `_kind`: 0 trim, 1 metal, 2 glass, 3 paint, 4 head lamps, 5 tail lamps; `aPaint`: this car's colour, and whether it
+ *  brakes; 2 more if the visitor sits in it, who sees out through its glass. */
 const dark = { value: 0 };
 function finish() {
   const m = reflecting(under(new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06 })), 1);
   m.onBeforeCompile = (s) => {
     s.uniforms.dark = dark;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _kind; attribute vec4 aPaint; varying float vKind; varying vec4 vPaint;').replace('#include <color_vertex>', '#include <color_vertex>\nvKind = _kind; vPaint = aPaint;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float _kind; attribute vec4 aPaint; varying float vKind; varying vec4 vPaint; varying vec3 vOwn;').replace('#include <color_vertex>', '#include <color_vertex>\nvKind = _kind; vPaint = aPaint; vOwn = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float dark; varying float vKind; varying vec4 vPaint;
+        uniform float dark; varying float vKind; varying vec4 vPaint; varying vec3 vOwn;
         float is(float k) { return 1.0 - step(0.5, abs(vKind - k)); }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), vPaint.rgb, is(3.0));')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vPaint.a > 1.5 && (is(2.0) > 0.5 || (abs(vOwn.x) < 0.66 && vOwn.y > 0.35 && vOwn.y < 1.3 && vOwn.z > -1.6 && vOwn.z < 0.7))) discard;   // and scraps of the cabin it had\n\ndiffuseColor.rgb *= mix(vec3(1.0), vPaint.rgb, is(3.0));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.8 - 0.56 * is(1.0) - 0.76 * is(2.0) - 0.4 * is(3.0) - 0.66 * (is(4.0) + is(5.0));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.9 * is(1.0) + 0.55 * is(2.0) + 0.12 * is(3.0);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= is(3.0);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += is(4.0) * dark * vec3(1.7, 1.5, 1.15) + is(5.0) * mix(0.03 + 0.5 * dark, 1.5, vPaint.a) * vec3(1.0, 0.02, 0.03);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += is(4.0) * dark * vec3(1.7, 1.5, 1.15) + is(5.0) * mix(0.03 + 0.5 * dark, 1.5, mod(vPaint.a + 0.01, 2.0)) * vec3(1.0, 0.02, 0.03);');
   };
   return m;
 }
@@ -82,7 +83,7 @@ export function Traffic() {
     });
     const all = {
       makes, beam, paints: new Map([...everyCar, ...PARKED].map((c) => [c as object, new Color(c.paint)])),
-      beams: new InstancedMesh(new PlaneGeometry(3.4, 8).rotateX(-Math.PI / 2), beam, everyCar.length),
+      beams: new InstancedMesh(new PlaneGeometry(3.4, 8).rotateX(-Math.PI / 2), beam, everyCar.length + 1),
       plates: new InstancedMesh(new PlaneGeometry(0.52, 0.112), plateMat(), (everyCar.length + PARKED.length) * 2),
       shade: new InstancedMesh(new PlaneGeometry(2.7, 5.6).rotateX(-Math.PI / 2), M.contact, everyCar.length + PARKED.length),
     };
@@ -96,7 +97,7 @@ export function Traffic() {
   useFrame((_, delta) => {
     if (!cityShown()) return;
     const out = !riding() && pose.level === 0 && roadAt(abroad.x, abroad.z);
-    const cross = drive(Math.min(delta, 0.05), [...onTheRoad(), ...(out ? [abroad] : []), ...SUPERCARS.flatMap(outline).filter((p) => roadAt(p.x, p.z))], riding() ? undefined : abroad);
+    const cross = drive(Math.min(delta, 0.05), [...onTheRoad(), ...(out ? [abroad] : []), ...SUPERCARS.filter(loose).flatMap(outline).filter((p) => roadAt(p.x, p.z))], riding() ? undefined : abroad);
     if (cross && out) { const p = placeOf(cross); if (Math.hypot(p.x - abroad.x, p.z - abroad.z) < 9) sfx.horn(); }
   }, -3);
   useFrame(() => {
@@ -106,18 +107,22 @@ export function Traffic() {
     parts.each.forEach((m) => { m.count = 0; });
     const { car, part, turn, look } = o, put = (m: InstancedMesh, at: Matrix4) => { m.setMatrixAt(m.count++, at); };
     camera.getWorldDirection(look);
-    const draw = (c: { model: number }, x: number, z: number, yaw: number, y: number, away: number, spin: number, brakes: boolean) => {
+    const draw = (c: { model: number }, x: number, z: number, yaw: number, y: number, away: number, spin: number, brakes: boolean, own?: { pitch: number; steer: number; mine: boolean }) => {
       const { extras, sets } = parts.makes[c.model], [body, wheels] = sets[away < NEAR ? 0 : 1], paint = parts.paints.get(c)!;
-      car.makeRotationFromEuler(tilt.set(slope(x, z, yaw), yaw, 0, 'YXZ')).setPosition(x, y, z);
-      (body.geometry.getAttribute('aPaint') as InstancedBufferAttribute).setXYZW(body.count, paint.r, paint.g, paint.b, brakes ? 1 : 0);
+      car.makeRotationFromEuler(tilt.set(own ? own.pitch : slope(x, z, yaw), yaw, 0, 'YXZ')).setPosition(x, y, z);
+      (body.geometry.getAttribute('aPaint') as InstancedBufferAttribute).setXYZW(body.count, paint.r, paint.g, paint.b, (brakes ? 1 : 0) + (own?.mine ? 2 : 0));
       put(body, car);
       spin /= extras.radius;
-      for (const [wx, wy, wz] of extras.wheels) put(wheels, part.makeRotationX(wx > 0 ? spin : -spin).premultiply(turn.makeRotationY(wx > 0 ? 0 : Math.PI).setPosition(wx, wy, wz)).premultiply(car));
+      for (const [wx, wy, wz] of extras.wheels) put(wheels, part.makeRotationX(wx > 0 ? spin : -spin).premultiply(turn.makeRotationY((wx > 0 ? 0 : Math.PI) + (own && wz > 0 ? own.steer : 0)).setPosition(wx, wy, wz)).premultiply(car));
       if (away > 70) return;
       put(parts.shade, part.makeTranslation(0, 0.012, 0).premultiply(car));
       extras.plates.forEach(([up, at], i) => put(parts.plates, part.makeRotationY(i ? Math.PI : 0).setPosition(0, up, at + (i ? -0.012 : 0.012)).premultiply(car)));
     };
-    for (const p of PARKED) { const dx = p.x - camera.position.x, dz = p.z - camera.position.z, away = Math.hypot(dx, dz); if (away < GONE && (away < 14 || dx * look.x + dz * look.z > -4)) draw(p, p.x, p.z, p.yaw, GROUND + 0.03, away, 0, false); }
+    const wheel = useWheel.getState().car, at = wheel === null ? -1 : SUPERCARS[wheel].id;
+    for (const p of PARKED) { const dx = p.x - camera.position.x, dz = p.z - camera.position.z, away = Math.hypot(dx, dz); if (away < GONE && (away < 14 || dx * look.x + dz * look.z > -4)) {
+      const mine = p.id === at; draw(p, p.x, p.z, p.yaw, p.y, away, p.roll ?? 0, mine && Math.abs(p.v) < 0.3, { pitch: p.pitch, steer: p.steer, mine });
+      if (mine && dark.value > 0.1) put(parts.beams, part.makeTranslation(0, 0.04, p.half.z + 3.6).premultiply(car));
+    } }
     for (const c of about) {
       const { x, z, yaw } = placeOf(c), dx = x - camera.position.x, dz = z - camera.position.z, away = Math.hypot(dx, dz);
       if (away > GONE || (away > 14 && dx * look.x + dz * look.z < -4)) continue;

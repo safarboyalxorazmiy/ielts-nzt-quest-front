@@ -3,6 +3,7 @@
  *  petrol stations. The walls are put up here; everything that stands in them is real (THINGS, drawn by props.tsx). All but the last can be
  *  walked into, up to a counter with somebody behind it. */
 import { CylinderGeometry, type Material, MeshStandardMaterial, Shape, SphereGeometry, Vector2 } from 'three';
+import { ASSETS } from './assets';
 import { Attendant } from './Citizens';
 import { street, under } from './cityLook';
 import { M } from './finishes';
@@ -161,7 +162,7 @@ function Business({ of: p, n }: { of: Place; n: number }) {
         {f.door > 0 && <Lamp position={[0, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
         {f.w > 22 && <Lamp position={[f.w / 3.2, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
       </group>
-      {f.door > 0 && <Nearby away={() => Math.hypot(abroad.x - who.x, abroad.z - who.z)} make={40} show={40}><Attendant who={n * 3 + 1} at={[who.x, who.z]} yaw={Math.PI + (p.turn * Math.PI) / 2} /></Nearby>}
+      {f.door > 0 && <Nearby away={() => Math.hypot(abroad.x - who.x, abroad.z - who.z)} make={40} show={40}><Attendant url={p.kind === 'market' ? ASSETS.clerk : undefined} who={n * 3 + 1} at={[who.x, who.z]} yaw={Math.PI + (p.turn * Math.PI) / 2} /></Nearby>}
     </>
   );
 }

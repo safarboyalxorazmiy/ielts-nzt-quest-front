@@ -1,22 +1,27 @@
-/** Driving the supercars, from the driver's seat: E at a car gets in, W and S are the accelerator and the brake (and reverse), A and D steer,
- *  E gets out again once it has stopped. They stay wherever they are left. Plain numbers; Supercars.tsx draws them. */
+/** Driving the supercars and whatever stands in the car parks, from the driver's seat: E at a car gets in, W and S are the accelerator and the brake (and reverse), A and D steer,
+ *  E gets out again once it has stopped. They stay wherever they are left. Plain numbers; Supercars.tsx and Traffic.tsx draw them. */
 import { create } from 'zustand';
 import { useRoom } from '../exam/store';
+import { FITS, TITLES } from './cabins';
 import { carried } from './carried';
 import { parties } from './crowd';
 import { guestNow, isGuest, letOut, whereabouts as places } from './guest';
 import './parking';
 import { type Box, BUILDINGS, CAR_HALF, deep, EYE, GARDEN, inCar, landY, OBSTACLES, PIERS, SHELTER, standable, type Supercar, SUPERCARS, TRAFFIC, WILD } from './layout';
+import { MODELS } from './roadRules';
 import { burn, TANK, tank } from './fuel';
 import { pose } from './pose';
 import { setEngine, sfx } from './sound';
 
-export const NAMES = { lamborghini: 'Lamborghini Aventador', ferrari: 'Ferrari 458 Italia' } as const;
+const NAMES = { lamborghini: 'Lamborghini Aventador', ferrari: 'Ferrari 458 Italia' } as const;
+export const nameOf = (c: Supercar) => (c.name === 'parked' ? TITLES[MODELS[c.model!].name] : NAMES[c.name]);
 /** Metres and seconds. */
 export const TOP_SPEED = 34;
 const PULL = 9.5, BRAKE = 15, REVERSE = 6, ROLL = 1.6, BASE = 2.68, LOCK = 0.56, STEP = 0.9;
 /** The driver's eye, in the car's own frame (+x is the left, +z ahead). */
 const EYES = { lamborghini: { x: 0.37, y: 0.93, z: -0.2 }, ferrari: { x: 0.36, y: 1.03, z: -0.12 } } as const;
+
+const eyeOf = (c: Supercar) => (c.name === 'parked' ? FITS[c.model!].eye : EYES[c.name]), half = (c: Supercar) => c.half ?? CAR_HALF;
 
 export const useWheel = create<{ car: number | null; phase: 'in' | 'driving' | 'out'; kmh: number }>(() => ({ car: null, phase: 'driving', kmh: 0 }));
 export const driving = () => useWheel.getState().car !== null;
@@ -26,11 +31,11 @@ const live = { t: 0, quiet: 0, from: { x: 0, y: 0, z: 0, yaw: 0 }, to: { x: 0, y
 
 const put = (c: Supercar, x: number, z: number) => ({ x: c.x + x * Math.cos(c.yaw) + z * Math.sin(c.yaw), z: c.z - x * Math.sin(c.yaw) + z * Math.cos(c.yaw) });
 /** Its four corners and the middles of its sides: what the traffic sees of it. */
-export const outline = (c: Supercar) => ([[1, 1], [-1, 1], [1, 0], [-1, 0], [1, -1], [-1, -1]] as const).map(([x, z]) => put(c, x * CAR_HALF.x, z * CAR_HALF.z));
+export const outline = (c: Supercar) => ([[1, 1], [-1, 1], [1, 0], [-1, 0], [1, -1], [-1, -1]] as const).map(([x, z]) => put(c, x * half(c).x, z * half(c).z));
 
 /** Does the car touch an upright box? Neither's sides may lie wholly beyond the other's. */
-export function touches(c: { x: number; z: number; yaw: number }, b: Box): boolean {
-  const s = Math.abs(Math.sin(c.yaw)), k = Math.abs(Math.cos(c.yaw)), hx = (b.maxX - b.minX) / 2, hz = (b.maxZ - b.minZ) / 2, dx = b.minX + hx - c.x, dz = b.minZ + hz - c.z, H = CAR_HALF;
+export function touches(c: { x: number; z: number; yaw: number; half?: { x: number; z: number } }, b: Box): boolean {
+  const s = Math.abs(Math.sin(c.yaw)), k = Math.abs(Math.cos(c.yaw)), hx = (b.maxX - b.minX) / 2, hz = (b.maxZ - b.minZ) / 2, dx = b.minX + hx - c.x, dz = b.minZ + hz - c.z, H = c.half ?? CAR_HALF;
   if (Math.abs(dx) > hx + H.x * k + H.z * s || Math.abs(dz) > hz + H.x * s + H.z * k) return false;
   const sn = Math.sin(c.yaw), cs = Math.cos(c.yaw);
   return Math.abs(dx * cs - dz * sn) < H.x + hx * k + hz * s && Math.abs(dx * sn + dz * cs) < H.z + hx * s + hz * k;
@@ -42,26 +47,28 @@ const onWater = (x: number, z: number) => PIERS.some((p) => x > p.minX - 0.3 && 
 export function free(c: Supercar): boolean {
   if (outline(c).some((p) => deep(p.x, p.z) || onWater(p.x, p.z) || WILD.some((w) => w(p.x, p.z, 0)))) return false;
   if ([BUILDINGS, OBSTACLES, TRAFFIC, ONLY_CARS].some((list) => list.some((b) => touches(c, b)))) return false;
-  if (SUPERCARS.some((o) => o.name !== c.name && (outline(o).some((p) => inCar(c, p.x, p.z)) || outline(c).some((p) => inCar(o, p.x, p.z))))) return false;
+  if (SUPERCARS.some((o) => o.id !== c.id && (outline(o).some((p) => inCar(c, p.x, p.z)) || outline(c).some((p) => inCar(o, p.x, p.z))))) return false;
   return !parties.some((p) => Math.abs(p.x - c.x) < 6 && Math.abs(p.z - c.z) < 6 && places(p).some((q, n) => !isGuest(p, n) && inCar(c, q.x, q.z, 0.3)));
 }
 const level = landY;
 
 /** The car whose side the visitor stands at, looking towards it. */
 export function carAt(p: { x: number; z: number }, look: { x: number; z: number }): number | null {
-  const i = SUPERCARS.findIndex((c) => c.ready && inCar(c, p.x, p.z, 1.3) && ((c.x - p.x) * look.x + (c.z - p.z) * look.z) / ((Math.hypot(c.x - p.x, c.z - p.z) || 1) * (Math.hypot(look.x, look.z) || 1)) > 0.35);
-  return i < 0 ? null : i;
+  let best = 0.35, who: number | null = null;   // between two of them, the one looked at
+  SUPERCARS.forEach((c, i) => { if (!c.ready || !inCar(c, p.x, p.z, 1.3)) return; const dot = ((c.x - p.x) * look.x + (c.z - p.z) * look.z) / ((Math.hypot(c.x - p.x, c.z - p.z) || 1) * (Math.hypot(look.x, look.z) || 1)); if (dot > best) { best = dot; who = i; } });
+  return who;
 }
 export function getIn(i: number) {
   if (driving()) return;
   Object.assign(live, { t: 0, quiet: 9, from: { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw } });
+  if (SUPERCARS[i].name === 'parked') SUPERCARS[i].taken = true;
   useWheel.setState({ car: i, phase: 'in', kmh: 0 });
   sfx.doorOpen(); setTimeout(() => sfx.doorClose(), STEP * 900); setEngine(true, 1);
 }
 /** Beside the driver's door, or wherever else round the car there is room to stand. */
 export function doorstep(c: Supercar): { x: number; z: number } | null {
   for (const far of [0.35, 0.6, 1, 1.6]) for (const [x, z] of [[1, 0], [-1, 0], [1, -0.5], [-1, -0.5], [1, 0.6], [-1, 0.6], [0, -1], [0, 1]]) {
-    const p = put(c, x * (CAR_HALF.x + far), z ? Math.sign(z) * (Math.abs(z) === 1 ? CAR_HALF.z + far : Math.abs(z) * CAR_HALF.z) : 0);
+    const p = put(c, x * (half(c).x + far), z ? Math.sign(z) * (Math.abs(z) === 1 ? half(c).z + far : Math.abs(z) * half(c).z) : 0);
     if (standable(p.x, p.z)) return p;
   }
   return null;
@@ -99,7 +106,7 @@ export function drivePlayer(dt: number, gas: number, wheel: number, looked: bool
     if (k >= 1) leaveCar();
     return;
   }
-  const was = { x: c.x, z: c.z, yaw: c.yaw };
+  const was = { x: c.x, z: c.z, yaw: c.yaw, roll: c.roll };
   if (phase === 'driving') {
     burn(car, c.x, c.z, c.v, dt);
     if (tank[car] === 0 && gas > 0 && c.v > TANK.crawl) gas = 0;
@@ -109,7 +116,7 @@ export function drivePlayer(dt: number, gas: number, wheel: number, looked: bool
     // the faster it goes, the less the wheels turn
     c.steer += (-wheel * LOCK / (1 + (Math.abs(c.v) / 11) ** 1.6) - c.steer) * Math.min(1, dt * 6);
     const old = free(c);
-    c.yaw += (c.v / BASE) * Math.tan(c.steer) * dt; c.x += Math.sin(c.yaw) * c.v * dt; c.z += Math.cos(c.yaw) * c.v * dt;
+    c.yaw += (c.v / BASE) * Math.tan(c.steer) * dt; c.x += Math.sin(c.yaw) * c.v * dt; c.z += Math.cos(c.yaw) * c.v * dt; c.roll = (c.roll ?? 0) + c.v * dt;
     if (old && !free(c)) {   // it has run into something: back to where it was, with a small bounce
       Object.assign(c, was);
       if (Math.abs(c.v) > 1.5) sfx.thud();
@@ -118,7 +125,7 @@ export function drivePlayer(dt: number, gas: number, wheel: number, looked: bool
   }
   const nose = put(c, 0, 1.35), tail = put(c, 0, -1.35), front = level(nose.x, nose.z), back = level(tail.x, tail.z), soft = Math.min(1, dt * 12);
   c.y += ((front + back) / 2 - c.y) * soft; c.pitch += (Math.atan2(back - front, 2.7) - c.pitch) * soft;
-  const e = EYES[c.name], at = put(c, e.x, e.z), y = c.y + e.y - EYE, facing = c.yaw + Math.PI;
+  const e = eyeOf(c), at = put(c, e.x, e.z), y = c.y + e.y - EYE, facing = c.yaw + Math.PI;
   if (phase === 'in') {
     pose.x = live.from.x + (at.x - live.from.x) * k; pose.y = live.from.y + (y - live.from.y) * k; pose.z = live.from.z + (at.z - live.from.z) * k;
     pose.yaw = live.from.yaw + turn(live.from.yaw, facing) * k; pose.pitch *= 1 - soft * 0.5;

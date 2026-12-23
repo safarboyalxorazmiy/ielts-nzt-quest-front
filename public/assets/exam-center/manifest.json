@@ -379,6 +379,15 @@
       "note": "Smoothed and reshaped by scripts/build_cat.py; its fur is drawn in code"
     },
     {
+      "path": "characters/korzinka-clerk.glb",
+      "bytes": 587948,
+      "sha256": "ca4fc6fee78b6a17a404004acfb2db38c28a98ab182872fabea936bfda40511f",
+      "source": "Korzinka 3D demo, https://korzinka.visage.my",
+      "license": "From a demo by the same team, reused with permission",
+      "author": "Korzinka 3D demo",
+      "note": "Taken as it is"
+    },
+    {
       "path": "characters/walker-0.glb",
       "bytes": 332280,
       "sha256": "eccd76a2beb4848190bc83343ca80fc99cdd86fe06ab0cbda7c7a8559dec2e27",
@@ -986,6 +995,33 @@
       "note": "Refinished, wheels simplified by scripts/build_bus.mjs"
     },
     {
+      "path": "props/cabin-ghost.glb",
+      "bytes": 106856,
+      "sha256": "652fbf191b888a5733b632b8681cc670067edb75c462d4f02ab2faec8859e77b",
+      "source": "https://sketchfab.com/3d-models/1f614e803fc24946b83bdc2dd9926d62",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "kurojishi",
+      "note": "The inside of the same car, simplified by scripts/build_cabins.mjs"
+    },
+    {
+      "path": "props/cabin-mustang.glb",
+      "bytes": 180620,
+      "sha256": "f7bd386e91b32094648171a68ce2bcf89ac47f3a26b7375e801ff4105bea3fde",
+      "source": "https://sketchfab.com/3d-models/4223fcc87baa4ac58be2910a5367d7d0",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "Nick Broad",
+      "note": "The inside of the same car, simplified by scripts/build_cabins.mjs"
+    },
+    {
+      "path": "props/cabin-tesla.glb",
+      "bytes": 179508,
+      "sha256": "6382c53a2fcfdcdcfb2677fe988421cd179f2de63078bb51e819ec24e0ce5e11",
+      "source": "https://sketchfab.com/3d-models/3a602469d7874d1397efa67182198705",
+      "license": "CC BY 4.0, see LICENSES/Traffic-CC-BY.txt",
+      "author": "wintrez",
+      "note": "The inside of the same car, simplified by scripts/build_cabins.mjs"
+    },
+    {
       "path": "props/car-bmw.glb",
       "bytes": 143884,
       "sha256": "ef5b103e62eb8f514d1cfaf781026cc83a07688c35f7e99bf8e0309568bed4cd",
@@ -1139,5 +1175,5 @@
       "note": "glTF 1k, textures to WebP with @gltf-transform/cli (plant and lamp simplified)"
     }
   ],
-  "totalBytes": 28697747
+  "totalBytes": 29752679
 }

@@ -22,6 +22,8 @@ export const ASSETS = {
   bus: at('props/bus.glb'),
   car: (name: string) => at(`props/car-${name}.glb`),
   /** The two parked supercars: CC BY 4.0, see LICENSES/Supercars-CC-BY.txt. */
+  /** The inside of a car from a car park (cabins.ts). */
+  cabin: (name: 'tesla' | 'ghost' | 'mustang') => at(`props/cabin-${name}.glb`),
   supercar: (name: 'lamborghini' | 'ferrari') => at(`props/supercar-${name}.glb`),
   /** Photographed brick, boards and snow, and the fir trees: Poly Haven (CC0). */
   surface: (name: 'brick' | 'planks' | 'snow' | 'asphalt' | 'paving', what: 'color' | 'normal') => at(`environment/${name}-${what}.webp`),
@@ -33,6 +35,8 @@ export const ASSETS = {
   avatar: (i: number) => at(`characters/avatar-${i}.glb`),
   /** People out on the street, dressed for winter: 0–3 women, 4–7 men. Nobody wears anything on their head, so 3 and 6, whose own
    *  models did (a headscarf, a cap), are two of the avatars in a coat. */
+  /** The shop assistant in a red waistcoat, from the Korzinka 3D demo. */
+  clerk: at('characters/korzinka-clerk.glb'),
   walker: (i: number) => at(i === 3 ? 'characters/avatar-0.glb' : i === 6 ? 'characters/avatar-7.glb' : `characters/walker-${i}.glb`),
   /** Avatars 0–3 are women, 4–7 men; each sex has its own seated motion capture. */
   sitting: (i: number) => at(`animations/sit-${i < 4 ? 'f' : 'm'}.glb`),

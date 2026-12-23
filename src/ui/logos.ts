@@ -31,7 +31,7 @@ export function tile(g: CanvasRenderingContext2D, s: Sight, x: number, y: number
   g.beginPath(); g.roundRect(-h - rim, -h - rim, size + rim * 2, size + rim * 2, size * 0.3); g.fillStyle = picked ? '#f3c873' : '#fff'; g.fill();
   g.beginPath(); g.roundRect(-h, -h, size, size, size * 0.24); g.fillStyle = s.group === 'center' ? '#0a0a0a' : n < 0 ? TINT[s.group] : '#fff'; g.fill();
   if (n >= 0 && sheet?.complete && sheet.naturalWidth) { g.clip(); const w = sheet.naturalHeight; g.imageSmoothingQuality = 'high'; g.drawImage(sheet, n * w, 0, w, w, -h, -h, size, size); }
-  else if (s.group === 'center') { const k = (size * 1.15) / 48; g.rotate(-Math.PI / 4); g.scale(k, k); g.translate(-24, -24); for (const [d, c] of PILL) { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); g.fillStyle = c; g.fill(p); } }
+  else if (s.group === 'center') { const k = (size * 0.86) / 48; g.rotate(-Math.PI / 4); g.scale(k, k); g.translate(-24, -24); for (const [d, c] of PILL) { let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d))); g.fillStyle = c; g.fill(p); } }
   else if (n < 0) {
     const d = symbolOf(s); let p = paths.get(d); if (!p) paths.set(d, (p = new Path2D(d)));
     const k = (size * 0.74) / 24; g.scale(k, k); g.translate(-12, -12); g.strokeStyle = '#fff'; g.lineWidth = size < 20 ? 2.8 : 2; g.lineCap = g.lineJoin = 'round'; g.stroke(p);

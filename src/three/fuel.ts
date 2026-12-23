@@ -1,18 +1,18 @@
 /** Petrol for the visitor's cars: it goes as they drive, and is filled again by stopping at a station's pumps. With none left a car only crawls. */
 import { create } from 'zustand';
 import { useRoom } from '../exam/store';
-import { SUPERCARS } from './layout';
 import { pumpAt } from './places';
 import { sfx } from './sound';
 
 /** Metres on a full tank; how long filling it takes; and how fast an empty car still goes. */
 export const TANK = { range: 14_000, seconds: 6, crawl: 5 };
-export const tank = SUPERCARS.map((_, i) => 0.7 - i * 0.15);
+export const tank = [0.7, 0.55];   // the two supercars; the others are looked into when they are first driven (burn)
 export const useFuel = create<{ left: number; filling: boolean }>(() => ({ left: 1, filling: false }));
 let told = 0;
 /** The next `dt` of car `i`, which goes at `v`. */
 export function burn(i: number, x: number, z: number, v: number, dt: number) {
   const { say } = useRoom.getState();
+  tank[i] ??= 0.35 + ((i * 37) % 60) / 100;   // whatever its owner has left in it
   tank[i] = Math.max(0, tank[i] - (Math.abs(v) * dt) / TANK.range);
   const at = Math.abs(v) < 0.3 && pumpAt(x, z) >= 0; let { filling } = useFuel.getState();
   if (!at) filling = false;

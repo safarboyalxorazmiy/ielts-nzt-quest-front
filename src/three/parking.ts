@@ -1,6 +1,6 @@
 /** The car parks beside four of the exam centers: a yard of asphalt with a way in across the pavement, two rows of marked bays with an
- *  aisle between them, and some cars that stand there all day. The visitor may leave theirs in any free bay. Plain numbers. */
-import { AVENUES, type Branch, BRANCHES, type Box, boxOut, CAFE_SHELL, EXAM_SHELL, GARDEN, lobbyShell, OBSTACLES, PAVEMENT, REAR_SHELL, ROAD_HALF, SUPERCARS } from './layout';
+ *  aisle between them, and some cars that stand there until the visitor takes one. Any car may be left in any free bay. Plain numbers. */
+import { AVENUES, type Branch, BRANCHES, boxOut, CAFE_SHELL, EXAM_SHELL, GARDEN, GROUND, lobbyShell, OBSTACLES, PAVEMENT, REAR_SHELL, ROAD_HALF, type Supercar, SUPERCARS } from './layout';
 import { MODELS } from './roadRules';
 
 export const BAY = { wide: 2.7, deep: 5.4 };
@@ -23,13 +23,15 @@ export const BAYS: Bay[] = LOTS.flatMap((l, lot) => Array.from({ length: COLS },
 }));
 /** The Lamborghini and the Ferrari stand by the garden's own center, in its first bays, noses to the aisle; the bay between them is left free. */
 const OURS = BAYS.filter((b) => b.lot === 0 && b.yaw).slice(0, 3);
+SUPERCARS.length = 2;
 SUPERCARS.forEach((c, i) => Object.assign(c, { x: OURS[i * 2].x, z: OURS[i * 2].z, yaw: 0 }));
-export interface Parked { x: number; z: number; yaw: number; model: number; paint: string }
+export type Parked = Supercar & { model: number; paint: string; half: { x: number; z: number } };
 const PAINTS = ['#e9ebec', '#0d0f12', '#8d949b', '#5c1016', '#14284a', '#c9ccce', '#33383d'];
-export const PARKED: Parked[] = BAYS.flatMap((b, i) => (!OURS.includes(b) && (i * 7 + b.lot * 3) % 5 < 2 ? [{ x: b.x + (((i * 13) % 5) - 2) * 0.05, z: b.z + (((i * 11) % 5) - 2) * 0.06, yaw: b.yaw, model: (i * 4 + b.lot) % MODELS.length, paint: PAINTS[(i * 3 + b.lot) % PAINTS.length] }] : []));
-const boxed = (p: Parked): Box => ({ minX: p.x - 0.93, maxX: p.x + 0.93, minZ: p.z - MODELS[p.model].long / 2, maxZ: p.z + MODELS[p.model].long / 2 });
+export const PARKED: Parked[] = BAYS.flatMap((b, i) => (!OURS.includes(b) && (i * 7 + b.lot * 3) % 5 < 2 ? [{ x: b.x + (((i * 13) % 5) - 2) * 0.05, z: b.z + (((i * 11) % 5) - 2) * 0.06, yaw: b.yaw, model: (i * 4 + b.lot) % MODELS.length, paint: PAINTS[(i * 3 + b.lot) % PAINTS.length] }] : []))
+  .map((p, n) => ({ ...p, id: n + 2, name: 'parked', y: GROUND + 0.03, pitch: 0, v: 0, steer: 0, roll: 0, ready: true, half: { x: 0.93, z: MODELS[p.model].long / 2 } }));
+SUPERCARS.push(...PARKED);
 /** The posts of the blue signs, by the way in. */
 export const SIGNS = LOTS.map((l) => ({ x: l.way.x1 + 0.5, z: l.z0 + 0.35 }));
-OBSTACLES.push(...PARKED.map(boxed), ...SIGNS.map((s) => ({ minX: s.x - 0.07, maxX: s.x + 0.07, minZ: s.z - 0.07, maxZ: s.z + 0.07 })));
+OBSTACLES.push(...SIGNS.map((s) => ({ minX: s.x - 0.07, maxX: s.x + 0.07, minZ: s.z - 0.07, maxZ: s.z + 0.07 })));
 /** Is this spot in a car park or its way in, or within `r` of one? */
 export const inLot = (x: number, z: number, r = 0) => LOTS.some((l) => [l, l.way].some((b) => x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r));
