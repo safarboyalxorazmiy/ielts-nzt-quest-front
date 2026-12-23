@@ -44,7 +44,7 @@ function finish() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         uniform float dark; varying float vKind; varying vec4 vPaint; varying vec3 vOwn;
         float is(float k) { return 1.0 - step(0.5, abs(vKind - k)); }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vPaint.a > 1.5 && (is(2.0) > 0.5 || (abs(vOwn.x) < 0.66 && vOwn.y > 0.35 && vOwn.y < 1.3 && vOwn.z > -1.6 && vOwn.z < 0.7))) discard;   // and scraps of the cabin it had\n\ndiffuseColor.rgb *= mix(vec3(1.0), vPaint.rgb, is(3.0));')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vPaint.a > 1.5 && (is(2.0) > 0.5 || (abs(vOwn.x) < 0.66 && vOwn.y > 0.35 && ((vOwn.y < 1.3 && vOwn.z > -1.6 && vOwn.z < 0.7) || (vOwn.y > 1.15 && vOwn.z > -1.6 && vOwn.z < 0.9) || (vOwn.y < 0.9 && vOwn.z > 0.0 && vOwn.z < 1.0))))) discard;   // and scraps of the cabin and the roof lining it had\n\ndiffuseColor.rgb *= mix(vec3(1.0), vPaint.rgb, is(3.0));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.8 - 0.56 * is(1.0) - 0.76 * is(2.0) - 0.4 * is(3.0) - 0.66 * (is(4.0) + is(5.0));')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.9 * is(1.0) + 0.55 * is(2.0) + 0.12 * is(3.0);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= is(3.0);')

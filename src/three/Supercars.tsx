@@ -16,14 +16,18 @@ import { coatOf, putOn } from './Citizens';
 import { guestNow, useGuest } from './guest';
 import { HumanAvatar } from './HumanAvatar';
 
-/** Whoever has been given a lift, in the passenger's seat: leaning back, hips where the seat is. */
+/** Whoever has been given a lift, in the passenger's seat: hips where the seat is, leaning back against it. The women's recorded sitting
+ *  (0–3) leans back by itself, the men's forward, so they are tipped by different amounts to come to the same recline,
+ *  and a woman's hips go a little further up and ahead to keep her back out of the seat's. */
+const SITS = { woman: { lean: -0.04, up: 0.04, ahead: 0.1 }, man: { lean: -0.34, up: 0, ahead: 0 } } as const;
 const SEAT = { seat: 41, x: 0, z: 0.62, rot: Math.PI, side: 1 } as const;
 const HIPS = { lamborghini: [-0.37, 0.3, -0.12], ferrari: [-0.36, 0.36, -0.08] } as const;
 export function Rider({ hips }: { hips: readonly [number, number, number] }) {
   const g = guestNow();
   const who = useMemo(() => (g ? { n: g.party.who[g.n], coat: coatOf(g.party, g.n) } : null), [g]), wear = useMemo(() => (body: Object3D) => { if (who) putOn(body as never, who.coat); }, [who]);
   if (!who) return null;
-  return <group position={[...hips]} rotation-x={-0.34}><group position-y={-0.65}><HumanAvatar station={SEAT} avatar={who.n} url={ASSETS.walker(who.n)} wear={wear} headset={false} examiner /></group></group>;
+  const sits = SITS[who.n < 4 ? 'woman' : 'man'];
+  return <group position={[hips[0], hips[1] + sits.up, hips[2] + sits.ahead]} rotation-x={sits.lean}><group position-y={-0.65}><HumanAvatar station={SEAT} avatar={who.n} url={ASSETS.walker(who.n)} wear={wear} headset={false} examiner /></group></group>;
 }
 const dressed = new WeakSet<object>(), PANES = ['Window_Glass', 'Glass_Gray'];
 function Supercar({ car }: { car: Car }) {

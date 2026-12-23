@@ -12,16 +12,16 @@ import { Built, glazing, type Hole, type Kit, Nearby, pattern, shown } from './k
 import { Lamp } from './Lamps';
 import { GROUND, into, outOf } from './layout';
 import { BRICK, brick, planks } from './photo';
-import { FORMS, ISLANDS, type Kind, type Place, PLACES, type Thing, THINGS, WALL } from './places';
+import { FORMS, isClosed, ISLANDS, type Kind, type Place, PLACES, type Thing, THINGS, WALL } from './places';
 import { abroad } from './pose';
 import { Things } from './props';
 import { KorzinkaInterior } from './KorzinkaInterior';
-import { coffeeDisc, kfcSign, menuBoard, stripes } from './shopSigns';
+import { closedSign, coffeeDisc, kfcSign, menuBoard, stripes } from './shopSigns';
 
 const G = GROUND, std = (color: string, roughness = 0.7, metalness = 0) => new MeshStandardMaterial({ color, roughness, metalness });
 const white = street('#efede8', 0.8), stone = street('#cfc4ae', 0.9), char = street('#2b2d30', 0.6, 0.2), grey = street('#5b5e62', 0.8), red = street('#b1121f', 0.5), green = street('#0d5f3f', 0.6), yellow = street('#e0a81c', 0.5), bronze = street('#7d5a34', 0.4, 0.6), roofRed = street('#7a2f22', 0.8);
 const ribbed = under(new MeshStandardMaterial({ color: '#33363a', roughness: 0.55, metalness: 0.4, map: pattern(64, 16, (g) => { const l = g.createLinearGradient(0, 0, 64, 0); [0, 0.45, 0.5, 0.95].forEach((v, i) => l.addColorStop(v, i % 2 ? '#fff' : i ? '#8a8a8a' : '#fff')); g.fillStyle = l; g.fillRect(0, 0, 64, 16); }) }), '#6a6e74');
-const cream = std('#e9e3d7', 0.9), warmWall = std('#7c6550', 0.9), tan = std('#b98d5c', 0.7), belt = std('#101113', 0.9), pale = std('#e7e2d6', 0.6), wine = std('#a30d24', 0.5);
+const cream = std('#e9e3d7', 0.9), warmWall = std('#7c6550', 0.9), tan = std('#b98d5c', 0.7), belt = std('#101113', 0.9), pale = std('#e7e2d6', 0.6), wine = std('#a30d24', 0.5), paper = street('#b99a6b', 0.95);
 
 interface Look { wall: Material; u?: number; inner: Material; floor: Material; counter: Material | null; holes: Hole[]; sides?: Hole[]; back?: Material }
 /** Walls, floor, ceiling, glass and the counter (unless something real is one), by the kind's own measure. */
@@ -77,12 +77,17 @@ const DRAW: Record<Kind, (k: Kit, p: Place) => void> = {
     k.box([1.5, G + 5.4, -0.1], [6, 1.6, 0.2], M.black); k.sheet([1.5, G + 5.4, -0.21], [4.4, 1.6], shown(kfcSign(), false), [0, Math.PI, 0]);
     k.inside(() => { sideboard(k, -5.8, 5.8, d, M.steel); k.box([0, G + 3.2, d - 0.26], [9.2, 1.75, 0.08], M.black); k.sheet([0, G + 3.2, d - 0.31], [9, 1.65], shown(menuBoard(2), false), [0, Math.PI, 0]); });
   },
-  market(k) {
+  market(k, p) {
     const { w, d, h, at } = FORMS.market;
     shell(k, 'market', { wall: ribbed, u: 1, inner: cream, floor: M.floor, counter: null, holes: [wide(5.2, 26, 4.2, 0.15), wide(-16.4, 5.6, 4.2, 0.15)] });
     slab(k, w, d, h - 0.05, 0.25, char, 0.4); k.box([0, G + 6, -0.35], [w + 0.7, 2.3, 0.7], red); k.text('KORZINKA', '#ffffff', [2, G + 6, -0.73], 2.2, Math.PI, 10);
     k.box([at, G + 4.5, -2], [8, 0.24, 4], red); k.box([at, G + 4.7, -2], [7.9, 0.14, 3.9], snowMat); k.box([at, G + 4.37, -2], [6.4, 0.02, 0.12], M.warm); for (const s of [-1, 1]) k.box([at + s * 3.7, G + 2.2, -3.7], [0.18, 4.4, 0.18], M.steel);
     for (const [x, z] of [[-8, 9], [6, 12], [13, 18]]) { k.box([x, G + h + 1, z], [3.4, 1.4, 2.2], grey); k.box([x, G + h + 1.75, z], [3.3, 0.12, 2.1], snowMat); }
+    if (isClosed(p)) {   // paper over the windows, boards over the door and the notice on them
+      for (const [x, wide] of [[5.2, 25.9], [-16.4, 5.5]]) k.box([x, G + 2.25, 0.16], [wide, 4.15, 0.02], paper);
+      k.box([at, G + 1.26, -0.05], [3.6, 2.52, 0.05], planks, 1);
+      k.sheet([at, G + 1.45, -0.085], [2.9, 1.45], under(new MeshStandardMaterial({ map: closedSign(), roughness: 0.7 })), [0, Math.PI, 0]);
+    }
   },
   pharmacy(k, p) {
     const { w, d, h } = FORMS.pharmacy;
@@ -151,18 +156,18 @@ const HOUSE: Partial<Record<Kind, { list: Thing[]; hide?(m: Material): Material 
   hotel: { list: [{ n: 'hotel', x: 0, z: FORMS.hotel.d / 2, y: FORMS.hotel.h - 1.1, turn: Math.PI }] },
 };
 function Business({ of: p, n }: { of: Place; n: number }) {
-  const f = FORMS[p.kind], who = outOf(p, { x: f.at, z: f.counter + 1.05 }), house = HOUSE[p.kind], isMarket = p.kind === 'market';
+  const f = FORMS[p.kind], who = outOf(p, { x: f.at, z: f.counter + 1.05 }), house = HOUSE[p.kind], isMarket = p.kind === 'market', shut = isClosed(p);
   return (
     <>
       <group position={[p.dx, 0, p.dz]} rotation-y={(p.turn * Math.PI) / 2}>
         <Built make={MAKE[n]} />
         {house && <Things list={house.list} hide={house.hide} y={G} />}
-        {isMarket ? <KorzinkaInterior place={p} /> : <Nearby away={() => Math.hypot(abroad.x - p.dx, abroad.z - p.dz)} make={90} show={95}><group userData={{ lit: p.kind !== 'fuel' }}><Things list={REAL[p.kind]} y={G} /></group></Nearby>}
-        {f.door > 0 && <SlidingDoor door={{ x: f.at, z: 0, width: f.door, height: 2.5 }} inside={0.2} who={() => into(p, abroad)} />}
-        {f.door > 0 && <Lamp position={[0, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
-        {f.w > 22 && <Lamp position={[f.w / 3.2, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
+        {shut ? null : isMarket ? <KorzinkaInterior place={p} /> : <Nearby away={() => Math.hypot(abroad.x - p.dx, abroad.z - p.dz)} make={90} show={95}><group userData={{ lit: p.kind !== 'fuel' }}><Things list={REAL[p.kind]} y={G} /></group></Nearby>}
+        {f.door > 0 && <SlidingDoor door={{ x: f.at, z: 0, width: f.door, height: 2.5 }} inside={0.2} who={() => (shut ? null : into(p, abroad))} />}
+        {f.door > 0 && !shut && <Lamp position={[0, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
+        {f.w > 22 && !shut && <Lamp position={[f.w / 3.2, 3.2, f.counter / 2]} color="#fff0da" intensity={10} distance={16} />}
       </group>
-      {f.door > 0 && <Nearby away={() => Math.hypot(abroad.x - who.x, abroad.z - who.z)} make={40} show={40}><Attendant url={isMarket ? ASSETS.clerk : undefined} who={n * 3 + 1} at={[who.x, who.z]} yaw={Math.PI + (p.turn * Math.PI) / 2} /></Nearby>}
+      {f.door > 0 && !shut && <Nearby away={() => Math.hypot(abroad.x - who.x, abroad.z - who.z)} make={40} show={40}><Attendant url={isMarket ? ASSETS.clerk : undefined} who={n * 3 + 1} at={[who.x, who.z]} yaw={Math.PI + (p.turn * Math.PI) / 2} /></Nearby>}
     </>
   );
 }

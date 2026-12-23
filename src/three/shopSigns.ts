@@ -129,5 +129,11 @@ export const foodPoster = (shop: number) => paint(`food:${shop}`, 512, 640, (g) 
 export const parkingSign = () => paint('parking', 256, 256, (g) => {
   g.fillStyle = '#f4f6f8'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#1558b0'; g.beginPath(); g.roundRect(10, 10, 236, 236, 18); g.fill(); word(g, 'P', 128, 138, 190, '#ffffff', 700);
 });
+/** The notice on the door of a shop shut for building work. */
+export const closedSign = () => paint('closed', 1024, 512, (g) => {
+  g.fillStyle = '#f2b705'; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#15171a';
+  for (let x = -80; x < 1100; x += 96) for (const y of [0, 456]) { g.beginPath(); g.moveTo(x, y + 56); g.lineTo(x + 48, y + 56); g.lineTo(x + 96, y); g.lineTo(x + 48, y); g.fill(); }
+  word(g, 'CLOSED', 512, 190, 170, '#15171a', 900); word(g, 'UNDER CONSTRUCTION', 512, 350, 82, '#15171a', 800);
+});
 /** Where a bus is bound, in lamps. */
 export const busNumber = () => paint('bus-number', 640, 128, (g) => { g.fillStyle = '#0a0a0a'; g.fillRect(0, 0, 640, 128); word(g, '67  CITY CENTRE', 320, 67, 68, '#ff9a2e', 800); });

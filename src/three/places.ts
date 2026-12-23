@@ -14,6 +14,9 @@ export const FORMS: Record<Kind, Form> = {
   fuel: { w: 17, d: 8, h: 4.4, door: 0, at: 0, counter: 0 },
 };
 export const WALL = 0.3;
+/** Shut for building work: the doors stay closed and nobody is inside. Take a kind out of here to open it again. */
+export const CLOSED: Kind[] = ['market'];
+export const isClosed = (p: { kind: Kind }) => CLOSED.includes(p.kind);
 export interface Place extends Turned { id: string; kind: Kind; name: string }
 /** Beside a road: `road` an avenue (its number), or a street when `street`; `side` 1 the +z (of an avenue) or +x (of a street) side; `v` along it. */
 const by = (id: string, kind: Kind, name: string, road: number, v: number, side: 1 | -1, street = false, back = 1.2): Place => {
@@ -76,7 +79,7 @@ OBSTACLES.push(...PLACES.filter((p) => p.kind === 'fuel').flatMap((p) => ISLANDS
 /** Which business somebody at this spot is inside, or in the doorway of, or -1. */
 export const placeAt = (x: number, z: number) => PLACES.findIndex((p) => { if (Math.abs(x - p.dx) > 46 || Math.abs(z - p.dz) > 46 || p.kind === 'fuel') return false; const f = FORMS[p.kind], q = into(p, { x, z }); return Math.abs(q.x) < f.w / 2 && q.z > -0.05 && q.z < f.d; });
 ROOMS.push((x, z, r) => PLACES.some((p) => {
-  if (Math.abs(x - p.dx) > 46 || Math.abs(z - p.dz) > 46 || p.kind === 'fuel') return false;
+  if (Math.abs(x - p.dx) > 46 || Math.abs(z - p.dz) > 46 || p.kind === 'fuel' || isClosed(p)) return false;
   const f = FORMS[p.kind], q = into(p, { x, z });
   if (Math.abs(q.x - f.at) <= f.door / 2 - r && q.z > -r - 0.05 && q.z < WALL + r + 0.05) return true;
   return Math.abs(q.x) < f.w / 2 - WALL - r && q.z > WALL + r && q.z < f.counter - (r ? 0.05 : 0) && !FITTINGS[p.kind].some((o) => Math.abs(q.x - o[0]) < o[2] / 2 + r && Math.abs(q.z - o[1]) < o[3] / 2 + r);
@@ -106,7 +109,7 @@ export const SIGHTS: Sight[] = [
   ...SHOPS.map((s, i): Sight => ({ id: s.name, name: s.name, what: WHAT[KINDS[i]][0], group: 'food', of: KINDS[i], x: SHOP_DOORS[i].x, z: CITY.shops + 1.7, yaw: 0 })),
   ...WINDOWS.map((w): Sight => ({ id: `window:${w.kind}`, name: w.name, what: WHAT[w.kind][0], group: WHAT[w.kind][1], of: w.kind, x: w.x, z: CITY.shops + 0.7, yaw: 0 })),
   { id: 'kiosk', name: 'Kiosk', what: 'Cigarettes, adults only', group: 'shop', x: KIOSK.maxX + 1.2, z: (KIOSK.minZ + KIOSK.maxZ) / 2, yaw: Math.PI / 2 },
-  ...PLACES.map((p): Sight => ({ id: p.id, name: p.name, what: WHAT[p.kind][0], group: WHAT[p.kind][1], of: p.kind, ...front(p) })),
+  ...PLACES.map((p): Sight => ({ id: p.id, name: p.name, what: isClosed(p) ? 'Closed, under construction' : WHAT[p.kind][0], group: WHAT[p.kind][1], of: p.kind, ...front(p) })),
   { id: 'beach', name: 'City Beach', what: 'Sand, sunbeds and the sea', group: 'water', x: 566, z: 372, yaw: -Math.PI / 2 },
   { id: 'marina', name: 'Marina', what: 'Yachts and a speedboat to take out', group: 'water', x: PIERS[0].minX + 2, z: (PIERS[0].minZ + PIERS[0].maxZ) / 2, yaw: -Math.PI / 2 },
   { id: 'bridge', name: 'Sea Bridge', what: 'Walk or drive high over the water', group: 'water', x: (SPAN.x0 + SPAN.x1) / 2, z: SPAN.z + ROAD_HALF + 4, yaw: Math.PI },

@@ -15,8 +15,13 @@ export type Cabin = 'tesla' | 'ghost' | 'mustang';
 const INSIDE: Partial<Record<Make, Cabin>> = { tesla: 'tesla', mustang: 'mustang', porsche: 'mustang', skyline: 'mustang' };
 /** The driver's eye in each cabin's own car. The Ghost's wheel is on the right, so it is turned round as in a mirror. */
 const EYE: Record<Cabin, [number, number, number]> = { tesla: [0.36, 1.14, 0], ghost: [0.37, 1.15, -0.14], mustang: [0.37, 1.1, -0.35] };
-export interface Fit { cabin: Cabin; scale: [number, number, number]; at: [number, number, number]; eye: { x: number; y: number; z: number } }
+/** The Ghost's dashboard reaches up to the level of a seated driver's eyes and would hide the road: whoever drives sits this much higher and further ahead. */
+const RAISED: Record<Cabin, [number, number]> = { tesla: [0, 0], ghost: [0.12, 0.06], mustang: [0, 0] };
+/** How far above and ahead of the driver's own place (0.68 below the eyes) each cabin's passenger seat is. */
+const SEAT: Record<Cabin, [number, number]> = { tesla: [0, 0.06], ghost: [0, 0.06], mustang: [0.09, -0.04] };
+/** `hips`: where the passenger sits. */
+export interface Fit { cabin: Cabin; scale: [number, number, number]; at: [number, number, number]; eye: { x: number; y: number; z: number }; hips: [number, number, number] }
 export const FITS: Fit[] = MODELS.map(({ name }) => {
-  const cabin = INSIDE[name] ?? 'ghost', a = GLASS[cabin], b = GLASS[name], e = EYE[cabin], sx = b[0] / a[0], sy = b[2] / a[2], sz = (b[4] - b[3]) / (a[4] - a[3]), z = b[4] - a[4] * sz;
-  return { cabin, scale: [cabin === 'ghost' ? -sx : sx, sy, sz], at: [0, 0, z], eye: { x: e[0] * sx, y: e[1] * sy, z: e[2] * sz + z } };
+  const cabin = INSIDE[name] ?? 'ghost', a = GLASS[cabin], b = GLASS[name], e = EYE[cabin], [up, on] = RAISED[cabin], [high, fore] = SEAT[cabin], sx = b[0] / a[0], sy = b[2] / a[2], sz = (b[4] - b[3]) / (a[4] - a[3]), z = b[4] - a[4] * sz;
+  return { cabin, scale: [cabin === 'ghost' ? -sx : sx, sy, sz], at: [0, 0, z], eye: { x: e[0] * sx, y: (e[1] + up) * sy, z: (e[2] + on) * sz + z }, hips: [-e[0] * sx, e[1] * sy - 0.68 + high, e[2] * sz + z + fore] };
 });

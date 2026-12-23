@@ -13,13 +13,13 @@ import { useWheel } from './wheel';
 
 const dimmed = new WeakSet<object>();
 function Inside({ car }: { car: Supercar }) {
-  const fit = FITS[car.model!], { scene } = useGLTF(ASSETS.cabin(fit.cabin)), root = useRef<Group>(null), rider = useGuest((s) => s.phase === 'in'), { eye } = fit;
+  const fit = FITS[car.model!], { scene } = useGLTF(ASSETS.cabin(fit.cabin)), root = useRef<Group>(null), rider = useGuest((s) => s.phase === 'in');
   useMemo(() => { if (dimmed.has(scene)) return; dimmed.add(scene); const all = new Set<MeshStandardMaterial>(); scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) all.add(m.material as MeshStandardMaterial); }); all.forEach((m) => under(m, `#${m.color.getHexString()}`)); }, [scene]);
   useFrame(() => { root.current?.position.set(car.x, car.y, car.z); root.current?.rotation.set(car.pitch, car.yaw, 0, 'YXZ'); });
   return (
     <group ref={root}>
       <group position={fit.at} scale={fit.scale}><primitive object={scene} /></group>
-      {rider && <Suspense fallback={null}><Rider hips={[-eye.x, eye.y - 0.68, eye.z + 0.06]} /></Suspense>}
+      {rider && <Suspense fallback={null}><Rider hips={fit.hips} /></Suspense>}
     </group>
   );
 }

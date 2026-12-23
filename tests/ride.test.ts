@@ -97,6 +97,14 @@ describe('the supercars', () => {
   it('steer right to the right, forwards', () => {
     const c = onLane(0); run(1, 1, 0); const z = c.z; run(0.6, 0.3, 1); expect(c.z).toBeGreaterThan(z + 0.1);   // heading +x, the right is +z
   });
+  it('turn no harder than their tyres can hold, and stand a moment before they reverse', () => {
+    const c = onLane(0); run(3, 1, 0); const { v, yaw } = c; run(0.25, 0, 1); expect(Math.abs(c.yaw - yaw) / 0.25 * v).toBeLessThan(10);
+    c.steer = 0; for (let n = 0; n < 300 && c.v > 0; n++) drivePlayer(DT, -1, 0, false); expect(c.v).toBe(0); run(0.2, -1, 0); expect(c.v).toBe(0); run(1, -1, 0); expect(c.v).toBeLessThan(-1);
+  });
+  it('scrape along a wall they meet at a slant instead of stopping dead', () => {
+    const c = onLane(0), wall = { minX: -70, maxX: 60, minZ: c.z + 1.3, maxZ: c.z + 2 }; OBSTACLES.push(wall);
+    try { c.v = 12; c.yaw = Math.PI / 2 - 0.3; const x = c.x; run(1.5, 0.6, 0); expect(c.x - x).toBeGreaterThan(8); expect(c.v).toBeGreaterThan(5); expect(touches(c, wall)).toBe(false); } finally { OBSTACLES.pop(); }
+  });
   it('do not go through buildings, the garden or lamp posts, however fast', () => {
     for (let a = 0; a < 16; a++) {
       const c = SUPERCARS[0]; leaveCar(); Object.assign(c, { x: 8 - a * 2, z: LANES[1].z, yaw: (a * Math.PI) / 8, v: 0, steer: 0 }); if (!free(c)) continue;

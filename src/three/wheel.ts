@@ -18,6 +18,8 @@ export const nameOf = (c: Supercar) => (c.name === 'parked' ? TITLES[MODELS[c.mo
 /** Metres and seconds. */
 export const TOP_SPEED = 34;
 const PULL = 9.5, BRAKE = 15, REVERSE = 6, ROLL = 1.6, BASE = 2.68, LOCK = 0.56, STEP = 0.9;
+/** The hardest the tyres pull it round a bend; how long it stands before the brake pedal becomes reverse. */
+const GRIP = 9.5, PAUSE = 0.35;
 /** The driver's eye, in the car's own frame (+x is the left, +z ahead). */
 const EYES = { lamborghini: { x: 0.37, y: 0.93, z: -0.2 }, ferrari: { x: 0.36, y: 1.03, z: -0.12 } } as const;
 
@@ -27,7 +29,7 @@ export const useWheel = create<{ car: number | null; phase: 'in' | 'driving' | '
 export const driving = () => useWheel.getState().car !== null;
 /** The car at whose wheel the visitor sits, once they are in. */
 export const driven = () => { const { car, phase } = useWheel.getState(); return car !== null && phase === 'driving' ? SUPERCARS[car] : null; };
-const live = { t: 0, quiet: 0, from: { x: 0, y: 0, z: 0, yaw: 0 }, to: { x: 0, y: 0, z: 0 } };
+const live = { t: 0, quiet: 0, pedal: 0, pause: 0, scraped: 9, from: { x: 0, y: 0, z: 0, yaw: 0 }, to: { x: 0, y: 0, z: 0 } };
 
 const put = (c: Supercar, x: number, z: number) => ({ x: c.x + x * Math.cos(c.yaw) + z * Math.sin(c.yaw), z: c.z - x * Math.sin(c.yaw) + z * Math.cos(c.yaw) });
 /** Its four corners and the middles of its sides: what the traffic sees of it. */
@@ -60,7 +62,7 @@ export function carAt(p: { x: number; z: number }, look: { x: number; z: number 
 }
 export function getIn(i: number) {
   if (driving()) return;
-  Object.assign(live, { t: 0, quiet: 9, from: { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw } });
+  Object.assign(live, { t: 0, quiet: 9, pedal: 0, pause: 0, scraped: 9, from: { x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw } });
   if (SUPERCARS[i].name === 'parked') SUPERCARS[i].taken = true;
   useWheel.setState({ car: i, phase: 'in', kmh: 0 });
   sfx.doorOpen(); setTimeout(() => sfx.doorClose(), STEP * 900); setEngine(true, 1);
@@ -94,6 +96,21 @@ export function leaveCar() {
   SUPERCARS[car].v = 0; carried.x = carried.z = 0; setEngine(false);
   useWheel.setState({ car: null, kmh: 0 });
 }
+/** It has run into something on its way from `was`. At a slant it scrapes along and is turned to lie beside it; head on, it is thrown back a little. */
+function hit(c: Supercar, was: { x: number; z: number; yaw: number; roll?: number }, dt: number) {
+  const dx = c.x - was.x, dz = c.z - was.z, far = Math.hypot(dx, dz), alongX = Math.abs(dx) > Math.abs(dz), kept = Math.max(Math.abs(dx), Math.abs(dz)) / (far || 1), hard = Math.abs(c.v) > 1.5, loud = hard && live.scraped > 0.5;
+  live.scraped = 0;
+  if (loud) sfx.thud();
+  Object.assign(c, was);
+  if (far > 0 && kept > 0.75) {
+    const back = c.v < 0 ? Math.PI : 0, wall = (alongX ? Math.atan2(dx, 0) : Math.atan2(0, dz)) + back;
+    c.yaw += turn(c.yaw, wall) * Math.min(1, dt * 5); if (!free(c)) c.yaw = was.yaw;
+    const { x, z } = c; if (alongX) c.x += dx; else c.z += dz;
+    if (free(c)) { c.v -= c.v * Math.min(1, dt * (0.4 + (1 - kept) * 8)); return; }
+    c.x = x; c.z = z;
+  }
+  c.v = hard ? -c.v * 0.18 : 0;
+}
 const smooth = (k: number) => k * k * (3 - 2 * k), turn = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** The next `dt` at the wheel. `gas`: 1 the accelerator, -1 the brake; `wheel`: 1 to the right; `looked`: whether the visitor is turning their head. */
 export function drivePlayer(dt: number, gas: number, wheel: number, looked: boolean) {
@@ -110,18 +127,18 @@ export function drivePlayer(dt: number, gas: number, wheel: number, looked: bool
   if (phase === 'driving') {
     burn(car, c.x, c.z, c.v, dt);
     if (tank[car] === 0 && gas > 0 && c.v > TANK.crawl) gas = 0;
+    // the pedals and the wheel are moved by feet and hands, not switched
+    gas = live.pedal += (gas - live.pedal) * Math.min(1, dt * 10); live.pause = Math.max(0, live.pause - dt); live.scraped += dt;
     if (gas > 0.05) c.v += (c.v < 0 ? BRAKE : PULL * (1 - Math.max(0, c.v) / TOP_SPEED)) * gas * dt;
-    else if (gas < -0.05) c.v = c.v > 0 ? Math.max(0, c.v + BRAKE * gas * dt) : Math.max(-REVERSE, c.v + 4 * gas * dt);
+    else if (gas < -0.05 && c.v > 0) { c.v = Math.max(0, c.v + BRAKE * gas * dt); if (c.v === 0) live.pause = PAUSE; }
+    else if (gas < -0.05) c.v = live.pause ? 0 : Math.max(-REVERSE, c.v + 4 * gas * dt);
     else c.v = Math.sign(c.v) * Math.max(0, Math.abs(c.v) - (ROLL + Math.abs(c.v) * 0.05) * dt);
-    // the faster it goes, the less the wheels turn
-    c.steer += (-wheel * LOCK / (1 + (Math.abs(c.v) / 11) ** 1.6) - c.steer) * Math.min(1, dt * 6);
+    // no further than the tyres can hold it at this speed; let go, the wheel comes back faster than it was turned
+    const most = Math.min(LOCK, Math.atan((BASE * GRIP) / Math.max(1, c.v * c.v))), want = -wheel * most;
+    c.steer += (want - c.steer) * Math.min(1, dt * (Math.abs(want) < Math.abs(c.steer) ? 9 : 5));
     const old = free(c);
     c.yaw += (c.v / BASE) * Math.tan(c.steer) * dt; c.x += Math.sin(c.yaw) * c.v * dt; c.z += Math.cos(c.yaw) * c.v * dt; c.roll = (c.roll ?? 0) + c.v * dt;
-    if (old && !free(c)) {   // it has run into something: back to where it was, with a small bounce
-      Object.assign(c, was);
-      if (Math.abs(c.v) > 1.5) sfx.thud();
-      c.v = Math.abs(c.v) > 1.5 ? -c.v * 0.18 : 0;
-    }
+    if (old && !free(c)) hit(c, was, dt);
   }
   const nose = put(c, 0, 1.35), tail = put(c, 0, -1.35), front = level(nose.x, nose.z), back = level(tail.x, tail.z), soft = Math.min(1, dt * 12);
   c.y += ((front + back) / 2 - c.y) * soft; c.pitch += (Math.atan2(back - front, 2.7) - c.pitch) * soft;
@@ -135,7 +152,7 @@ export function drivePlayer(dt: number, gas: number, wheel: number, looked: bool
   pose.x = at.x; pose.y = y; pose.z = at.z; pose.yaw += c.yaw - was.yaw;
   // under way, the driver's eyes come back to the road by themselves
   live.quiet = looked ? 0 : live.quiet + dt;
-  if (live.quiet > 1.2 && c.v > 3) { pose.yaw += turn(pose.yaw, facing) * Math.min(1, dt * 2.5); pose.pitch += (-0.06 - pose.pitch) * Math.min(1, dt * 2.5); }
+  if (live.quiet > 1.2 && c.v > 3) { pose.yaw += turn(pose.yaw, facing) * Math.min(1, dt * 2.5); pose.pitch += (-0.07 - c.pitch - pose.pitch) * Math.min(1, dt * 2.5); }
   carried.x = c.x - was.x; carried.z = c.z - was.z;
   setEngine(true, 1.15 + (Math.abs(c.v) % 11.5) / 9 + Math.abs(c.v) / 26 + Math.max(0, gas) * 0.12);
   const now = Math.round(Math.abs(c.v) * 3.6);

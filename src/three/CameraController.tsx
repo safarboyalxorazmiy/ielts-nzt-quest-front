@@ -8,6 +8,7 @@ import { rush } from './coffee';
 import { input } from './input';
 import { EYE, seatedEye, seatedLook, SPEAK_CANDIDATE, SPEAK_EXAMINER_EYE, standPoint, STATIONS } from './layout';
 import { chairs, pose } from './pose';
+import { driven, TOP_SPEED } from './wheel';
 import { elapsed, IN, keys, OUT, useToilet } from './toilet';
 
 interface Key { at: Vector3; look: Vector3 }
@@ -107,7 +108,8 @@ export function CameraController() {
       // Too much coffee: a tremble, and the view widening with each heartbeat. Not for anyone who has asked for less motion.
       const r = calm ? 0 : rush(), t = clock.elapsedTime;
       const jitter = (f: number) => (Math.sin(t * f) + Math.sin(t * f * 1.73 + 1)) * 0.0042 * r;
-      zoom(r * (9 + 2.5 * Math.max(0, Math.sin(t * 14.6)) ** 6));
+      const fast = calm ? 0 : Math.min(1, Math.abs(driven()?.v ?? 0) / TOP_SPEED);   // the view widens with the car's speed
+      zoom(8 * fast * fast + r * (9 + 2.5 * Math.max(0, Math.sin(t * 14.6)) ** 6));
       looking.current.copy(lookFrom(camera.position, pose.yaw + jitter(47), pose.pitch + jitter(53)));
       camera.lookAt(looking.current);
       return;

@@ -4,7 +4,7 @@ import { burn, tank, useFuel } from '../src/three/fuel';
 import { BOATS, castOff, floats, landing, leaveBoat, steer, useHelm } from '../src/three/helm';
 import { pinAt } from '../src/three/journey';
 import { AVENUES, CELL, deep, into, LAKE, landY, outOf, PIERS, rise, roadAt, shoreX, SPAN, standable, STREETS, SUPERCARS, walk } from '../src/three/layout';
-import { FORMS, ISLANDS, lengthOf, placeAt, PLACES, pumpAt, route, SIGHTS } from '../src/three/places';
+import { FORMS, isClosed, ISLANDS, lengthOf, placeAt, PLACES, pumpAt, route, SIGHTS } from '../src/three/places';
 import { pose } from '../src/three/pose';
 import { FIT, fitness, SERVICES, useDesk } from '../src/three/services';
 import { useSnacks } from '../src/three/snacks';
@@ -18,12 +18,13 @@ const DT = 1 / 60;
 beforeEach(() => { vi.useFakeTimers(); Object.assign(pose, { x: 0, z: 5.8, yaw: 0, y: 0, level: 0, branch: null }); useDesk.getState().close(); });
 
 describe('the businesses', () => {
-  it('can each be walked into, up to the counter', () => {
+  it('can each be walked into, up to the counter, unless closed: then no further than the door', () => {
     for (const p of PLACES) {
       const f = FORMS[p.kind]; if (p.kind === 'fuel') continue;
       let at = outOf(p, { x: f.at, z: -1.5 }); expect(standable(at.x, at.z), p.id).toBe(true);
       const on = outOf(p, { x: f.at, z: -0.5 }), dx = (on.x - at.x) * 0.05, dz = (on.z - at.z) * 0.05;
       for (let i = 0; i < 600; i++) at = walk(at, dx, dz);
+      if (isClosed(p)) { expect(placeAt(at.x, at.z), p.id).toBe(-1); expect(into(p, at).z, p.id).toBeLessThan(0); continue; }
       expect(PLACES[placeAt(at.x, at.z)]?.id).toBe(p.id); expect(into(p, at).z, p.id).toBeGreaterThan(f.counter - 0.6);
     }
   });
